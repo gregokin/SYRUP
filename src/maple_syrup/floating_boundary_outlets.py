@@ -16,6 +16,9 @@ import math
 import numpy as np
 
 MAX_CELLS = 16384
+# Declared ceiling of the explicit `max_cells` caller admission (the default stays MAX_CELLS). It only bounds the admitted
+# bbox cell count; the actual byte preflights below still decide. Sized for the 95319-cell irregular-footprint bbox.
+MAX_CELLS_CEILING = 131072
 MAX_RECEIPT_BYTES = 64 << 10
 POLICY = "close_uphill_at_water_boundary"
 
@@ -23,8 +26,15 @@ POLICY = "close_uphill_at_water_boundary"
 def close_uphill_boundary_outlets(lineage, boundary, context, *, available_bytes_fn,
         reserve_bytes=0, host_available_bytes_fn=None, host_reserve_bytes=0,
         memory_budget_bytes=None, host_memory_budget_bytes=None, batch_cells=64,
-        before_publish=None):
+        before_publish=None, max_cells=None):
     """Return ``(accepted_boundary, receipt)``; publish a changed successor LAST.
+
+    ``max_cells`` (default None = the unchanged 16384-cell cap) is an explicit
+    caller admission of a larger bbox, a plain int in [1, MAX_CELLS_CEILING];
+    the byte preflights are unchanged and still decide. A topology carrying the
+    footprint opt-in (``exterior_face_elevation_m``) is judged against its FIXED
+    explicit exterior face values (never the ring / excluded cell) and the
+    surviving faces keep exactly their own values; a closed face never reopens.
 
     Dense numpy/numba and CUDA only, <=16384 cells, explicit finite memory caps.
     Both complete and pending-recession boundaries are accepted; their role is
@@ -85,7 +95,13 @@ def close_uphill_boundary_outlets(lineage, boundary, context, *, available_bytes
     g = context.geometry
     ny, nx = int(g.ny), int(g.nx)
     n = ny * nx
-    if not 0 < n <= MAX_CELLS or topology.shape != (ny, nx) or column.n_cells != n or topology.dx_m != g.dx_m:
+    if max_cells is None:
+        cell_cap = MAX_CELLS
+    elif type(max_cells) is not int or not 1 <= max_cells <= MAX_CELLS_CEILING:
+        raise lc.LifecycleError(f"max_cells must be None or a plain int in [1, {MAX_CELLS_CEILING}]")
+    else:
+        cell_cap = max_cells
+    if not 0 < n <= cell_cap or topology.shape != (ny, nx) or column.n_cells != n or topology.dx_m != g.dx_m:
         raise lc.LifecycleError("boundary topology/column/geometry exceed the admitted Dense shape")
     qbytes = int(boundary.qx_m2_s.nbytes) + int(boundary.qy_m2_s.nbytes)
     device = 2 * int(boundary.bed.voxel_column.mass_kg.nbytes) + 12 * int(boundary.bed.active_layer.mass_kg.nbytes) + 64*n + 2*qbytes
@@ -122,8 +138,20 @@ def close_uphill_boundary_outlets(lineage, boundary, context, *, available_bytes
     full = physical_full_source(datum.initial_full_m, datum.initial_committed_m,
                                 np.asarray(to_host(committed)), active)
     keep, removed = [], []
-    for o in topology.outlets:
-        (keep if full[o.row+1, o.col+1] > full[o.row+o.d_row+1, o.col+o.d_col+1] else removed).append(o)
+    exterior = topology.exterior_face_elevation_m  # None by default (historical fixed observed ring, unchanged)
+    keep_exterior = None if exterior is None else []
+    if exterior is None:
+        for o in topology.outlets:
+            (keep if full[o.row+1, o.col+1] > full[o.row+o.d_row+1, o.col+o.d_col+1] else removed).append(o)
+    else:  # footprint opt-in: each face against ITS fixed explicit exterior elevation; survivors keep their own value
+        if len(exterior) != len(topology.outlets):
+            raise lc.LifecycleError("retained exterior face elevations are not aligned to the outlets")
+        for o, z_ext in zip(topology.outlets, exterior):
+            if (full[o.row+1, o.col+1] - z_ext) / topology.dx_m > 0.0:  # the builder's own positive-drop expression
+                keep.append(o)
+                keep_exterior.append(z_ext)
+            else:
+                removed.append(o)
     receipt = dict(policy=POLICY, changed=bool(removed), reason="outlet_compatibility" if removed else "unchanged_outlets",
         time_s_hex=float(boundary.t_s).hex(), role=boundary.role, outlets_before=len(topology.outlets),
         outlets_after=len(keep), closed_faces=[o.as_tuple() for o in removed], removed_prior_unit_discharge_max_m2_s=0.0,
@@ -135,8 +163,18 @@ def close_uphill_boundary_outlets(lineage, boundary, context, *, available_bytes
         approximation="fixed observed ring; close only; no backwater, reopening, momentum or restart qualification")
     if not removed:
         return boundary, receipt
-    rebuilt = build_pond_topology(full, active, np.asarray(topology.friction), topology.dx_m,
-        keep, nodata_value=topology.nodata_value, allow_closed_components=True)
+    if keep_exterior is None:
+        rebuilt = build_pond_topology(full, active, np.asarray(topology.friction), topology.dx_m,
+            keep, nodata_value=topology.nodata_value, allow_closed_components=True)
+    else:  # keyed by face: the subset cannot be misaligned, and an emptied set stays under the opt-in (empty tuple)
+        rebuilt = build_pond_topology(full, active, np.asarray(topology.friction), topology.dx_m,
+            keep, nodata_value=topology.nodata_value, allow_closed_components=True,
+            exterior_face_elevation_m=dict(zip(keep, keep_exterior)))
+        if rebuilt.outlets != tuple(keep) or rebuilt.exterior_face_elevation_m != tuple(keep_exterior):
+            raise lc.LifecycleError("closure rebuild did not retain the fixed exterior face elevations exactly")
+        # the values themselves are bound by topology_before / topology_after (identity digests); no per-face list is added,
+        # so the receipt's 64KiB cap admits exactly as many closed faces as before
+        receipt.update(exterior_face_elevation_policy="fixed explicit exterior face elevations; subset on closure; no reopening")
     rebuilt = replace(rebuilt, generation=topology.generation+1)
     for a, shape in ((boundary.qx_m2_s, (ny, nx+1)), (boundary.qy_m2_s, (ny+1, nx))):
         if type(a) is not xp.ndarray or a.dtype != np.float64 or a.shape != shape:

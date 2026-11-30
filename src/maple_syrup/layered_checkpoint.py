@@ -1974,7 +1974,9 @@ def _check_topology(saved_source: np.ndarray, ref_top: Any, binding_top: dict) -
     try:
         fresh = build_pond_topology(np.array(saved_source, dtype=np.float64, copy=True), ref_top.active, ref_top.friction,
                                     ref_top.dx_m, ref_top.outlets, nodata_value=ref_top.nodata_value,
-                                    allow_closed_components=ref_top.n_closed_components > 0)
+                                    allow_closed_components=ref_top.n_closed_components > 0,
+                                    # footprint opt-in (None by default); bound in the compared identity digest
+                                    exterior_face_elevation_m=ref_top.exterior_face_elevation_m)
     except Exception as exc:
         raise LayeredCheckpointError(f"the saved held terrain does not rebuild a valid pond topology: {exc}") from None
     fresh = dataclasses.replace(fresh, generation=ref_top.generation)

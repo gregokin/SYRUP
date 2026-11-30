@@ -671,6 +671,12 @@ class PondEvent:
         if splash is not None:
             if not isinstance(splash, SplashParameters) or splash.n_classes != nc or splash.xp is not xp:
                 raise PondEventError("splash must be SplashParameters of the same classes and namespace")
+            if topology.exterior_face_elevation_m is not None:
+                # footprint opt-in: the direct dry-splash ray grid only knows open faces on the bbox ring; an export face
+                # bordering an excluded cell is outside its model. Refused here, before anything exists (no splash mass is
+                # silently lost and the splash model is not extended). Wet rain-assisted detachment is unaffected.
+                raise PondEventError("direct dry splash is not supported with footprint export faces "
+                                     "(exterior_face_elevation_m); pass splash=None")
         shape = topology.shape
         if floating_vertical is not None:
             floating_vertical.bind_shape(shape)
@@ -740,8 +746,15 @@ class PondEvent:
             if hydraulic is not None:
                 pond.solver.validate_state(hydraulic)
             network = face_network_from_pond_topology(topology, xp=xp)
-        slope, aspect = steepest_d4_descent(topology.source_z_full, np.asarray(topology.active), topology.dx_m,
-                                            topology.outlets)
+        if topology.exterior_face_elevation_m is None:  # historical call, unchanged
+            slope, aspect = steepest_d4_descent(topology.source_z_full, np.asarray(topology.active), topology.dx_m,
+                                                topology.outlets)
+        else:  # footprint opt-in: the drop across an export face comes from its fixed explicit exterior elevation
+            if self.splash is not None:
+                raise PondEventError("direct dry splash is not supported with footprint export faces")
+            slope, aspect = steepest_d4_descent(topology.source_z_full, np.asarray(topology.active), topology.dx_m,
+                                                topology.outlets,
+                                                exterior_face_elevation_m=topology.exterior_face_elevation_m)
         active = np.asarray(topology.active)
         grid = physics_grid(slope, active, topology.dx_m * topology.dx_m, xp=xp)
         sgrid = None
@@ -1057,7 +1070,8 @@ class PondEvent:
         else:  # round-off of the datum shift disagrees with the committed-datum gate: the gate decides
             rebuilt = build_pond_topology(full, np.asarray(topology.active), np.asarray(topology.friction), topology.dx_m,
                                           topology.outlets, nodata_value=topology.nodata_value,
-                                          allow_closed_components=topology.n_closed_components > 0)
+                                          allow_closed_components=topology.n_closed_components > 0,
+                                          exterior_face_elevation_m=topology.exterior_face_elevation_m)
             new_topology = replace(rebuilt, generation=topology.generation + 1)
         new_rt = self._runtime(new_topology, hydraulic)
         record.update({"refreshed": True, "generation": new_topology.generation})
@@ -1202,7 +1216,9 @@ class PondEvent:
                  "before": pts.mobile_before_kg, "internal_in": tr.internal_transfer_in_kg,
                  "internal_out": tr.internal_transfer_out_kg, "n_substeps": holder["n_sub"], "n_bins": ctl.phase_bins},
             splash=None if not did_splash else {"x_net": sp_xn, "y_net": sp_yn, "x_gross": sp_xg, "y_gross": sp_yg,
-                                                "tolerance": sp_tol})
+                                                "tolerance": sp_tol},
+            # footprint opt-in only (None by default = the historical full-grid divergence, unchanged)
+            active=rt.active if rt.topology.exterior_face_elevation_m is not None else None)
         bal = host_packet(xp, [xp.max(audit_arrays["abs_residual"]), xp.max(audit_arrays["excess"]),
                                xp.max(audit_arrays["bound"]), xp.max(audit_arrays["components"]["splash"]),
                                xp.max(audit_arrays["components"]["transport"]), xp.max(audit_arrays["components"]["faces"]),
@@ -1951,8 +1967,13 @@ def _face_scale(xp: Any, stage: dict) -> Any:
 
 def composite_mobile_balance(xp: Any, *, mobile_old: Any, mobile_new: Any, pick_wet: Any, pick_splash: Any,
                              dep_wet: Any, dep_splash: Any, wet: dict | None = None, splash: dict | None = None,
-                             native_operations: int | None = None) -> dict:
+                             native_operations: int | None = None, active: Any = None) -> dict:
     """Per cell/class mobile balance of one coupled step with a COMPOSITE MAPLE error bound. Pure; arrays in `xp`; no state.
+
+    `active` (keyword, default None = the historical full-grid divergence, unchanged): the `(ny, nx)` bool footprint mask
+    of the opt-in footprint export faces. A crossing through such a face leaves the domain at its ACTIVE donor; the
+    excluded cell behind the face receives nothing, so the face divergence is evaluated on active cells only and an
+    excluded cell is audited as `dM = P - Dep` (all three must be zero there). No bound is widened.
 
     Identity audited: `dM = (P_w + P_s) - (div_w + div_s) - (Dep_w + Dep_s)` with `dM = mobile_new - mobile_old` (actual
     native quantities, `div` the full face-net divergence including export crossings). `residual = dM - expected`.
@@ -1984,7 +2005,9 @@ def composite_mobile_balance(xp: Any, *, mobile_old: Any, mobile_new: Any, pick_
     zeros = xp.zeros_like(mobile_new)
     div_w = _divergence(wet["x_net"], wet["y_net"]) if wet is not None else zeros
     div_s = _divergence(splash["x_net"], splash["y_net"]) if splash is not None else zeros
-    expected = (((pick_wet + pick_splash) - (div_w + div_s)) - (dep_wet + dep_splash))
+    if active is not None:
+        div_w, div_s = xp.where(active[..., None], div_w, 0.0), xp.where(active[..., None], div_s, 0.0)
+    expected =(((pick_wet + pick_splash) - (div_w + div_s)) - (dep_wet + dep_splash))
     residual = (mobile_new - mobile_old) - expected
     cell_scale = xp.maximum(xp.maximum(xp.maximum(mobile_new, mobile_old), xp.maximum(pick_wet + pick_splash,
                                                                                         dep_wet + dep_splash)),

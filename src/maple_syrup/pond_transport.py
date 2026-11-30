@@ -209,8 +209,15 @@ def _scope(periodic: Any, external_inflow: Any) -> None:
 
 
 def _build(active: Any, fx_type: Any, fy_type: Any, dx_m: Any, fx_sign: Any, fy_sign: Any,
-           xp: ModuleType | None) -> FaceNetwork:
+           xp: ModuleType | None, footprint: bool = False) -> FaceNetwork:
+    """`footprint` False (default): the historical rules, unchanged. True (explicit opt-in): a type-2 face may also sit
+    between an ACTIVE cell and an INACTIVE interior cell; its outward sign points from the active donor to the excluded
+    cell, only the donor owns it (`open_dir` / `outlet_dir` / `outlet_cell_flat`), and the excluded cell owns no face, so
+    export is requested at the donor and nothing is ever sent to, or deposited in, the excluded cell."""
     from maple.core.backend import freeze, to_device
+
+    if type(footprint) is not bool:
+        raise TransportError("footprint must be a bool")
 
     namespace = np if xp is None else xp
     if type(active) is not np.ndarray or active.ndim != 2 or active.dtype != np.bool_ or min(active.shape) < 1:
@@ -236,6 +243,9 @@ def _build(active: Any, fx_type: Any, fy_type: Any, dx_m: Any, fx_sign: Any, fy_
     both_y[1:-1, :] = active[:-1, :] & active[1:, :]
     adjacent_y = np.zeros((ny + 1, nx), dtype=bool)
     adjacent_y[0, :], adjacent_y[ny, :] = active[0, :], active[ny - 1, :]
+    if footprint:  # an interior face with EXACTLY one active side is an admissible footprint export face
+        adjacent_x[:, 1:-1] = active[:, :-1] ^ active[:, 1:]
+        adjacent_y[1:-1, :] = active[:-1, :] ^ active[1:, :]
     for name, f, both, adjacent in (("x", fx, both_x, adjacent_x), ("y", fy, both_y, adjacent_y)):
         if np.any((f == 1) & ~both):
             raise TransportError(f"an interior {name} face must join two ACTIVE interior cells (no flux across "
@@ -246,6 +256,9 @@ def _build(active: Any, fx_type: Any, fy_type: Any, dx_m: Any, fx_sign: Any, fy_
     sign_x[:, 0], sign_x[:, nx] = -1, 1
     sign_y = np.zeros((ny + 1, nx), dtype=np.int8)
     sign_y[0, :], sign_y[ny, :] = -1, 1
+    if footprint:  # outward = from the active donor toward the excluded side (+1: donor west/south, -1: donor east/north)
+        sign_x[:, 1:-1] = np.where(active[:, :-1] & ~active[:, 1:], 1, np.where(active[:, 1:] & ~active[:, :-1], -1, 0))
+        sign_y[1:-1, :] = np.where(active[:-1, :] & ~active[1:, :], 1, np.where(active[1:, :] & ~active[:-1, :], -1, 0))
     sign_x, sign_y = np.where(fx == 2, sign_x, 0).astype(np.int8), np.where(fy == 2, sign_y, 0).astype(np.int8)
     for name, given, expected in (("fx_sign", fx_sign, sign_x), ("fy_sign", fy_sign, sign_y)):
         if given is not None and not (type(given) is np.ndarray and given.shape == expected.shape
@@ -261,6 +274,9 @@ def _build(active: Any, fx_type: Any, fy_type: Any, dx_m: Any, fx_sign: Any, fy_
     face_row = np.stack([r, r + 1, r, r], axis=1)
     face_col = np.stack([c + 1, c, c, c], axis=1)
     flat_active = active.reshape(-1)
+    if footprint:  # the excluded side of a footprint export face owns nothing: only the active donor sees the face
+        ftype = np.where(flat_active[:, None], ftype, 0)
+        neighbor = np.where(ftype == 1, neighbor, idx[:, None])
     if np.any((ftype != 0) & ~flat_active[:, None]):
         raise TransportError("internal error: an open face belongs to an inactive cell")
     digest = hashlib.sha256(_SCHEMA)
@@ -268,6 +284,8 @@ def _build(active: Any, fx_type: Any, fy_type: Any, dx_m: Any, fx_sign: Any, fy_
         digest.update(f"{part.dtype}{part.shape}".encode())
         digest.update(np.ascontiguousarray(part).tobytes())
     digest.update(repr(dx).encode())
+    if footprint:  # opt-in only: the historical digest is unchanged
+        digest.update(b"footprint_outlets.v1")
 
     def runtime(a, dtype):
         return freeze(to_device(np.ascontiguousarray(np.asarray(a, dtype=dtype)), namespace))
@@ -309,11 +327,13 @@ def face_network(active: np.ndarray, dx_m: float, outlet_x: np.ndarray | None = 
 def face_network_from_geometry(active: np.ndarray, fx_type: np.ndarray, fy_type: np.ndarray, dx_m: float, *,
                                fx_sign: np.ndarray | None = None, fy_sign: np.ndarray | None = None,
                                periodic: bool = False, external_inflow: bool = False,
-                               xp: ModuleType | None = None) -> FaceNetwork:
+                               xp: ModuleType | None = None, footprint_outlets: bool = False) -> FaceNetwork:
     """Network from typed face arrays (`LocalInertialGeometry` codes: 0 closed, 1 interior active-active,
-    2 exterior outlet). Optional `fx_sign`/`fy_sign` are cross-checked against the outward direction."""
+    2 exterior outlet). Optional `fx_sign`/`fy_sign` are cross-checked against the outward direction.
+    `footprint_outlets=True` (explicit opt-in, default False = unchanged) also admits a type-2 face between an active
+    donor and an inactive interior cell (see `_build`)."""
     _scope(periodic, external_inflow)
-    return _build(active, fx_type, fy_type, dx_m, fx_sign, fy_sign, xp)
+    return _build(active, fx_type, fy_type, dx_m, fx_sign, fy_sign, xp, footprint_outlets)
 
 
 def face_network_from_pond_topology(topology: Any, *, xp: ModuleType | None = None) -> FaceNetwork:
@@ -328,8 +348,10 @@ def face_network_from_pond_topology(topology: Any, *, xp: ModuleType | None = No
         raise TransportError(f"topology lacks the attributes the adapter reads: {exc}") from None
     if not np.array_equal(np.asarray(geometry.active), np.asarray(active)):
         raise TransportError("topology.active differs from topology.geometry.active")
+    # the footprint rules apply ONLY when the topology carries the explicit exterior face elevations (the opt-in)
+    footprint = getattr(topology, "exterior_face_elevation_m", None) is not None
     return _build(np.array(active, copy=True), np.array(parts[0], copy=True), np.array(parts[1], copy=True), dx,
-                  np.array(parts[2], copy=True), np.array(parts[3], copy=True), xp)
+                  np.array(parts[2], copy=True), np.array(parts[3], copy=True), xp, footprint)
 
 
 # --- water volumes -> outflow weights ----------------------------------------------------------------

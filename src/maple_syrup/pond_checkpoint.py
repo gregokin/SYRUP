@@ -781,7 +781,10 @@ def _rebuild_topology(event: PondEvent, source_full: np.ndarray, generation: int
     try:
         fresh = build_pond_topology(np.array(source_full, dtype=np.float64, copy=True), init.active, init.friction, init.dx_m,
                                     init.outlets, nodata_value=init.nodata_value,
-                                    allow_closed_components=init.n_closed_components > 0)
+                                    allow_closed_components=init.n_closed_components > 0,
+                                    # footprint opt-in (None by default): the event's fixed exterior face elevations; they are
+                                    # bound in the saved identity / topology digests, so a file can never be rebound to others
+                                    exterior_face_elevation_m=init.exterior_face_elevation_m)
     except Exception as exc:
         raise PondCheckpointError(f"the saved held source does not rebuild a valid pond topology: {exc}") from None
     return dataclasses.replace(fresh, generation=generation)

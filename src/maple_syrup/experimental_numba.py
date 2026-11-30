@@ -418,6 +418,14 @@ def _build_kernels(numba: Any) -> SimpleNamespace:
                 east = qx[r * nxf + c + 1]
                 south = qy[r * nx + c]
                 north = qy[(r + 1) * nx + c]
+                if not active[idx]:
+                    # An excluded cell exchanges no water. Historically every face of an inactive cell is closed (flux exactly
+                    # 0.0), so these assignments change nothing; with the opt-in footprint export faces the type-2 flux on the
+                    # far side of an active donor is the step's export and must not be stored in the excluded cell.
+                    west = 0.0
+                    east = 0.0
+                    south = 0.0
+                    north = 0.0
                 h = hc[idx]
                 div = (east - west) + (north - south)
                 hn = h - (dt_over_dx * div)

@@ -448,6 +448,9 @@ class LocalInertialGeometry:
     fy_sign: np.ndarray
     open_faces: tuple
     input_sha256: str
+    # Opt-in footprint export faces (LAST, default None = the historical ring-only geometry, unchanged): the fixed exterior
+    # elevation (m) of every open face, aligned to `open_faces`. Never written into `z` or the full elevation.
+    open_face_exterior_elevation_m: tuple | None = None
 
     ARRAYS = ("z", "active", "friction", "fx_type", "fx_zmax", "fx_fric", "fx_kb", "fx_sign", "fy_type", "fy_zmax",
               "fy_fric", "fy_kb", "fy_sign")
@@ -469,11 +472,19 @@ def _frozen(array: np.ndarray) -> np.ndarray:
 
 
 def build_local_inertial_geometry(elevation_full_m: np.ndarray, active: np.ndarray, friction_factor: np.ndarray,
-                                  dx_m: float, open_faces: list[tuple[int, int, int, int]]) -> LocalInertialGeometry:
+                                  dx_m: float, open_faces: list[tuple[int, int, int, int]], *,
+                                  open_face_exterior_elevation_m: Any = None) -> LocalInertialGeometry:
     """Validate and build the geometry. `elevation_full_m (ny+2, nx+2)` float64 including the one-cell ring (row 0 = south);
     `active (ny, nx)` bool; `friction_factor (ny, nx)` float64 finite > 0 on active cells; `open_faces` from
     `open_faces_from_graph` (empty = closed domain, used for lake-at-rest/ponding tests). Raises
-    `ExperimentalGeometryError` on anything unsupported; nothing is returned then."""
+    `ExperimentalGeometryError` on anything unsupported; nothing is returned then.
+
+    `open_face_exterior_elevation_m` (keyword, default None = the historical ring-only rule, byte-identical) is the explicit
+    opt-in for FOOTPRINT export faces: one finite elevation (m) per entry of `open_faces`, in the same order. With it an open
+    face may also lead from an active cell to an INACTIVE interior cell (never to an active one), and the normal-flow bed drop of
+    EVERY open face is `(z_donor - exterior) / dx` from that explicit value instead of the ring / neighbour cell, which is not
+    read. The same type-2 face law, friction and `k_b` formula are used; a non-positive or non-finite drop is refused and no
+    elevation is modified."""
     z_full = np.asarray(elevation_full_m)
     if type(elevation_full_m) is not np.ndarray or z_full.dtype != np.float64 or z_full.ndim != 2 or min(z_full.shape) < 3:
         raise ExperimentalGeometryError("elevation_full_m must be a host float64 (ny+2, nx+2) array with a ring")
@@ -509,21 +520,44 @@ def build_local_inertial_geometry(elevation_full_m: np.ndarray, active: np.ndarr
     fy_zmax[1:-1, :] = np.where(both_y, np.maximum(z[:-1, :], z[1:, :]), 0.0)
     fy_fric[1:-1, :] = np.where(both_y, 0.5 * (f[:-1, :] + f[1:, :]), 0.0)
 
+    exterior = None
+    if open_face_exterior_elevation_m is not None:
+        open_faces = list(open_faces)
+        if isinstance(open_face_exterior_elevation_m, (str, bytes)) or not hasattr(open_face_exterior_elevation_m, "__len__"):
+            raise ExperimentalGeometryError("open_face_exterior_elevation_m must be a sequence aligned to open_faces")
+        exterior = tuple(_real(v, "open_face_exterior_elevation_m", ExperimentalGeometryError)
+                         for v in open_face_exterior_elevation_m)
+        if len(exterior) != len(open_faces):
+            raise ExperimentalGeometryError(f"open_face_exterior_elevation_m has {len(exterior)} values for "
+                                            f"{len(open_faces)} open faces")
+        if not all(math.isfinite(v) for v in exterior):
+            raise ExperimentalGeometryError("open_face_exterior_elevation_m must be finite")
+
     described = []
+    described_exterior = []
     seen = set()
-    for r, c, dr, dc in open_faces:
+    for k, (r, c, dr, dc) in enumerate(open_faces):
         if not (0 <= r < ny and 0 <= c < nx) or not active[r, c]:
             raise ExperimentalGeometryError(f"open face of ({r}, {c}): not an active interior cell")
         if abs(dr) + abs(dc) != 1:
             raise ExperimentalGeometryError("an open face must be one of the four D4 directions")
         tr, tc = r + dr, c + dc
-        if 0 <= tr < ny and 0 <= tc < nx:
-            raise ExperimentalGeometryError(f"open face of ({r}, {c}) leads into the interior; interior open holes are "
-                                            "unsupported")
-        drop = (z_full[r + 1, c + 1] - z_full[tr + 1, tc + 1]) / dx  # bed normal drop to the ring cell (m/m)
-        if not drop > 0.0:
-            raise ExperimentalGeometryError(f"open face of ({r}, {c}) has no positive bed drop to the ring ({drop}); a "
-                                            "normal-flow outlet needs one")
+        if exterior is None:
+            if 0 <= tr < ny and 0 <= tc < nx:
+                raise ExperimentalGeometryError(f"open face of ({r}, {c}) leads into the interior; interior open holes are "
+                                                "unsupported")
+            drop = (z_full[r + 1, c + 1] - z_full[tr + 1, tc + 1]) / dx  # bed normal drop to the ring cell (m/m)
+            if not drop > 0.0:
+                raise ExperimentalGeometryError(f"open face of ({r}, {c}) has no positive bed drop to the ring ({drop}); a "
+                                                "normal-flow outlet needs one")
+        else:
+            if 0 <= tr < ny and 0 <= tc < nx and active[tr, tc]:
+                raise ExperimentalGeometryError(f"footprint open face of ({r}, {c}) leads into the ACTIVE cell ({tr}, {tc}); "
+                                                "an export face must leave the footprint")
+            drop = (z_full[r + 1, c + 1] - exterior[k]) / dx  # bed normal drop to the EXPLICIT exterior elevation (m/m)
+            if not (drop > 0.0 and math.isfinite(drop)):
+                raise ExperimentalGeometryError(f"footprint open face of ({r}, {c}) has no positive finite bed drop to its "
+                                                f"explicit exterior elevation ({drop}); a normal-flow outlet needs one")
         kb = float(np.sqrt(8.0 * GRAVITY_M_S2 * drop / f[r, c]))
         if dc != 0:
             j, sign = (c + 1, 1) if dc > 0 else (c, -1)
@@ -536,18 +570,25 @@ def build_local_inertial_geometry(elevation_full_m: np.ndarray, active: np.ndarr
         seen.add((axis, index))
         ftype[index], ffric[index], fkb[index], fsign[index] = 2, f[r, c], kb, sign
         described.append((int(r), int(c), int(dr), int(dc), float(drop), kb))
+        if exterior is not None:
+            described_exterior.append((described[-1], exterior[k]))
 
     digest = hashlib.sha256(b"maple_syrup.experimental_geometry.v1")
     for array in (z_full, active, friction_factor):
         digest.update(f"{array.dtype}{array.shape}".encode())
         digest.update(np.ascontiguousarray(array).tobytes())
     digest.update(repr((dx, sorted(described))).encode())
+    exterior_sorted = None
+    if exterior is not None:  # opt-in only: the historical digest above is unchanged when no explicit exterior is given
+        exterior_sorted = tuple(v for _face, v in sorted(described_exterior))
+        digest.update(b"maple_syrup.footprint_exterior_faces.v1")
+        digest.update(repr(tuple(v.hex() for v in exterior_sorted)).encode())
     return LocalInertialGeometry(
         shape=(ny, nx), dx_m=dx, z=_frozen(z), active=_frozen(active), friction=_frozen(friction_factor),
         fx_type=_frozen(fx_type), fx_zmax=_frozen(fx_zmax), fx_fric=_frozen(fx_fric), fx_kb=_frozen(fx_kb),
         fx_sign=_frozen(fx_sign), fy_type=_frozen(fy_type), fy_zmax=_frozen(fy_zmax), fy_fric=_frozen(fy_fric),
         fy_kb=_frozen(fy_kb), fy_sign=_frozen(fy_sign), open_faces=tuple(sorted(described)),
-        input_sha256=digest.hexdigest())
+        input_sha256=digest.hexdigest(), open_face_exterior_elevation_m=exterior_sorted)
 
 
 @dataclass(frozen=True, eq=False)
@@ -795,6 +836,11 @@ def local_inertial_surface_core(g: LocalInertialGeometry, control: HydraulicCont
             limited_cells = int(np.count_nonzero(limited))
             limited_volume = float(np.sum(np.where(limited, out_v * (1.0 - phi), 0.0)))
         west, east, south, north = qx[:, :-1], qx[:, 1:], qy[:-1, :], qy[1:, :]
+        if g.open_face_exterior_elevation_m is not None:
+            # Opt-in footprint export faces: water through a type-2 face LEAVES the domain (it is the step's export), so an
+            # excluded cell on the far side of such a face exchanges nothing. Without the opt-in every face of an inactive cell
+            # is closed (flux exactly 0) and this branch is not taken. The compiled kernels apply the same active-only rule.
+            west, east, south, north = (np.where(active, a, 0.0) for a in (west, east, south, north))
         div = (east - west) + (north - south)
         h_new = hc - (dt_over_dx * div)
         wet = h_new > 0.0

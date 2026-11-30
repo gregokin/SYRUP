@@ -243,8 +243,12 @@ def physical_full_source(initial_full_m: np.ndarray, initial_committed_m: np.nda
 
 
 def steepest_d4_descent(source_z_full: np.ndarray, active: np.ndarray, dx_m: float,
-                        outlets: tuple) -> tuple[np.ndarray, np.ndarray]:
+                        outlets: tuple, *, exterior_face_elevation_m: tuple | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Topographic `(slope, aspect)` of the HELD real bed, `(ny, nx)` float64 / int8.
+
+    `exterior_face_elevation_m` (keyword, default None = unchanged historical behaviour): the footprint opt-in's fixed
+    exterior elevations aligned to `outlets`. Across an explicit outlet face the drop is then taken from THAT face value, never
+    from the ring / excluded cell behind it (whose stored elevation may be nodata and is not a downhill elevation).
 
     Slope = largest strictly positive drop `(z_c - z_n) / dx` over the D4 neighbours that are ACTIVE cells or the
     ring cell across an explicit outlet face (inactive/hole cells and closed ring faces are not terrain the water
@@ -258,12 +262,19 @@ def steepest_d4_descent(source_z_full: np.ndarray, active: np.ndarray, dx_m: flo
     padded[1:-1, 1:-1] = active
     best = np.zeros((ny, nx), dtype=np.float64)
     code = np.ones((ny, nx), dtype=np.int8)
+    if exterior_face_elevation_m is not None and len(exterior_face_elevation_m) != len(outlets):
+        raise PondBedError("exterior_face_elevation_m is not aligned to the outlets")
     for dr, dc, c in _D4_ASPECT:
         ring_open = np.zeros((ny, nx), dtype=bool)
         for o in outlets:
             if (o.d_row, o.d_col) == (dr, dc):
                 ring_open[o.row, o.col] = True
         neighbor = z[1 + dr: 1 + dr + ny, 1 + dc: 1 + dc + nx]
+        if exterior_face_elevation_m is not None:  # opt-in: the explicit face value replaces the cell behind the face
+            neighbor = np.array(neighbor, copy=True)
+            for o, value in zip(outlets, exterior_face_elevation_m, strict=True):
+                if (o.d_row, o.d_col) == (dr, dc):
+                    neighbor[o.row, o.col] = value
         usable = active & (padded[1 + dr: 1 + dr + ny, 1 + dc: 1 + dc + nx] | ring_open)
         drop = (zc - neighbor) / dx_m
         better = usable & (drop > best)

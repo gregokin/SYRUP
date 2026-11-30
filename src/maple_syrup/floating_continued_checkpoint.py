@@ -370,7 +370,8 @@ def origin_topology(origin: ContinuedOrigin, static_topology: PondTopology) -> P
         _fail("origin_topology needs a ContinuedOrigin and a PondTopology")
     try:
         fresh = build_pond_topology(np.array(origin.routing_source_full, dtype=np.float64, copy=True), static_topology.active, static_topology.friction, static_topology.dx_m, static_topology.outlets,
-                                    nodata_value=static_topology.nodata_value, allow_closed_components=static_topology.n_closed_components > 0)
+                                    nodata_value=static_topology.nodata_value, allow_closed_components=static_topology.n_closed_components > 0,
+                                    exterior_face_elevation_m=static_topology.exterior_face_elevation_m)  # footprint opt-in (None by default); bound in the compared identity digest
     except Exception as exc:
         raise FloatingCheckpointError(f"the stored carried routing source does not rebuild a valid topology: {exc}") from None
     top = dataclasses.replace(fresh, generation=origin.routing_generation)

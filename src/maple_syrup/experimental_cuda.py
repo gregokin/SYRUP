@@ -471,10 +471,14 @@ extern "C" __global__ void maple_syrup_li_cell(
     if (c >= ny * nx) return;
     const long long i = c / nx;
     const long long j = c - i * nx;
-    const double qw = qx[i * (nx + 1) + j];
-    const double qe = qx[i * (nx + 1) + j + 1];
-    const double qs = qy[i * nx + j];
-    const double qn = qy[(i + 1) * nx + j];
+    // An excluded cell exchanges no water. Historically every face of an inactive cell is closed (flux exactly 0.0), so the
+    // selection changes nothing; with the opt-in footprint export faces the type-2 flux on the far side of an active donor is
+    // the step's export and must not be stored in the excluded cell.
+    const bool act = active[c] != 0;
+    const double qw = act ? qx[i * (nx + 1) + j] : 0.0;
+    const double qe = act ? qx[i * (nx + 1) + j + 1] : 0.0;
+    const double qs = act ? qy[i * nx + j] : 0.0;
+    const double qn = act ? qy[(i + 1) * nx + j] : 0.0;
     const double div = __dadd_rn(__dsub_rn(qe, qw), __dsub_rn(qn, qs));
     const double hc = h_c[c];
     const double hn = __dsub_rn(hc, __dmul_rn(dt_over_dx, div));

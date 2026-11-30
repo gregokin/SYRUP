@@ -348,6 +348,8 @@ class PondLedger:
         self.xp, self.shape = xp, (ny, nx)
         self.area = pond.topology.dx_m * pond.topology.dx_m
         self.active = np.asarray(pond.topology.active)
+        # footprint opt-in only (None/False by default): export faces may border an excluded cell (see `closure`)
+        self.footprint = getattr(pond.topology, "exterior_face_elevation_m", None) is not None
         self.t_start = check_state_time(state.t_s)
         self.depth0, self.soil0 = xp.array(state.depth_m, copy=True), xp.array(state.soil_water_m, copy=True)
         z = lambda s: xp.zeros(s, dtype=np.float64)  # noqa: E731
@@ -379,6 +381,11 @@ class PondLedger:
         h0, s0, h1, s1 = self.depth0, self.soil0, end_state.depth_m, end_state.soil_water_m
         net_x, net_y = self.net["x"], self.net["y"]
         inflow = (net_x[:, :-1] - net_x[:, 1:]) + (net_y[:-1, :] - net_y[1:, :])
+        if getattr(self, "footprint", False):
+            # the volume through a footprint export face left the domain (it is in `export`); the excluded cell behind the
+            # face receives none of it. Its own residual is then `area (h1 - h0)`, which must still be zero, and
+            # `inactive_unchanged` below still requires it bit for bit. No tolerance is changed.
+            inflow = xp.where(xp.asarray(self.active), inflow, 0.0)
         surface = area * (h1 - h0) - (area * ((self.rain - self.intake) + self.sat_return) + inflow)
         soil = area * (s1 - s0) - area * ((self.intake - self.sat_return) - self.drain)
         gross = {a: self.pos[a] + self.neg[a] for a in ("x", "y")}
