@@ -1,0 +1,72 @@
+# MATERIALIZED from the template after native run 02e6785d59d5fb7c9f987cd7b64e33cae5ec27f7c22989ecc4e15d35da006ae6 (execution.json SHA-256). Matched RFID_2014 companion recipe (task F).
+#
+# This file is deliberately refused by maple_syrup.rfid_case.load_rfid_recipe (the schema line below is not the recipe
+# schema) and holds <PLACEHOLDERS> instead of the new native capture path, its SHA-256 and the captured native K. A real
+# recipe is written ONLY by
+#   python benchmarks/additional_cases/materialize_rfid_recipe.py --template cases/rfid_companion/recipe.yaml.template \
+#       --prepared <prepare_rfid.py tree> --capture-run <completed capture_7i run of that tree> --output <NEW recipe.yaml>
+# after it has verified the closed native execution, every input (including the effective XML) against the prepared
+# companion, the pinned build/executable, and the capture geometry/timestamps. No old or invented capture hash is used.
+# cases/rfid/recipe.yaml (the historical water benchmark) is unchanged.
+schema: maple_syrup.rfid_recipe.v1
+case_name: mahleran_rfid_2014_matched_companion
+
+mahleran:
+  root: /home/okin/SYRUP/outputs/additional_mahleran_cases/RFID_2014/fortran_prepared_capture
+  xml: mahleran_input.xml
+  input_folder: Input/RFID_2014
+  expected_version: "1.2.0"
+
+legacy_grid:
+  nrows: 106
+  ncols: 60
+  cellsize_m: 0.1
+  nodata_value: -9999
+
+grain_maps:
+  closure_roundoff_tolerance: 1.0e-12
+
+bed:
+  voxel_dz_m: 0.1
+  active_layer_thickness_m: 0.002
+  bulk_density_kg_m3: 1250.0
+  minimum_fill_depth_m: 0.3
+  datum_offset_rounding_m: 0.001
+  headroom_m: 0.2
+
+maple:
+  seed: 2014
+  sediment_available_fraction: 1.0
+  boundary: prescribed_zero_inflow
+
+placeholder:
+  rule: min_active_elevation
+
+hydrology:
+  model: fixed_ksat
+  ksat_mm_per_s: 0.028867846354842186
+  ksat_formula_rtol: 1.0e-6
+  suction_mm: 23.6
+  drainage_parameter: 0.05
+  soil_thickness_m: 0.21
+  friction_factor: 40.0
+  theta_sat: 0.36
+  theta0: 0.004
+
+forcing:
+  kind: native_applied_capture
+  capture_default_path: /home/okin/SYRUP/outputs/additional_mahleran_cases/RFID_2014/fortran_capture/Output/syrup_hydro_steps.txt
+  capture_expected_sha256: 25a94a9393ffa11f7eb2e0ff8a5e0bb6c38c9d7d863fcf271aca973297fcafd3
+
+expected_topology:
+  n_active: 5697
+  n_pit_storage: 26
+  n_outlets: 1
+  outlet_north_first_0based: [104, 23]
+  ring_receiver_north_first_0based: [105, 23]
+
+companion:
+  drainage_map: rfid_2014_drainage_const.asc
+  flow_routing_solution_method: 5
+  sediment_routing_solution_method: 2
+  ring_scaling: all_nodata

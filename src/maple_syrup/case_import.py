@@ -228,6 +228,8 @@ class Plot1Recipe:
     headroom_m: float
     seed: int
     available_fraction: float
+    # Explicit opt-in (`masked_case`): None for every strict Plot 1 recipe, and then absent from `as_record`.
+    masked_input: dict[str, Any] | None = dataclasses.field(default=None, hash=False)
 
     @property
     def interior_shape(self) -> tuple[int, int]:
@@ -237,6 +239,8 @@ class Plot1Recipe:
         record = dataclasses.asdict(self)
         record["recipe_path"] = str(self.recipe_path) if self.recipe_path else None
         record["mahleran_root"] = str(self.mahleran_root)
+        if record["masked_input"] is None:  # strict recipes keep the historical record shape
+            del record["masked_input"]
         return record
 
 
@@ -269,8 +273,14 @@ def load_recipe(path: str | Path, *, mahleran_root: str | Path | None = None) ->
     if not isinstance(raw, dict):
         raise Plot1ImportError(f"recipe {path} must be a mapping")
     expected = {"schema", "case_name", "mahleran", "legacy_grid", "grain_maps", "bed", "maple"}
-    if set(raw) != expected:
-        raise Plot1ImportError(f"recipe must have exactly keys {sorted(expected)}, got {sorted(raw)}")
+    if set(raw) - {"masked_input"} != expected:  # `masked_input` is the only optional section
+        raise Plot1ImportError(f"recipe must have exactly keys {sorted(expected)} (optionally 'masked_input'), "
+                               f"got {sorted(raw)}")
+    masked_input = None
+    if "masked_input" in raw:
+        from maple_syrup.masked_case import validate_masked_section
+
+        masked_input = validate_masked_section(raw["masked_input"])
     if raw["schema"] != RECIPE_SCHEMA:
         raise Plot1ImportError(f"recipe schema must be {RECIPE_SCHEMA!r}, got {raw['schema']!r}")
     case_name = raw["case_name"]
@@ -351,6 +361,7 @@ def load_recipe(path: str | Path, *, mahleran_root: str | Path | None = None) ->
         headroom_m=_positive(bed["headroom_m"], "bed.headroom_m"),
         seed=int(maple["seed"]),
         available_fraction=float(fraction),
+        **({} if masked_input is None else {"masked_input": masked_input}),
     )
     if recipe.active_layer_thickness_m >= recipe.minimum_fill_depth_m:
         raise Plot1ImportError("recipe: active_layer_thickness_m must be below minimum_fill_depth_m")
@@ -1108,6 +1119,12 @@ def audit_plot1(recipe: Plot1Recipe, case_dir: str | Path) -> Plot1Audit:
     if not options["settings"]["use_flags"]["use_map_phi"]:
         raise Plot1ImportError("this fixture expects use_map_phi = true")
 
+    masked = None
+    if recipe.masked_input is not None:  # explicit opt-in only: inputs are checked BEFORE anything is staged
+        from maple_syrup import masked_case
+
+        masked = masked_case.precheck_masked_inputs(recipe)
+
     # Stage every raster the fixture reads; hash (only) inactive references.
     needed = [map_files[k] for k in (
         "dem", "vegetation-cover_map", "surface-type_map", "rainfall-scaling_map",
@@ -1149,28 +1166,37 @@ def audit_plot1(recipe: Plot1Recipe, case_dir: str | Path) -> Plot1Audit:
     def read(name, **kw):
         return _read_field(recipe, case_dir, geometry, staged[name]["relpath"], **kw)
 
-    dem_full, dem = read(map_files["dem"], kind="length", units="m", semantics="continuous",
-                         value_range=None, label="plot1.dem")
-    if dem_full.nodata_mask.any():
-        raise Plot1ImportError("the DEM holds nodata cells, including the ring; not supported")
+    def read_masked(name, **kw):  # opt-in: nodata exactly on the inactive interior, bed-only placeholders there
+        if masked is None:
+            return read(name, **kw)
+        return masked_case.read_masked_field(recipe, case_dir, staged[name]["relpath"], masked, name, **kw)
+
+    terrain_missing = masked is not None and masked_case.missing_terrain(masked.declared)
+    if terrain_missing:  # opt-in policy only: raw DEM (with nodata) stays the authority; bed source kept separate
+        dem_full, dem = masked_case.read_masked_dem(recipe, case_dir, staged[map_files["dem"]]["relpath"], masked)
+    else:
+        dem_full, dem = read(map_files["dem"], kind="length", units="m", semantics="continuous",
+                             value_range=None, label="plot1.dem")
+        if dem_full.nodata_mask.any():
+            raise Plot1ImportError("the DEM holds nodata cells, including the ring; not supported")
     veg_full, veg = read(map_files["vegetation-cover_map"], kind="dimensionless", units="percent",
                          semantics="continuous", value_range=(0.0, 1.0), label="plot1.vegetation_cover")
-    pave_full, pave = read(map_files["pavement_map"], kind="dimensionless", units="percent",
-                           semantics="continuous", value_range=(0.0, 1.0), label="plot1.pavement_cover")
+    pave_full, pave = read_masked(map_files["pavement_map"], kind="dimensionless", units="percent",
+                                  semantics="continuous", value_range=(0.0, 1.0), label="plot1.pavement_cover")
     _, stype = read(map_files["surface-type_map"], kind="dimensionless", units="dimensionless",
                              semantics="categorical", value_range=None, label="plot1.surface_type")
-    rm_full, rm = read(map_files["rainfall-scaling_map"], kind="dimensionless", units="dimensionless",
-                       semantics="continuous", value_range=None, label="plot1.rainfall_scaling")
-    ts_full, ts = read(map_files["saturated_soil-moisture_map"], kind="dimensionless", units="fraction",
-                       semantics="continuous", value_range=(0.0, 1.0), label="plot1.theta_sat")
+    rm_full, rm = read_masked(map_files["rainfall-scaling_map"], kind="dimensionless", units="dimensionless",
+                              semantics="continuous", value_range=None, label="plot1.rainfall_scaling")
+    ts_full, ts = read_masked(map_files["saturated_soil-moisture_map"], kind="dimensionless", units="fraction",
+                              semantics="continuous", value_range=(0.0, 1.0), label="plot1.theta_sat")
     phi_interior: dict[str, np.ndarray] = {}
     phi_full: dict[str, np.ndarray] = {}
     for name in dict.fromkeys(selection["xml_references"] + selection["selected_maps"]):
-        full, interior = read(name, kind="dimensionless", units="fraction", semantics="class_fraction",
-                              value_range=(0.0, 1.0), label=f"plot1.{name}")
+        full, interior = read_masked(name, kind="dimensionless", units="fraction", semantics="class_fraction",
+                                     value_range=(0.0, 1.0), label=f"plot1.{name}")
         phi_interior[name], phi_full[name] = interior.values, full.values
 
-    if np.any(rm.values < 0.0):
+    if masked is None and np.any(rm.values < 0.0):
         raise Plot1ImportError("interior rainfall-scaling mask excludes cells the fixture would keep")
     stype_raw = stype.values
     if not np.array_equal(stype_raw, np.round(stype_raw)):
@@ -1213,7 +1239,8 @@ def audit_plot1(recipe: Plot1Recipe, case_dir: str | Path) -> Plot1Audit:
                    "rainfall_scaling_nodata_rows_legacy_1based": sorted(
                        {int(recipe.legacy_nrows - r) for r in np.nonzero(rm_full.nodata_mask)[0]})}
 
-    bed = plan_bed(dem.values, recipe)
+    bed_source = masked.bed_source if terrain_missing else dem.values
+    bed = plan_bed(bed_source, recipe)
     density_g_cm3 = float(options["settings"]["particle_density_raw_g_cm3"])
     particle_density = density_g_cm3 * 1000.0
     cell_area = recipe.cellsize_m ** 2
@@ -1250,6 +1277,8 @@ def audit_plot1(recipe: Plot1Recipe, case_dir: str | Path) -> Plot1Audit:
         "legacy_full_elevation_m": dem_full.values,
         "legacy_full_rainfall_scaling": np.where(rm_full.nodata_mask, nodata, rm_full.values),
     }
+    if masked is not None:  # opt-in arrays only; strict sidecars keep their historical array set
+        fields.update(masked_case.masked_fields(masked))
     for sink in d4_summary["sinks"]:
         r = recipe.legacy_nrows - sink["legacy_row_1based"]
         sink["maple_row"], sink["maple_col"] = int(r - 1), int(sink["legacy_col_1based"] - 2)
@@ -1335,7 +1364,7 @@ def audit_plot1(recipe: Plot1Recipe, case_dir: str | Path) -> Plot1Audit:
             "d4_audit": d4_summary,
             "outlet_candidate": "interior cells whose legacy D4 receiver is a ring cell "
                                 "(hydraulic_candidate_outlet); not yet a SYRUP outlet decision",
-            "interior_rmask_all_nonnegative": True,
+            "interior_rmask_all_nonnegative": masked is None,
         },
         "bed": {
             **bed.as_record(),
@@ -1366,11 +1395,15 @@ def audit_plot1(recipe: Plot1Recipe, case_dir: str | Path) -> Plot1Audit:
                     "composition, supplied through import.sediment.categorical_map",
         },
     }
+    if masked is not None:  # key added only for the opt-in: strict reports are unchanged
+        report["masked_input"] = masked_case.masked_report(masked, final, pave.values, bed)
     return Plot1Audit(
         recipe=recipe, case_dir=case_dir, report=report, fields=fields,
-        elevation_source_m=dem.values, final_fractions=final,
+        elevation_source_m=bed_source, final_fractions=final,
         particle_density_kg_m3=particle_density, bed=bed, composition_codes=codes,
-        composition_table=table, dem_staged_relpath=staged[map_files["dem"]]["relpath"],
+        composition_table=table,
+        # missing-terrain policy: the MAPLE bed is compiled from the prepared bed-source NPY (RFID pattern)
+        dem_staged_relpath=(masked_case.bed_source_relpath() if terrain_missing else staged[map_files["dem"]]["relpath"]),
     )
 
 
@@ -1452,6 +1485,13 @@ _CASE_HEADER = (
 
 def write_case_package(audit: Plot1Audit) -> dict[str, Any]:
     import yaml
+
+    declared = (audit.report.get("masked_input") or {}).get("declared")
+    if declared is not None:
+        from maple_syrup import masked_case
+
+        if masked_case.missing_terrain(declared):  # opt-in only: prepared bed-source NPY (RFID pattern)
+            return masked_case.write_bed_placeholder_package(audit)
 
     codes_path = audit.case_dir / DERIVED_CODES_PATH
     codes_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1848,6 +1888,10 @@ def generate_plot1_case(
         "MAPLE": dependency.source_root, "MAHLERAN": recipe.mahleran_root,
         "recipe": recipe.recipe_path.parent if recipe.recipe_path else None,
     })
+    if recipe.masked_input is not None:  # opt-in: invalid masked inputs are refused before any directory exists
+        from maple_syrup.masked_case import precheck_masked_inputs
+
+        precheck_masked_inputs(recipe)
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir()
     try:

@@ -132,12 +132,33 @@ def device_record(cp) -> dict[str, Any]:
             "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"), "cupy": getattr(cp, "__version__", None)}
 
 
+def plot1_graph_policy_kwargs(graph) -> dict[str, bool]:
+    """Optional `prepare_verified_sediment_case` keywords reproducing the ADMITTED host graph's build policy, parsed by the
+    existing `sediment_bed.graph_policy_flags` (an unknown policy string is refused there). Strict graph: `{}`, so the
+    historical call shape is unchanged. A masked-nodata policy is forwarded as the explicit `allow_masked_nodata`
+    opt-in (with its pit/flat flags); the preparation then requires the import's declared `masked_input` policy to be
+    exactly that, so it is never dropped or widened."""
+    from maple_syrup.sediment_bed import BedIntegrationError, graph_policy_flags
+
+    try:
+        flags = graph_policy_flags(getattr(graph, "policy", "strict"))
+    except BedIntegrationError as exc:
+        raise D.DriverError(f"host routing graph policy cannot be reproduced on the device: {exc}") from None
+    if not (flags["allow_pit_storage"] or flags["allow_flat_storage"] or flags["allow_masked_nodata"]):
+        return {}
+    kwargs = {"allow_pit_storage": flags["allow_pit_storage"], "allow_flat_storage": flags["allow_flat_storage"]}
+    if flags["allow_masked_nodata"]:
+        kwargs["allow_masked_nodata"] = True
+    return kwargs
+
+
 def gpu_hydrology_inputs(case: LegacyCase):
     """The device graph/column/field/initial state for the SAME case (the host graph's digest must agree)."""
     if case.kind == "plot1":
         from maple_syrup.sediment_experiment import prepare_verified_sediment_case
 
-        prepared = prepare_verified_sediment_case(case.verified, backend="cupy", end_s=case.end_s)
+        prepared = prepare_verified_sediment_case(case.verified, backend="cupy", end_s=case.end_s,
+                                                  **plot1_graph_policy_kwargs(case.graph))
         graph, column, field, storm0 = prepared["graph"], prepared["column"], prepared["field"], prepared["state0"].storm
     else:
         from maple_syrup.rfid_case import rfid_inputs
@@ -275,8 +296,11 @@ def _execute(args: argparse.Namespace, out_dir: Path, roots: dict[str, Path]) ->
     modules_before = module_digests()
     syrup_prov = _syrup_provenance()
     t0 = time.perf_counter()
+    pit, flat = D.storage_options(args)
+    masked_kw = {"allow_masked_nodata": True} if D.masked_option(args) else {}  # default call shape unchanged
     case = legacy_case_for(args.case_kind, args.case, allow_maple_source_change=args.allow_maple_source_change,
-                           hash_only_tile_verify=args.hash_only_tile_verify, end_s=args.end_s, applied_rainfall=args.applied_rainfall)
+                           hash_only_tile_verify=args.hash_only_tile_verify, end_s=args.end_s, applied_rainfall=args.applied_rainfall,
+                           allow_pit_storage=pit, allow_flat_storage=flat, **masked_kw)
     case_s = time.perf_counter() - t0
     dep = case.verified.maple_dependency
     roots.update({"verified MAPLE source": Path(dep.source_root), "verified MAPLE package": Path(dep.package_dir)})
@@ -434,6 +458,7 @@ def _execute(args: argparse.Namespace, out_dir: Path, roots: dict[str, Path]) ->
                                                       if name not in ("dry", "wet_no_law"))),
                   "note": "model times (end of the step) of the first step with a positive class-summed value; None = never"},
         "network": network.summary(),
+        **D.routing_policy_record(case, args),
         "walk_tables": {"records": ctx.tables.n_records, "max_path": ctx.tables.max_path, "cap": ctx.tables.cap,
                         "ring_records": int(ctx.tables.ring_rec.size), "inactive_targets": int(ctx.tables.inactive_targets.size),
                         "table_bytes": ctx.tables.nbytes(),

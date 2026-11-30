@@ -1,0 +1,9 @@
+{
+  "status": "original native result record invalidated and removed",
+  "reason": "Author-confirmed r2(i,2) bug",
+  "valid_syrup_outputs_preserved": true,
+  "new_corrected_native_available": false,
+  "rerun_needed": true,
+  "cleanup_record": "reference_cleanup.json",
+  "current_wise_comparison": null
+}

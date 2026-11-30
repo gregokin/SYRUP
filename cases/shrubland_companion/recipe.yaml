@@ -1,0 +1,65 @@
+# MAPLE-SYRUP recipe: USER-SELECTED standardized modern-XML companion of upstream MAHLERAN_inputs "Shrubland Big Plot"
+# (snapshot cases/mahleran_inputs/snapshots/ddb77c229453, commit ddb77c22945357c7978b6d9710c1676cbd2159bc).
+#
+# Same strict Plot1 schema/importer and bed/MAPLE assumptions as cases/plot1/recipe.yaml, PLUS the explicit
+# `masked_input` opt-in with the MISSING-TERRAIN policy (maple_syrup.masked_case, the Wise pattern): native 1 m grid
+# 35 x 18, computed interior 33 x 16 = 528 cells, of which 504 are active (shared rain mask: the supplied 506 rain-active
+# cells minus the 2 without pavement) and 24 inactive. The raw DEM with its NoData stays the hydraulic/source authority;
+# inactive cells get only the existing bed-only MAPLE placeholders. The MAHLERAN tree MUST be prepared by
+#   python benchmarks/additional_cases/prepare_shrubland.py --output <NEW dir>
+# and passed with --mahleran-root <that dir>. With the default root below the importer refuses.
+# Scope: declared 97 mm/h x 1200 s storm in a 3000 s window, uniform grain_size data.xls composition, zero vegetation,
+# Plot1 hydrology and coefficients. No field calibration is represented. See docs/additional_mahleran_cases/shrubland_companion.md.
+schema: maple_syrup.plot1_recipe.v1
+case_name: mahleran_shrubland_bigplot_1m_standardized_companion
+
+mahleran:
+  root: /home/okin/MAHLERAN
+  xml: mahleran_input.xml
+  expected_version: "1.2.3"
+  expected_input_folder: Input/Shrubland_Big_Plot
+
+legacy_grid:
+  nrows: 35
+  ncols: 18
+  cellsize_m: 1.0
+  interior_rows_north_first_1based: [2, 34]
+  interior_cols_1based: [2, 17]
+
+grain_maps:
+  correction: distinct_supplied_maps
+  corrected_maps:
+    phi_1: shrubland_phi1_const.asc
+    phi_2: shrubland_phi2_const.asc
+    phi_3: shrubland_phi3_const.asc
+    phi_4: shrubland_phi4_const.asc
+    phi_5: shrubland_phi5_const.asc
+    phi_6: shrubland_phi6_const.asc
+  closure_roundoff_tolerance: 1.0e-6
+  pavement_rescaling: legacy_storm_setting
+
+bed:
+  # Identical assumptions to cases/plot1/recipe.yaml (no MAHLERAN values exist for these).
+  voxel_dz_m: 0.1
+  active_layer_thickness_m: 0.002
+  bulk_density_kg_m3: 1250.0
+  minimum_fill_depth_m: 0.3
+  datum_offset_rounding_m: 0.001
+  headroom_m: 0.2
+
+maple:
+  seed: 1173
+  sediment_available_fraction: 1.0
+  boundary: prescribed_zero_inflow
+
+masked_input:
+  policy: rainfall_scaling_nodata_inactive_missing_terrain
+  nodata_value: -9999.0
+  expected_n_active: 504
+  expected_n_inactive: 24
+  inactive_bed_placeholder: first_active_cell_values_bed_only
+  inactive_terrain_placeholder: minimum_active_elevation_bed_only
+  routing:
+    allow_masked_nodata: true
+    allow_pit_storage: true
+    allow_flat_storage: true

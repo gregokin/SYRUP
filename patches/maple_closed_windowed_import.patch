@@ -1,0 +1,291 @@
+--- a/src/maple/surface/topographic_commit/closed_windowed_commit.py
++++ b/src/maple/surface/topographic_commit/closed_windowed_commit.py
+@@ -3937,39 +3937,60 @@
+ _W_GENERATED = ('__init__', '__repr__', '__setattr__', '__delattr__')
+ _W_LOCAL_NAMES += tuple(name + '.' + method for name in ('_WaterMetadata', '_WaterPhysicalKeeper',
+     '_ClosedWaterRequest', '_NativeWindowedWaterStage', '_ClosedWaterReturn') for method in _W_GENERATED)
+-_W_NATIVE_NAMES = (
+-    (_w_copyreg, ('__name__', '__file__', '__spec__', '_slotnames')),
+-    (_p_builtins, ('__import__',)),
+-    (_w_callback_module, ('make_windowed_water_depth_commit_callback',)),
+-    (_w_box_module, ('WaterCommitResult', 'WaterCommitResult.__init__', 'WaterCommitResult.publish',
+-        'WaterCommitResult.discard', 'WaterCommitResult.__repr__', 'WaterCommitResult.__eq__')),
+-    (_w_depth_module, ('WaterDepthUpdateResult', 'WaterDepthUpdateResult.__init__',
+-        'WaterDepthUpdateResult.__repr__', 'WaterDepthUpdateResult.__eq__',
+-        'WaterDepthUpdateResult.__setattr__', 'WaterDepthUpdateResult.__delattr__',
+-        'WaterDepthUpdateResult.__hash__', 'apply_depth_after_bed_change')),
+-    (_w_validation_module, ('validate_water_state', '_check_array', 'WaterStateValidationError')),
+-    (_k_sys.modules[_WWaterState.__module__], ('WaterState', 'WaterState.__init__', 'WaterState.__repr__', 'WaterState.__eq__',
+-        'WaterState.__setattr__', 'WaterState.__delattr__', 'WaterState.__hash__')),
+-    (_w_order_module, ('qualify_numpy_order', 'pairwise_half', 'pairwise_leaf', 'pairwise_tree',
+-        'modelled_numpy_sum', '_VERIFIED', 'PROBE_EXTENTS', 'QUALIFIED_MAX_TERMS')),
+-    (_p_modules['maple.surface.topographic_commit.windowed_commit'], ('_NativeWindowedWaterCommit',
+-        '_NativeWindowedWaterCommit.__init__', '_NativeWindowedWaterCommit.guard_output',
+-        '_NativeWindowedWaterCommit.close', '_stage_windowed_topography_with_native_avalanche_and_water')))
+-# A finite literal class roster, including absence of custom attribute hooks;
+-# no caller namespace or arbitrary object graph is traversed. Dataclass field
+-# names and generated methods are separately checked above and in the image.
++# Water image initialization follows the original physical operator image
++# above (2255-2266): when that image refused, `_p_modules` holds only the
++# roster prefix that passed, so the owning Native commit module may be absent.
++# The old metadata primitives must still import in that state while every
++# physical request keeps refusing (`_p_check_operators`, `_w_check_image`,
++# `_w_check_water_copy_cache`). Nothing below imports, reloads, repairs or
++# hand-populates `_p_modules`; a later import cannot fabricate a fresh image.
+ _W_COPYREG_PRODUCER = vars(_w_copyreg).get('_slotnames', _P_MISSING)
+-_W_WATER_COPY_CACHE = _w_prepare_water_copy_cache()
+ # Source-derived helper control words; retained frame capacities stay separate.
+ _W_COPY_CACHE_CALL_WORDS = 4004
+-_W_CLASS_CONTRACTS = tuple((cls, cls.__bases__, cls.__mro__, tuple(vars(cls).items()))
+-    for cls in (_WaterMetadata, _WaterPhysicalKeeper, _ClosedWaterRequest,
+-        _NativeWindowedWaterStage, _ClosedWaterReturn, _WWaterState,
+-        _w_box_module.WaterCommitResult, _w_depth_module.WaterDepthUpdateResult,
+-        _p_modules['maple.surface.topographic_commit.windowed_commit']._NativeWindowedWaterCommit))
+-try:
+-    _ClosedWaterImage.operators = _w_make_image()
+-    _ClosedWaterImage.anchor = _ClosedWaterImage.operators
+-    _ClosedWaterImage.error = None
+-except _ClosedCommitMetadataRefusal:
+-    _ClosedWaterImage.error = 'closed_water_missing_owning_operator'
++# Explicit failed state. The cold copy cache is NOT prepared without the
++# original image: no Native class namespace is touched on the refused path,
++# and `_w_check_water_copy_cache` refuses on this sentinel.
++_W_NATIVE_NAMES = ()
++_W_WATER_COPY_CACHE = _P_MISSING
++if _P_OPERATOR_ERROR is not None:
++    _W_CLASS_CONTRACTS = ()
++    _ClosedWaterImage.error = 'closed_water_missing_original_physical_operator'
++else:
++    # Genuinely prepared original path: the complete roster was bound by
++    # `_p_make_operator_image`, so the owning Native commit module is present.
++    # Bindings, class roster, cold-cache call and their order are unchanged
++    # (the cache preparer refuses once `_W_CLASS_CONTRACTS` exists), and a
++    # cache/class refusal here still propagates exactly as before.
++    _W_NATIVE_NAMES = (
++        (_w_copyreg, ('__name__', '__file__', '__spec__', '_slotnames')),
++        (_p_builtins, ('__import__',)),
++        (_w_callback_module, ('make_windowed_water_depth_commit_callback',)),
++        (_w_box_module, ('WaterCommitResult', 'WaterCommitResult.__init__', 'WaterCommitResult.publish',
++            'WaterCommitResult.discard', 'WaterCommitResult.__repr__', 'WaterCommitResult.__eq__')),
++        (_w_depth_module, ('WaterDepthUpdateResult', 'WaterDepthUpdateResult.__init__',
++            'WaterDepthUpdateResult.__repr__', 'WaterDepthUpdateResult.__eq__',
++            'WaterDepthUpdateResult.__setattr__', 'WaterDepthUpdateResult.__delattr__',
++            'WaterDepthUpdateResult.__hash__', 'apply_depth_after_bed_change')),
++        (_w_validation_module, ('validate_water_state', '_check_array', 'WaterStateValidationError')),
++        (_k_sys.modules[_WWaterState.__module__], ('WaterState', 'WaterState.__init__', 'WaterState.__repr__', 'WaterState.__eq__',
++            'WaterState.__setattr__', 'WaterState.__delattr__', 'WaterState.__hash__')),
++        (_w_order_module, ('qualify_numpy_order', 'pairwise_half', 'pairwise_leaf', 'pairwise_tree',
++            'modelled_numpy_sum', '_VERIFIED', 'PROBE_EXTENTS', 'QUALIFIED_MAX_TERMS')),
++        (_p_modules['maple.surface.topographic_commit.windowed_commit'], ('_NativeWindowedWaterCommit',
++            '_NativeWindowedWaterCommit.__init__', '_NativeWindowedWaterCommit.guard_output',
++            '_NativeWindowedWaterCommit.close', '_stage_windowed_topography_with_native_avalanche_and_water')))
++    # A finite literal class roster, including absence of custom attribute hooks;
++    # no caller namespace or arbitrary object graph is traversed. Dataclass field
++    # names and generated methods are separately checked above and in the image.
++    _W_WATER_COPY_CACHE = _w_prepare_water_copy_cache()
++    _W_CLASS_CONTRACTS = tuple((cls, cls.__bases__, cls.__mro__, tuple(vars(cls).items()))
++        for cls in (_WaterMetadata, _WaterPhysicalKeeper, _ClosedWaterRequest,
++            _NativeWindowedWaterStage, _ClosedWaterReturn, _WWaterState,
++            _w_box_module.WaterCommitResult, _w_depth_module.WaterDepthUpdateResult,
++            _p_modules['maple.surface.topographic_commit.windowed_commit']._NativeWindowedWaterCommit))
++    try:
++        _ClosedWaterImage.operators = _w_make_image()
++        _ClosedWaterImage.anchor = _ClosedWaterImage.operators
++        _ClosedWaterImage.error = None
++    except _ClosedCommitMetadataRefusal:
++        _ClosedWaterImage.error = 'closed_water_missing_owning_operator'
+--- /dev/null
++++ b/tests/unit/test_closed_windowed_import.py
+@@ -0,0 +1,192 @@
++"""Fresh-process import regressions for ``closed_windowed_commit``.
++
++Candidate for MAPLE's own test tree (installed only after independent review).
++Every check runs in a NEW interpreter with ``PYTHONDONTWRITEBYTECODE=1`` and
++the same ``maple`` tree as this test process placed first on ``PYTHONPATH``,
++so no earlier test's imports can pre-load the Native operator roster. The
++only inputs are ordinary imports of genuine modules: no dummy module, fake
++class, hand-populated ``_p_modules``, reload or repair is used anywhere.
++
++What a pass proves: the module imports in the documented unavailable state,
++keeps its metadata primitives usable, leaves an EXPLICIT failed water-image
++state, and every physical check still refuses. It proves nothing about a
++prepared physical operator image, a water commit, provenance or a runtime.
++"""
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++
++import maple
++
++_MAPLE_SRC = Path(maple.__file__).resolve().parents[1]
++_CLOSED = "maple.surface.topographic_commit.closed_windowed_commit"
++_OWNING = "maple.surface.topographic_commit.windowed_commit"
++_UNAVAILABLE_ORIGINAL = "missing_original_physical_operator"
++_WATER_UNAVAILABLE_ORIGINAL = "closed_water_missing_original_physical_operator"
++_WATER_OWNING_REFUSED = "closed_water_missing_owning_operator"
++# Each child only imports modules and reports (1-2 s measured by Root); a hang is a failure, not a wait.
++_TIMEOUT_S = 60
++
++# Executed by `python -c`; sys.argv[1:] are modules to import BEFORE the closed
++# module, in order. Everything is reported as JSON; `error` is the repr of any
++# exception, so a non-null error is a failed probe, never a pass.
++_PROBE = r'''
++import importlib, json, sys
++out = {"imports": [], "error": None}
++
++def refusal(closed, call):
++    try:
++        call(closed)
++    except closed._ClosedCommitMetadataRefusal as exc:
++        return list(exc.args)
++    return None
++
++try:
++    for name in sys.argv[1:]:
++        module = importlib.import_module(name)
++        out["imports"].append([name, module.__file__])
++    import numpy as np
++    import maple
++    from maple.core.types.water import WaterState
++    closed = importlib.import_module("maple.surface.topographic_commit.closed_windowed_commit")
++    out["maple_file"] = maple.__file__
++    out["closed_file"] = closed.__file__
++    out["operator_error"] = closed._P_OPERATOR_ERROR
++    out["operators"] = len(closed._P_OPERATORS)
++    out["operators_anchored"] = closed._P_OPERATORS is closed._P_OPERATORS_ANCHOR
++    out["roster_count"] = len(closed._p_modules)
++    out["owning_module_in_roster"] = "maple.surface.topographic_commit.windowed_commit" in closed._p_modules
++    out["water_error"] = closed._ClosedWaterImage.error
++    out["water_operators"] = len(closed._ClosedWaterImage.operators)
++    out["water_anchored"] = closed._ClosedWaterImage.anchor is closed._ClosedWaterImage.operators
++    out["native_names"] = len(closed._W_NATIVE_NAMES)
++    out["class_contracts"] = len(closed._W_CLASS_CONTRACTS)
++    out["copy_cache_is_missing_sentinel"] = closed._W_WATER_COPY_CACHE is closed._P_MISSING
++    out["copy_cache_prepared_on_native_class"] = "__slotnames__" in vars(WaterState)
++    out["producer_is_copyreg"] = closed._W_COPYREG_PRODUCER is closed._w_copyreg._slotnames
++    out["call_words"] = closed._W_COPY_CACHE_CALL_WORDS
++    out["cpu_image_error"] = closed._BoundedCPUQualificationImage.error
++    # Old metadata primitives must stay usable in every state.
++    capture = closed._capture_metadata(closed._prepass_rank_chains((np.zeros(3), np.ones((2, 2)))))
++    closed._check_unchanged(capture)
++    out["metadata_primitives_ok"] = True
++    out["refuse_operators"] = refusal(closed, lambda c: c._p_check_operators(c._P_OPERATORS))
++    out["refuse_water_image"] = refusal(closed, lambda c: c._w_check_image())
++    out["refuse_copy_cache"] = refusal(closed, lambda c: c._w_check_water_copy_cache())
++except BaseException as exc:  # reported, never swallowed: the test asserts error is None
++    out["error"] = repr(exc)
++print(json.dumps(out))
++'''
++
++
++def _run_probe(tmp_path, *preloads):
++    env = dict(os.environ)
++    env["PYTHONDONTWRITEBYTECODE"] = "1"
++    previous = env.get("PYTHONPATH")
++    env["PYTHONPATH"] = str(_MAPLE_SRC) + (os.pathsep + previous if previous else "")
++    completed = subprocess.run(
++        [sys.executable, "-c", _PROBE, *preloads],
++        cwd=str(tmp_path), env=env, capture_output=True, text=True, timeout=_TIMEOUT_S, check=False)
++    assert completed.returncode == 0, completed.stderr
++    result = json.loads(completed.stdout.strip().splitlines()[-1])
++    assert result["error"] is None, (result["error"], completed.stderr)
++    # Same tree as this process, never an installed or other checkout.
++    assert Path(result["maple_file"]).resolve() == Path(maple.__file__).resolve()
++    assert Path(result["closed_file"]).resolve().is_relative_to(_MAPLE_SRC)
++    for name, origin in result["imports"]:
++        assert Path(origin).resolve().is_relative_to(_MAPLE_SRC), (name, origin)
++    return result
++
++
++def _assert_unavailable_state(result):
++    """The explicit failed state after an unavailable original operator image."""
++    assert result["operator_error"] == _UNAVAILABLE_ORIGINAL
++    assert result["operators"] == 0 and result["operators_anchored"]
++    assert result["water_error"] == _WATER_UNAVAILABLE_ORIGINAL
++    assert result["water_operators"] == 0 and result["water_anchored"]
++    assert result["native_names"] == 0 and result["class_contracts"] == 0
++    assert result["copy_cache_is_missing_sentinel"]
++    # No Native class namespace is touched without the original image.
++    assert result["copy_cache_prepared_on_native_class"] is False
++    # Pure reads that are identical in every state.
++    assert result["producer_is_copyreg"] and result["call_words"] == 4004
++    assert result["metadata_primitives_ok"]
++    assert result["refuse_operators"] == ["physical_operator_prerequisite", "operators"]
++    assert result["refuse_water_image"] == ["water_operator_prerequisite", "operators"]
++    assert result["refuse_copy_cache"] == ["water_copy_cache_changed", "operators"]
++
++
++def test_cold_import_leaves_explicit_failed_water_state(tmp_path):
++    """Bare first import: previously KeyError at the appended water block."""
++    result = _run_probe(tmp_path)
++    # The closed module imports none of the roster itself; the first roster
++    # entry (aeolian capacity) is absent, so nothing is bound.
++    assert result["roster_count"] == 0
++    assert result["owning_module_in_roster"] is False
++    _assert_unavailable_state(result)
++
++
++def test_native_scheduler_imports_and_physical_checks_refuse(tmp_path):
++    """`maple.aeolian.scheduler.windowed_baseline` imports the closed module
++    before the owning Native commit module (its lines 27-28); that import
++    previously crashed with the same KeyError. Import must work; the physical
++    image stays unavailable in that process and refuses, as designed."""
++    result = _run_probe(tmp_path, "maple.aeolian.scheduler.windowed_baseline")
++    assert result["imports"][0][0] == "maple.aeolian.scheduler.windowed_baseline"
++    # Coupling invariant: the water image is available only with the original image.
++    assert (result["water_error"] is None) == (result["operator_error"] is None)
++    # Current Source fact: the scheduler preamble does not load the owning
++    # commit module before the closed import, so the original image refuses.
++    assert result["operator_error"] == _UNAVAILABLE_ORIGINAL, result["roster_count"]
++    _assert_unavailable_state(result)
++
++
++def test_partial_preloading_does_not_authorize_water_image(tmp_path):
++    """Capacity and the owning commit module preloaded by hand-free imports:
++    the roster reaches the owning module, but the original image still refuses
++    on a later roster entry. The water image must NOT be prepared from that
++    partial roster (the original code built one with `error = None`)."""
++    result = _run_probe(tmp_path, "maple.aeolian.cohorts.capacity", _OWNING)
++    assert result["owning_module_in_roster"] is True
++    assert result["roster_count"] > 0
++    assert result["operator_error"] == _UNAVAILABLE_ORIGINAL, (
++        "the two preloads now satisfy the whole roster; revisit this regression's premise")
++    _assert_unavailable_state(result)
++
++
++@pytest.mark.parametrize("preloads", [(), ("maple.aeolian.cohorts.capacity",)])
++def test_no_late_repair_after_import(tmp_path, preloads):
++    """Importing the owning module AFTER the closed module changes nothing:
++    the water image stays in its explicit failed state and refuses."""
++    env = dict(os.environ)
++    env["PYTHONDONTWRITEBYTECODE"] = "1"
++    previous = env.get("PYTHONPATH")
++    env["PYTHONPATH"] = str(_MAPLE_SRC) + (os.pathsep + previous if previous else "")
++    script = (
++        "import importlib, json, sys\n"
++        "for name in sys.argv[1:]:\n"
++        "    importlib.import_module(name)\n"
++        f"closed = importlib.import_module({_CLOSED!r})\n"
++        "before = (closed._P_OPERATOR_ERROR, closed._ClosedWaterImage.error, len(closed._p_modules))\n"
++        f"importlib.import_module({_OWNING!r})\n"
++        "after = (closed._P_OPERATOR_ERROR, closed._ClosedWaterImage.error, len(closed._p_modules))\n"
++        "try:\n"
++        "    closed._w_check_image()\n"
++        "    refused = None\n"
++        "except closed._ClosedCommitMetadataRefusal as exc:\n"
++        "    refused = list(exc.args)\n"
++        "print(json.dumps({'before': before, 'after': after, 'refused': refused}))\n")
++    completed = subprocess.run([sys.executable, "-c", script, *preloads], cwd=str(tmp_path), env=env,
++                               capture_output=True, text=True, timeout=_TIMEOUT_S, check=False)
++    assert completed.returncode == 0, completed.stderr
++    result = json.loads(completed.stdout.strip().splitlines()[-1])
++    assert result["before"] == result["after"]
++    assert result["before"][0] == _UNAVAILABLE_ORIGINAL
++    assert result["before"][1] == _WATER_UNAVAILABLE_ORIGINAL
++    assert result["refused"] == ["water_operator_prerequisite", "operators"]

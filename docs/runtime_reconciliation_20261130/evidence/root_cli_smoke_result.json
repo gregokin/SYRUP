@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "command": [
+        "/home/okin/MAPLE/.venv/bin/python",
+        "-B",
+        "-m",
+        "maple_syrup.legacy_driver",
+        "--help"
+      ],
+      "returncode": 0,
+      "new_flags_present": true
+    },
+    {
+      "command": [
+        "/home/okin/MAPLE/.venv/bin/python",
+        "-B",
+        "-m",
+        "maple_syrup.legacy_gpu_driver",
+        "--help"
+      ],
+      "returncode": 0,
+      "new_flags_present": true
+    },
+    {
+      "command": [
+        "/home/okin/MAPLE/.venv/bin/python",
+        "-B",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/benchmarks/additional_cases/prepare_p1.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/home/okin/MAPLE/.venv/bin/python",
+        "-B",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/benchmarks/additional_cases/prepare_companion.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/home/okin/MAPLE/.venv/bin/python",
+        "-B",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/benchmarks/additional_cases/run_frozen_bed.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/home/okin/MAPLE/.venv/bin/python",
+        "-B",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/benchmarks/additional_cases/extract_native_forcing.py",
+        "--help"
+      ],
+      "returncode": 0
+    }
+  ]
+}

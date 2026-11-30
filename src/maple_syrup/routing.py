@@ -329,6 +329,10 @@ def build_routing_graph(
     `allow_flat_storage` (needs `allow_pit_storage`, default OFF) is also given: a flat sink is then the same terminal
     storage cell (aspect 0, slope 0, conveyance 0; legacy strict `<` finds no lower neighbour). Nothing is perturbed,
     filled, carved or tie-routed, and water never moves between equal-elevation neighbours.
+    With BOTH `allow_masked_nodata` and `allow_pit_storage` (no new flag; policy string and digest unchanged), the
+    legacy outlet edge rule may also read an INACTIVE INTERIOR export (rmask < 0) neighbour, whose native slope is 0
+    (topog_attrib 190-197): the outlet keeps its native aspect, EXPORT receiver and outlet flag with the copied slope 0
+    and conveyance 0, so it never drains (the native behaviour), and is not reclassified as storage.
 
     `elevation_full_m` `(ny + 2, nx + 2)` float64, MAPLE orientation (row 0 =
     south), including a one-cell boundary ring; every value finite and, when
@@ -345,7 +349,7 @@ def build_routing_graph(
     sinks/flats (no strictly lower neighbour); receivers that are neither
     active nor export-flagged (legacy loses that water silently); export
     flags on active cells; an edge rule that would read a slope outside the
-    active interior; zero slope after the edge rule.
+    active interior (except the opt-in native zero-conveyance outlet above); zero slope after the edge rule.
     """
     from maple.core.backend import freeze, to_device
 
@@ -454,9 +458,22 @@ def build_routing_graph(
     # slope if its own is larger or zero.
     slope_before = slope.copy()
     applied = np.zeros((ny, nx), dtype=np.bool_)
+    # Native zero-conveyance outlet (Task I): ONLY under the explicit masked + terminal-storage opt-in, an outlet whose
+    # edge-rule opposite neighbour is an INACTIVE INTERIOR export cell (legacy rmask < 0) reads that cell's native slope,
+    # which topog_attrib 190-197 sets to 0 (here: `slope = where(active, slope, 0)` above). The legacy rule copies the 0,
+    # so the cell stays a native OUTLET (receiver EXPORT, its aspect kept) with slope 0 and conveyance k = 0: it never
+    # drains, exactly as the native code. It is NOT reclassified as terminal storage. A ring / out-of-interior read,
+    # the strict default, pit-only and masked-only policies, and every other zero active slope stay refused.
+    native_zero_outlet = np.zeros((ny, nx), dtype=np.bool_)
     for r, c in sorted(zip(*np.nonzero(outlet), strict=True), key=lambda rc: (-rc[0], rc[1])):
         orr, occ = r - step_r[r, c], c - step_c[r, c]
         if not (0 <= orr < ny and 0 <= occ < nx) or not active[orr, occ]:
+            if (allow_masked_nodata and allow_pit_storage and 0 <= orr < ny and 0 <= occ < nx
+                    and not active[orr, occ] and export[orr + 1, occ + 1] and slope[orr, occ] == 0.0):
+                slope[r, c] = slope[orr, occ]  # the native copy of the inactive cell's slope 0
+                applied[r, c] = True
+                native_zero_outlet[r, c] = True
+                continue
             raise RoutingGraphError(
                 f"edge rule at (r={r}, c={c}) would read the slope of a ring or inactive cell "
                 "(legacy slope 0, leaving an outlet that never drains); unsupported"
@@ -464,7 +481,7 @@ def build_routing_graph(
         if slope[r, c] > slope[orr, occ] or slope[r, c] == 0.0:
             slope[r, c] = slope[orr, occ]
             applied[r, c] = True
-    flat = active & ~(slope > 0.0) & ~pit
+    flat = active & ~(slope > 0.0) & ~pit & ~native_zero_outlet
     if flat.any():
         raise RoutingGraphError("zero slope on an active cell (no conveyance): " + _cells(flat))
 
@@ -556,7 +573,9 @@ def build_routing_graph(
     )
 
 
-def plot1_routing_graph(fields: dict[str, Any], report: dict[str, Any], *, xp: ModuleType | None = None) -> RoutingGraph:
+def plot1_routing_graph(fields: dict[str, Any], report: dict[str, Any], *, xp: ModuleType | None = None,
+                        allow_pit_storage: bool = False, allow_flat_storage: bool = False,
+                        allow_masked_nodata: bool = False) -> RoutingGraph:
     """Graph for the imported Plot 1 case from its verified sidecar `fields`
     and import `report` (Phase 2). Uses the full 62 x 22 legacy DEM and
     rainfall-scaling map already stored south-first (no flip): export
@@ -565,7 +584,23 @@ def plot1_routing_graph(fields: dict[str, Any], report: dict[str, Any], *, xp: M
     563-568, deterministic whatever the distribution setting). The header's
     nodata value is passed so a sentinel elevation would be rejected.
     Requires flow_direction 4, method 5, friction type 1, no friction map,
-    and a D4 aspect identical to the Phase 2 audit."""
+    and a D4 aspect identical to the Phase 2 audit.
+
+    `allow_pit_storage` / `allow_flat_storage` (default False: the strict
+    graph, unchanged) are forwarded UNCHANGED to `build_routing_graph`'s
+    existing opt-in terminal-storage policies (a flat sink also needs the pit
+    option; refused there otherwise). No filling, carving or overflow.
+
+    `allow_masked_nodata` (default False) is admitted ONLY for an import that declared the explicit `masked_input`
+    opt-in (`maple_syrup.masked_case`), and such an import is refused without it; it is forwarded unchanged to
+    `build_routing_graph` (inactive interior cells are the legacy `rmask < 0` export receivers)."""
+    for name, value in (("allow_pit_storage", allow_pit_storage), ("allow_flat_storage", allow_flat_storage),
+                        ("allow_masked_nodata", allow_masked_nodata)):
+        if not isinstance(value, bool):
+            raise RoutingGraphError(f"{name} must be bool, got {value!r}")
+    if allow_masked_nodata != ("masked_input" in report):
+        raise RoutingGraphError("allow_masked_nodata must be given exactly for a masked_input import "
+                                f"(requested {allow_masked_nodata}, import masked: {'masked_input' in report})")
     settings = report["legacy_options"]["settings"]
     required = {"flow_direction": 4, "flow_routing_solution_method": 5, "friction_factor_type": 1}
     for key, want in required.items():
@@ -589,9 +624,19 @@ def plot1_routing_graph(fields: dict[str, Any], report: dict[str, Any], *, xp: M
         ff[types == t] = float(means[key])
     dx = float(report["grid"]["cellsize_m"])
     nodata = float(report["grid"]["header"]["nodata_value"])
+    # strict default: the historical call, unchanged; any opt-in is forwarded as given (flat-without-pit refused there)
+    policy = ({"allow_pit_storage": allow_pit_storage, "allow_flat_storage": allow_flat_storage}
+              if allow_pit_storage or allow_flat_storage else {})
+    if allow_masked_nodata:
+        policy["allow_masked_nodata"] = True
     graph = build_routing_graph(full_z, full_rm < 0.0, ff, dx, active_mask=full_rm[1:-1, 1:-1] >= 0.0,
-                                nodata_value=nodata, xp=xp)
-    if not np.array_equal(graph.aspect, np.asarray(fields["legacy_d4_aspect"])):
+                                nodata_value=nodata, xp=xp, **policy)
+    audit = np.asarray(fields["legacy_d4_aspect"])
+    if allow_masked_nodata:  # the graph zeroes inactive cells' aspect (never hydraulic); the audit keeps their native D4
+        active_cells = full_rm[1:-1, 1:-1] >= 0.0
+        if not np.array_equal(np.asarray(graph.aspect)[active_cells], audit[active_cells]):
+            raise RoutingGraphError("graph aspect differs from the Phase 2 legacy_d4_aspect audit on active cells")
+    elif not np.array_equal(graph.aspect, audit):
         raise RoutingGraphError("graph aspect differs from the Phase 2 legacy_d4_aspect audit")
     return graph
 

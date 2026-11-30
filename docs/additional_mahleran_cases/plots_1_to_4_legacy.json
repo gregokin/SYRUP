@@ -1,0 +1,2430 @@
+{
+  "schema": "maple_syrup.additional_legacy_qualification.v1",
+  "cases": {
+    "input_p1": {
+      "scope": "fixed elevation and routing; no dry splash/vegetation/ET; modern XML companion, not original DAT calibration; unlimited-supply fixed-composition legacy replay, not conservative finite MAPLE bed",
+      "reference_observation_flags": [],
+      "cpu_gpu_accepted_by_existing_bounds": true,
+      "grid": {
+        "nr": 61,
+        "nc": 21,
+        "interior_shape": [
+          60,
+          20
+        ],
+        "source": "stock map headers = capture static nr/nc/nit"
+      },
+      "totals_by_class": {
+        "pickup_kg": {
+          "fortran": [
+            23.95055274837114,
+            230.15111613356237,
+            25.136631730617705,
+            139.61702797426088,
+            3.157183010784763,
+            0.08572981597829703
+          ],
+          "syrup": [
+            23.949999422267506,
+            230.1435846878133,
+            25.135380277327016,
+            139.60994585982758,
+            3.157017186859022,
+            0.08572394546360307
+          ],
+          "relative_by_class": [
+            2.3102853176214037e-05,
+            3.272391581492742e-05,
+            4.978603752881087e-05,
+            5.0725291435139604e-05,
+            5.2522747390471936e-05,
+            6.8476931006656e-05
+          ],
+          "fortran_total": 422.0982414135751,
+          "syrup_total": 422.0816513795574,
+          "total_relative": 3.9303726928986365e-05,
+          "syrup_columns": [
+            "pickup_kg"
+          ]
+        },
+        "deposition_active_kg": {
+          "fortran": [
+            23.93287286422364,
+            230.14412070476456,
+            25.13663139634962,
+            139.61702797426085,
+            3.157183010784763,
+            0.08572981597829703
+          ],
+          "syrup": [
+            23.932324528918688,
+            230.1365916115478,
+            25.1353799433501,
+            139.60994585982758,
+            3.157017186859022,
+            0.08572394546360307
+          ],
+          "relative_by_class": [
+            2.2911386696567675e-05,
+            3.271468849043059e-05,
+            4.978602660752573e-05,
+            5.0725291434936046e-05,
+            5.2522747390471936e-05,
+            6.8476931006656e-05
+          ],
+          "fortran_total": 422.07356576636187,
+          "syrup_total": 422.0569830759664,
+          "total_relative": 3.928862582369347e-05,
+          "syrup_columns": [
+            "deposition_active_kg"
+          ]
+        },
+        "deposition_outside_active_kg": {
+          "fortran": [
+            0.012369211710569225,
+            0.006533942341286961,
+            3.342139669272875e-07,
+            8.013593544822921e-22,
+            7.419776931062536e-168,
+            0.0
+          ],
+          "syrup": [
+            0.012365885003923447,
+            0.006531825022533513,
+            3.33922849556347e-07,
+            7.988028686053657e-22,
+            7.241411151671584e-168,
+            0.0
+          ],
+          "relative_by_class": [
+            0.00026895057855105093,
+            0.0003240491946293088,
+            0.0008710508828131243,
+            0.0031901866030852348,
+            0.0240392374390977,
+            0.0
+          ],
+          "fortran_total": 0.018903488265823117,
+          "syrup_total": 0.018898043949306526,
+          "total_relative": 0.0002880059193325785,
+          "syrup_columns": [
+            "deposition_pit_kg",
+            "deposition_ring_kg",
+            "deposition_inactive_kg"
+          ]
+        },
+        "effective_clip_source_kg": {
+          "fortran": [
+            0.1319190916068921,
+            0.15485136430002552,
+            0.00012091674577673485,
+            7.801440925588777e-12,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.13191060688935127,
+            0.15482337570563226,
+            0.00012083755721246974,
+            7.783185322765534e-12,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            6.431758616197193e-05,
+            0.0001807449002453431,
+            0.0006549015502892168,
+            0.0023400296172678453,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.2868913726604958,
+          "syrup_total": 0.2868548201599792,
+          "total_relative": 0.00012740885226915303,
+          "syrup_columns": [
+            "effective_clip_source_kg"
+          ]
+        },
+        "cn_export_kg": {
+          "fortran": [
+            0.007288281204672055,
+            0.0017230015413722862,
+            2.2335066285297282e-08,
+            8.843583302281343e-20,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.007282580630985633,
+            0.001721922677857775,
+            2.2316148396136872e-08,
+            8.816439386037753e-20,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.0007821561114804203,
+            0.0006261535399741986,
+            0.0008470039407433406,
+            0.0030693346029304464,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.009011305081110633,
+          "syrup_total": 0.009004525624991808,
+          "total_relative": 0.0007523278878923053,
+          "syrup_columns": [
+            "cn_export_kg"
+          ]
+        },
+        "endpoint_export_kg": {
+          "fortran": [
+            0.007288281204672072,
+            0.001723001541372284,
+            2.2335066285297276e-08,
+            8.843583302281356e-20,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.007282580630985631,
+            0.0017219226778577802,
+            2.2316148396136925e-08,
+            8.816439386037758e-20,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.0007821561114829177,
+            0.0006261535399699205,
+            0.0008470039407406743,
+            0.0030693346029313944,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.009011305081110635,
+          "syrup_total": 0.009004525624991808,
+          "total_relative": 0.0007523278878924976,
+          "syrup_columns": [
+            "endpoint_export_kg"
+          ]
+        }
+      },
+      "water": {
+        "syrup_cn_face_export_m3": 0.1644499316881573,
+        "syrup_endpoint_outlet_q_dt_m3": 0.1644659799639009,
+        "fortran_stock_hydro001_rounded_endpoint_m3": 0.165089773870595,
+        "fortran_capture_cn_export_m3": 0.16507351080716728,
+        "fortran_capture_endpoint_q_dt_m3": 0.16508962339168015,
+        "cn_relative": 0.0037775843983740274,
+        "endpoint_relative": 0.0037776052483907514,
+        "outlet_series_m3_s": {
+          "fortran_sum": 0.16508962339168015,
+          "syrup_sum": 0.1644659799639009,
+          "max_abs_step_difference": 3.58830492793187e-07,
+          "at_step": 2094,
+          "pearson": 0.9999955830188486
+        },
+        "fortran_applied_rain_mm": 9.656233216635883,
+        "applied_csv_rain_mm": 9.656233216635883,
+        "definitions": "CN = timestep-integrated face export ledger; endpoint = sum of end-of-step outlet discharge x dt; stock hydro001 is the rounded endpoint sample (mm3/s)"
+      },
+      "native_peak_depth": {
+        "native_peak_iter_single": 1335,
+        "native_peak_iter_double": 1335,
+        "note": "native peak from the full-precision capture; 1328 is the first maximum of the rounded hydro001 plateau, not the native peak",
+        "status": "not compared: replay snapshots [300.0, 600.0, 1200.0, 1800.0, 3600.0, 5400.0] do not include t = 1335 s"
+      },
+      "timing_s": {
+        "whole_Fortran_instrumented_application": 9.748394032940269,
+        "CPU_replay_loop_after_warmup": 7.284485447104089,
+        "GPU_replay_loop_after_warmup": 9.727021222002804,
+        "CPU_whole_process": 16.110877134022303,
+        "GPU_whole_process": 12.526191537966952,
+        "caveat": "single observed runs with different instrumentation/startup; some CPU/GPU runs overlapped. Not controlled speed rankings."
+      },
+      "sources": {
+        "SYRUP_HEAD": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+        "SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "e07ee906e2e51f5c77eb8a57ea9ddbcc99aecf402447629064c9386422898098",
+          "file_count": 66,
+          "total_bytes": 2953694
+        },
+        "GPU_SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "e07ee906e2e51f5c77eb8a57ea9ddbcc99aecf402447629064c9386422898098",
+          "file_count": 66,
+          "total_bytes": 2953694
+        },
+        "MAPLE_commit": "39bcf79e1e67b6ed960f78a923ddfedf1d173e68",
+        "MAPLE_package": {
+          "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+          "file_count": 351,
+          "total_bytes": 8891173
+        },
+        "effective_XML_sha256": "9ba8cd7d521e3e86076a5e804aab615ade895e2c7f7487f8ece5d5ee47fc7ea8",
+        "Fortran_executable_sha256": "2dccd6c46811e8ca9acd25e526551d780d951a55a8d35df9d7ecac6abf75fd39",
+        "evaluated_SYRUP_source_label": "HEAD source package without these new wrapper edits"
+      },
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p1/first_case_comparison.json": "8de69d491558a9d5745938ce9446259f54b908053353612f14e11ff82648d920",
+        "outputs/additional_mahleran_cases/input_p1/cpu_gpu_comparison.json": "94a803cf18bf41be21604b4a2fe8d72320582463cb5e4a9d49d2a6a823993782",
+        "outputs/additional_mahleran_cases/input_p1/cpu_native_forcing/legacy_summary.json": "88268c6942c3a8b1caf5ba884e38ec448167db43dd075c3260219723bddec7e0",
+        "outputs/additional_mahleran_cases/input_p1/gpu_native_forcing/legacy_summary.json": "a4e5605848bb23086b1b53fca5e29f89336b461062d0421accb9000a936a2bb8",
+        "outputs/additional_mahleran_cases/input_p1/fortran_ledger/execution.json": "97872f3af3170f12c3bc73121329d6e24991c16a8cb544535e58ffb60ba8f00f",
+        "outputs/additional_mahleran_cases/input_p1/fortran_capture/execution.json": "29e0a4eeea8913e2a06051eba1ca198501d3f1c430f6c538b5f92817ca1d4bd4",
+        "outputs/additional_mahleran_cases/input_p1/fortran_prepared_ledger/benchmark_manifest.json": "07d5cc44cb7d3a706e6eccdd4669549603203ba751b09bbc50a991daf483726b",
+        "outputs/additional_mahleran_cases/input_p1/native_forcing/qualification.json": "5b999d9b69e812cc2ffe59ee7a5ef5579a6ad5c7c7e94ff90fab7cc0f64e91de"
+      },
+      "maps": {
+        "stock_detac001_vs_cumulative_detachment_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 422.09720000000004,
+          "syrup_sum": 422.08165137955734,
+          "l1_relative": 0.00010803341324549922,
+          "l2_relative": 0.00015243428610614497,
+          "max_abs_difference": 0.000247452347250543,
+          "max_abs_location_yx": [
+            22,
+            2
+          ],
+          "pearson": 0.9999997784210191,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.15728999999999999,
+            0.24938000000000002,
+            0.3519,
+            0.45165000000000005,
+            0.536326
+          ],
+          "quantiles_syrup": [
+            0.15728549452601073,
+            0.24934019386976827,
+            0.3519228295148389,
+            0.4516832311518168,
+            0.5362967060975622
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "stock_neter001_vs_detachment_minus_deposition_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 0.024679500519999995,
+          "syrup_sum": 0.0246683035909558,
+          "l1_relative": 0.00024784394451683186,
+          "l2_relative": 0.0002806883858479143,
+          "max_abs_difference": 3.7745964951776956e-06,
+          "max_abs_location_yx": [
+            3,
+            2
+          ],
+          "pearson": 0.9999999881510562,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            -0.00515694,
+            -0.0014226,
+            5.7565e-05,
+            0.0015543000000000004,
+            0.004793679999999999
+          ],
+          "quantiles_syrup": [
+            -0.005155841502944542,
+            -0.0014222511679514215,
+            5.755913325486417e-05,
+            0.00155376911515891,
+            0.004791944699673686
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.0,
+          "syrup_sum": 0.0,
+          "l1_relative": 0.0,
+          "l2_relative": 0.0,
+          "max_abs_difference": 0.0,
+          "max_abs_location_yx": [
+            0,
+            0
+          ],
+          "pearson": null,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_discharge_m2_s": {
+          "n_cells": 1200,
+          "fortran_sum": 0.0,
+          "syrup_sum": 0.0,
+          "l1_relative": 0.0,
+          "l2_relative": 0.0,
+          "max_abs_difference": 0.0,
+          "max_abs_location_yx": [
+            0,
+            0
+          ],
+          "pearson": null,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_velocity_m_s": {
+          "n_cells": 1200,
+          "fortran_sum": 0.0,
+          "syrup_sum": 0.0,
+          "l1_relative": 0.0,
+          "l2_relative": 0.0,
+          "max_abs_difference": 0.0,
+          "max_abs_location_yx": [
+            0,
+            0
+          ],
+          "pearson": null,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_soil_water_m": {
+          "n_cells": 1200,
+          "fortran_sum": 100.87326768045666,
+          "syrup_sum": 100.87243145843495,
+          "l1_relative": 8.289862190782707e-06,
+          "l2_relative": 1.2083845654507745e-05,
+          "max_abs_difference": 3.06965948008997e-06,
+          "max_abs_location_yx": [
+            0,
+            10
+          ],
+          "pearson": 0.9999991503786669,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.08229062689516466,
+            0.08329037141421433,
+            0.08419869823721603,
+            0.08460461850207734,
+            0.08494876882765302
+          ],
+          "quantiles_syrup": [
+            0.08229056984707132,
+            0.08328958446273908,
+            0.08419822761612478,
+            0.08460326973286912,
+            0.08494647264056496
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_cumulative_drainage_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.05724886989807476,
+          "syrup_sum": 0.05724867477546457,
+          "l1_relative": 3.408937867620691e-06,
+          "l2_relative": 4.258219323156686e-06,
+          "max_abs_difference": 4.933009868849487e-10,
+          "max_abs_location_yx": [
+            1,
+            8
+          ],
+          "pearson": 0.9999998952898647,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            4.686627806456668e-05,
+            4.7328994163729237e-05,
+            4.7781620967026255e-05,
+            4.795792256664115e-05,
+            4.8059610113775346e-05
+          ],
+          "quantiles_syrup": [
+            4.686606724512803e-05,
+            4.732877322217939e-05,
+            4.778156881875662e-05,
+            4.7957604907955976e-05,
+            4.805927410535705e-05
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        }
+      },
+      "relative_difference_definition": "totals_by_class.total_relative and relative_by_class use abs(S-F)/max(abs(S),abs(F)), with the existing comparison helper zero policy. Water cn_relative/endpoint_relative use the Fortran denominator.",
+      "active_subset_diagnostics": {
+        "deposition_pit_kg": {
+          "total": 0.0,
+          "by_class": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "subset_of": "deposition_active_kg",
+          "note": "zero in this historical P1 report; its old column mapping therefore did not alter any total"
+        }
+      },
+      "separate_synchronous_peak_probe": {
+        "comparison": {
+          "native_peak_iter_single": 1335,
+          "native_peak_iter_double": 1335,
+          "note": "native peak from the full-precision capture; 1328 is the first maximum of the rounded hydro001 plateau, not the native peak",
+          "status": "compared",
+          "time_s": 1335,
+          "map": {
+            "n_cells": 1200,
+            "fortran_sum": 0.791211231913186,
+            "syrup_sum": 0.7911019086657665,
+            "l1_relative": 0.000138182795667444,
+            "l2_relative": 0.000153226143214403,
+            "max_abs_difference": 8.12442278894706e-07,
+            "max_abs_location_yx": [
+              16,
+              5
+            ],
+            "pearson": 0.9999999960342977,
+            "sign_disagreement_fraction": 0.0,
+            "quantiles_fortran": [
+              3.5281673368671454e-05,
+              9.622198644257919e-05,
+              0.00048694490229702226,
+              0.0014780547224945923,
+              0.002724620880792767
+            ],
+            "quantiles_syrup": [
+              3.52816818687599e-05,
+              9.620573519956918e-05,
+              0.00048683904877541316,
+              0.0014779547029021814,
+              0.00272440299467344
+            ],
+            "top_cell_overlap": {
+              "0.001": 1.0,
+              "0.01": 1.0
+            },
+            "flag_investigate": false
+          },
+          "semantics": "replay end-of-step depth snapshot at t = peak vs captured depth at the peak iteration"
+        },
+        "evidence": {
+          "outputs/additional_mahleran_cases/input_p1/peak_probe_reference_comparison.json": "fb401e6681fb26deb96a0a6e78fd6cc9e3eed4c43ac99fa3be9cbd2371c1a523",
+          "outputs/additional_mahleran_cases/input_p1/cpu_peak_probe/legacy_summary.json": "639abf38dd9be18a8b5ed7723999581330fa86289a495ba3cd4ba34c1bd7a4c4"
+        }
+      }
+    },
+    "input_p2": {
+      "scope": "fixed elevation and routing; no dry splash/vegetation/ET; modern XML companion, not original DAT calibration; unlimited-supply fixed-composition legacy replay, not conservative finite MAPLE bed",
+      "reference_observation_flags": [],
+      "cpu_gpu_accepted_by_existing_bounds": true,
+      "grid": {
+        "nr": 61,
+        "nc": 21,
+        "interior_shape": [
+          60,
+          20
+        ],
+        "source": "stock map headers = capture static nr/nc/nit"
+      },
+      "totals_by_class": {
+        "pickup_kg": {
+          "fortran": [
+            66.22710878380043,
+            628.8346312752855,
+            62.72820274945226,
+            309.6797058036057,
+            7.805061970747723,
+            0.19147187235528826
+          ],
+          "syrup": [
+            66.21891578381022,
+            628.7584524979774,
+            62.720654086815905,
+            309.64214584265324,
+            7.804124206029114,
+            0.19144926663689504
+          ],
+          "relative_by_class": [
+            0.0001237106698551583,
+            0.00012114278304551267,
+            0.00012033921434834513,
+            0.00012128647841166043,
+            0.00012014827327756594,
+            0.00011806286800845897
+          ],
+          "fortran_total": 1075.466182455247,
+          "syrup_total": 1075.335741683924,
+          "total_relative": 0.00012128765501974818,
+          "syrup_columns": [
+            "pickup_kg"
+          ]
+        },
+        "deposition_active_kg": {
+          "fortran": [
+            65.56278355826625,
+            627.7699385595498,
+            62.724027826104276,
+            309.67970530693754,
+            7.805061970747723,
+            0.19147187235528826
+          ],
+          "syrup": [
+            65.55459664068248,
+            627.693789009473,
+            62.71647959699357,
+            309.64214534621215,
+            7.804124206029114,
+            0.19144926663689504
+          ],
+          "relative_by_class": [
+            0.00012487141545012656,
+            0.00012130168298843616,
+            0.00012034031251357607,
+            0.00012128647787287691,
+            0.00012014827327756594,
+            0.00011806286800845897
+          ],
+          "fortran_total": 1073.7329890939623,
+          "syrup_total": 1073.6025840660286,
+          "total_relative": 0.00012145014566767326,
+          "syrup_columns": [
+            "deposition_active_kg"
+          ]
+        },
+        "deposition_outside_active_kg": {
+          "fortran": [
+            0.2148949516747883,
+            0.6203347978546037,
+            0.003802912601814396,
+            4.966117522995904e-07,
+            8.85534205285138e-45,
+            1.9632458925124496e-198
+          ],
+          "syrup": [
+            0.21489447200011383,
+            0.6203298076622582,
+            0.0038025768471420655,
+            4.963846536840621e-07,
+            8.855360733662894e-45,
+            1.9632723970575206e-198
+          ],
+          "relative_by_class": [
+            2.2321356120386677e-06,
+            8.04435340837515e-06,
+            8.828882161800352e-05,
+            0.0004572960959476255,
+            2.1095483375749276e-06,
+            1.3500187294792546e-05
+          ],
+          "fortran_total": 0.8390331587429574,
+          "syrup_total": 0.8390273528941679,
+          "total_relative": 6.919689322179901e-06,
+          "syrup_columns": [
+            "deposition_ring_kg",
+            "deposition_inactive_kg"
+          ]
+        },
+        "effective_clip_source_kg": {
+          "fortran": [
+            0.6640332181893748,
+            1.9432818676300159,
+            0.03169650286597069,
+            0.0013763523250489133,
+            2.3570847208969895e-63,
+            1.542355381963193e-288
+          ],
+          "syrup": [
+            0.6640416223362127,
+            1.9432849091457738,
+            0.03169598572610495,
+            0.001375704821964306,
+            2.3571073942433606e-63,
+            1.5424432006055451e-288
+          ],
+          "relative_by_class": [
+            1.2656054312266384e-05,
+            1.565141448689973e-06,
+            1.6315360338937513e-05,
+            0.0004704486437251951,
+            9.619140148848099e-06,
+            5.6934765777883387e-05
+          ],
+          "fortran_total": 2.6403879410104114,
+          "syrup_total": 2.6403982220300573,
+          "total_relative": 3.8937382854079e-06,
+          "syrup_columns": [
+            "effective_clip_source_kg"
+          ]
+        },
+        "cn_export_kg": {
+          "fortran": [
+            0.4420719050948609,
+            0.41160768548061943,
+            0.000181301137953191,
+            1.1324379124777113e-08,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.4419731860651576,
+            0.411503089732674,
+            0.0001812609747339495,
+            1.1305752869086412e-08,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.0002233098927245362,
+            0.0002541151480766941,
+            0.00022152767321230888,
+            0.0016447926624027882,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.8538609030378118,
+          "syrup_total": 0.8536575480783194,
+          "total_relative": 0.0002381593521485005,
+          "syrup_columns": [
+            "cn_export_kg"
+          ]
+        },
+        "endpoint_export_kg": {
+          "fortran": [
+            0.4420719050958752,
+            0.4116076854814169,
+            0.00018130113795344866,
+            1.1324379124815527e-08,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.4419731860661716,
+            0.4115030897334715,
+            0.00018126097473420726,
+            1.130575286912477e-08,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.00022330989272477728,
+            0.00025411514807620176,
+            0.00022152767321139603,
+            0.0016447926624021758,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.8538609030396246,
+          "syrup_total": 0.8536575480801313,
+          "total_relative": 0.0002381593521490351,
+          "syrup_columns": [
+            "endpoint_export_kg"
+          ]
+        }
+      },
+      "water": {
+        "syrup_cn_face_export_m3": 0.6018327960095019,
+        "syrup_endpoint_outlet_q_dt_m3": 0.6019483447006536,
+        "fortran_stock_hydro001_rounded_endpoint_m3": 0.6022283341371754,
+        "fortran_capture_cn_export_m3": 0.6021106530193294,
+        "fortran_capture_endpoint_q_dt_m3": 0.6022263844493451,
+        "cn_relative": 0.000461471672082507,
+        "endpoint_relative": 0.00046168642867694973,
+        "outlet_series_m3_s": {
+          "fortran_sum": 0.6022263844493451,
+          "syrup_sum": 0.6019483447006536,
+          "max_abs_step_difference": 3.006292771367267e-07,
+          "at_step": 5400,
+          "pearson": 0.9999999240743597
+        },
+        "fortran_applied_rain_mm": 26.205000494606793,
+        "applied_csv_rain_mm": 26.205000494606793,
+        "definitions": "CN = timestep-integrated face export ledger; endpoint = sum of end-of-step outlet discharge x dt; stock hydro001 is the rounded endpoint sample (mm3/s)"
+      },
+      "native_peak_depth": {
+        "native_peak_iter_single": 4512,
+        "native_peak_iter_double": 4512,
+        "note": "Full-precision captured native peak; the first maximum of rounded stock output can differ.",
+        "status": "compared",
+        "time_s": 4512,
+        "map": {
+          "n_cells": 1200,
+          "fortran_sum": 1.9740520563479116,
+          "syrup_sum": 1.9739685303662557,
+          "l1_relative": 4.231394984565086e-05,
+          "l2_relative": 6.348249808062366e-05,
+          "max_abs_difference": 2.3974228847666035e-06,
+          "max_abs_location_yx": [
+            22,
+            0
+          ],
+          "pearson": 0.9999999981799474,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            5.2252097236029464e-05,
+            8.623138964462368e-05,
+            0.0007986547082152577,
+            0.004313370478286587,
+            0.00757025676699436
+          ],
+          "quantiles_syrup": [
+            5.2252114617056535e-05,
+            8.6231378102521e-05,
+            0.0007986224567980769,
+            0.004313275584089306,
+            0.00756873208791717
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "semantics": "replay end-of-step depth snapshot at t = peak vs captured depth at the peak iteration"
+      },
+      "timing_s": {
+        "whole_Fortran_instrumented_application": 12.955900472938083,
+        "CPU_replay_loop_after_warmup": 8.38648897910025,
+        "GPU_replay_loop_after_warmup": 19.199467027909122,
+        "CPU_whole_process": 16.7240251241019,
+        "GPU_whole_process": 21.991917700972408,
+        "caveat": "single observed runs with different instrumentation/startup; some CPU/GPU runs overlapped. Not controlled speed rankings."
+      },
+      "sources": {
+        "SYRUP_HEAD": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+        "SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+          "file_count": 66,
+          "total_bytes": 2960840
+        },
+        "GPU_SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+          "file_count": 66,
+          "total_bytes": 2960840
+        },
+        "MAPLE_commit": "39bcf79e1e67b6ed960f78a923ddfedf1d173e68",
+        "MAPLE_package": {
+          "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+          "file_count": 351,
+          "total_bytes": 8891173
+        },
+        "effective_XML_sha256": "72fd2b8cce16a00799ae80382e056097decdec10b73ff77f631e88923c57f0b0",
+        "Fortran_executable_sha256": "2dccd6c46811e8ca9acd25e526551d780d951a55a8d35df9d7ecac6abf75fd39",
+        "evaluated_SYRUP_source_label": "HEAD plus uncommitted five-file frontend extension; exact package digest, not HEAD alone, identifies evaluated runtime"
+      },
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p2/fortran_comparison_v2.json": "8aafbf37f9dff320aea1866e3e674a68227f3ccb42febd1ef7d0a8905bbaa854",
+        "outputs/additional_mahleran_cases/input_p2/cpu_gpu_comparison_v2.json": "9f3d8af9380487e3001cad35a8ac59d8083a73b84402f12d1bf67f5cefb2084a",
+        "outputs/additional_mahleran_cases/input_p2/cpu_native_forcing_v2/legacy_summary.json": "4ec579b2a14e9a087c15c8ad127a3c98f830e7fcbc0387a0f814d197b63aabbf",
+        "outputs/additional_mahleran_cases/input_p2/gpu_native_forcing_v2/legacy_summary.json": "7b72396b04965813af654d3cafefa491f8cc6bb872fbd2faf6d61d5a1084755a",
+        "outputs/additional_mahleran_cases/input_p2/fortran_ledger/execution.json": "62e0956b16cf20c55426cac3fab6ffc87e12fd3e4dffda49fc5347dc626a6175",
+        "outputs/additional_mahleran_cases/input_p2/fortran_capture/execution.json": "a23633b06c22e599d20c17c21bcd9f971249a2111a0cd0f14da7500944fce6f8",
+        "outputs/additional_mahleran_cases/input_p2/fortran_prepared_ledger/benchmark_manifest.json": "b9f0c7853a3d10f706dee7fe7bbdfe6f3a85616abf85259cf35f21733c9f15f5",
+        "outputs/additional_mahleran_cases/input_p2/native_forcing/qualification.json": "f9a89f989a5b0dd3f690bc1bc79501f489197931efc028bda6cd728a42dc7611"
+      },
+      "maps": {
+        "stock_detac001_vs_cumulative_detachment_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 1075.463996,
+          "syrup_sum": 1075.335741683924,
+          "l1_relative": 0.00022372407217280749,
+          "l2_relative": 0.00036641964019617487,
+          "max_abs_difference": 0.0020271712512558437,
+          "max_abs_location_yx": [
+            5,
+            18
+          ],
+          "pearson": 0.9999992399037123,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.2885,
+            0.5547200000000001,
+            0.9096,
+            1.238,
+            1.4660799999999998
+          ],
+          "quantiles_syrup": [
+            0.28845865984480124,
+            0.5544013955267856,
+            0.9096063046797488,
+            1.238124822880312,
+            1.466361103017396
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "stock_neter001_vs_detachment_minus_deposition_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 1.7331040800000004,
+          "syrup_sum": 1.733157617895394,
+          "l1_relative": 0.00011073462705198111,
+          "l2_relative": 0.00017369015349250768,
+          "max_abs_difference": 7.136527322797181e-05,
+          "max_abs_location_yx": [
+            34,
+            12
+          ],
+          "pearson": 0.9999999861254483,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            -0.10924600000000001,
+            -0.036768,
+            0.00421,
+            0.03514200000000003,
+            0.07584629999999998
+          ],
+          "quantiles_syrup": [
+            -0.10923129037827392,
+            -0.03676424331105604,
+            0.00421042910941738,
+            0.03513775595407086,
+            0.07577565578122175
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.6958823091149487,
+          "syrup_sum": 0.6951564402645216,
+          "l1_relative": 0.0010436358078259292,
+          "l2_relative": 0.000682591935703175,
+          "max_abs_difference": 9.427346432562544e-06,
+          "max_abs_location_yx": [
+            22,
+            0
+          ],
+          "pearson": 0.9999999503136479,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            7.930081782448679e-05,
+            0.0019587257215329668,
+            0.004087099574244052
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            7.911042452395315e-05,
+            0.0019570619674286606,
+            0.004083801178452216
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_discharge_m2_s": {
+          "n_cells": 1200,
+          "fortran_sum": 0.010065482915197713,
+          "syrup_sum": 0.010051389976800362,
+          "l1_relative": 0.0014011062758425335,
+          "l2_relative": 0.00125067122734117,
+          "max_abs_difference": 1.3104742175687229e-07,
+          "max_abs_location_yx": [
+            0,
+            11
+          ],
+          "pearson": 0.9999999728922448,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            1.9795174660223956e-07,
+            2.9615973482116607e-05,
+            9.10671744016495e-05
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            1.9646319205101268e-07,
+            2.958275764852629e-05,
+            9.09554835127322e-05
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_velocity_m_s": {
+          "n_cells": 1200,
+          "fortran_sum": 6.516287636569384,
+          "syrup_sum": 6.51092130900689,
+          "l1_relative": 0.0008238653596961364,
+          "l2_relative": 0.0006914871513263195,
+          "max_abs_difference": 3.6660684037618043e-05,
+          "max_abs_location_yx": [
+            25,
+            7
+          ],
+          "pearson": 0.9999998959179555,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0027583608124592193,
+            0.01590500586579182,
+            0.026660512694236596
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0027505913022731507,
+            0.01589647942443305,
+            0.02664984255768309
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_soil_water_m": {
+          "n_cells": 1200,
+          "fortran_sum": 118.2868753578375,
+          "syrup_sum": 118.28627829547814,
+          "l1_relative": 5.047591834846676e-06,
+          "l2_relative": 9.106235070150274e-06,
+          "max_abs_difference": 9.711815375804123e-06,
+          "max_abs_location_yx": [
+            45,
+            5
+          ],
+          "pearson": 0.9999999314525007,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.09065503656340929,
+            0.09622187826681593,
+            0.0991789680129242,
+            0.10022957207536425,
+            0.10043313505656616
+          ],
+          "quantiles_syrup": [
+            0.09065471893859132,
+            0.096221388639295,
+            0.0991778911036664,
+            0.10022899534226937,
+            0.10043312287970116
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_cumulative_drainage_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.057234857130806456,
+          "syrup_sum": 0.057234673745289066,
+          "l1_relative": 3.2052717188824594e-06,
+          "l2_relative": 5.520365385087924e-06,
+          "max_abs_difference": 2.557077465196241e-09,
+          "max_abs_location_yx": [
+            45,
+            5
+          ],
+          "pearson": 0.9999998160475602,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            4.6290363646876614e-05,
+            4.729216956509466e-05,
+            4.7805415030423407e-05,
+            4.7985952964171674e-05,
+            4.8043232357178116e-05
+          ],
+          "quantiles_syrup": [
+            4.629024833643527e-05,
+            4.7292027152285724e-05,
+            4.7805235891781905e-05,
+            4.798562053644164e-05,
+            4.8043227652310564e-05
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_native_peak_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 1.9740520563479116,
+          "syrup_sum": 1.9739685303662557,
+          "l1_relative": 4.231394984565086e-05,
+          "l2_relative": 6.348249808062366e-05,
+          "max_abs_difference": 2.3974228847666035e-06,
+          "max_abs_location_yx": [
+            22,
+            0
+          ],
+          "pearson": 0.9999999981799474,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            5.2252097236029464e-05,
+            8.623138964462368e-05,
+            0.0007986547082152577,
+            0.004313370478286587,
+            0.00757025676699436
+          ],
+          "quantiles_syrup": [
+            5.2252114617056535e-05,
+            8.6231378102521e-05,
+            0.0007986224567980769,
+            0.004313275584089306,
+            0.00756873208791717
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        }
+      },
+      "relative_difference_definition": "totals_by_class.total_relative and relative_by_class use abs(S-F)/max(abs(S),abs(F)), with the existing comparison helper zero policy. Water cn_relative/endpoint_relative use the Fortran denominator.",
+      "active_subset_diagnostics": {
+        "deposition_pit_kg": {
+          "by_class": [
+            0.016189216757549214,
+            0.06845495455395836,
+            0.00045346669792943855,
+            1.470706888707252e-08,
+            2.3571073942433606e-63,
+            1.5424432006055451e-288
+          ],
+          "total": 0.08509765271650596,
+          "subset_of": "deposition_active_kg (terminal-storage active cells)",
+          "fortran_counterpart": null
+        },
+        "final_mobile_terminal_kg": {
+          "by_class": [
+            0.010814737950635391,
+            0.023709890757082304,
+            2.5690784955807066e-05,
+            8.984328065887587e-11,
+            0.0,
+            0.0
+          ],
+          "total": 0.03455031958251678,
+          "subset_of": "new_mobile_kg (terminal-storage active cells, final step)",
+          "fortran_counterpart": null
+        },
+        "note": "subsets of already-compared active totals; reported only, never added to an outside total"
+      }
+    },
+    "input_p3": {
+      "scope": "fixed elevation and routing; no dry splash/vegetation/ET; modern XML companion, not original DAT calibration; unlimited-supply fixed-composition legacy replay, not conservative finite MAPLE bed",
+      "reference_observation_flags": [],
+      "cpu_gpu_accepted_by_existing_bounds": true,
+      "grid": {
+        "nr": 61,
+        "nc": 21,
+        "interior_shape": [
+          60,
+          20
+        ],
+        "source": "stock map headers = capture static nr/nc/nit"
+      },
+      "totals_by_class": {
+        "pickup_kg": {
+          "fortran": [
+            18.770469711920853,
+            183.808816960997,
+            19.135967626786574,
+            164.471859645779,
+            2.4694016409772126,
+            0.06671722591654526
+          ],
+          "syrup": [
+            18.77109480499958,
+            183.81253339539188,
+            19.136196518945845,
+            164.47369950357668,
+            2.4694260914039905,
+            0.06671747667152284
+          ],
+          "relative_by_class": [
+            3.330083222219228e-05,
+            2.0218612551736573e-05,
+            1.1961214917718053e-05,
+            1.1186334369750123e-05,
+            9.901258783573765e-06,
+            3.7584601529271288e-06
+          ],
+          "fortran_total": 388.72323281237743,
+          "syrup_total": 388.72966779098977,
+          "total_relative": 1.655386543790356e-05,
+          "syrup_columns": [
+            "pickup_kg"
+          ]
+        },
+        "deposition_active_kg": {
+          "fortran": [
+            18.732515845645587,
+            183.7915952128172,
+            19.135963412400773,
+            164.471859645779,
+            2.4694016409772126,
+            0.06671722591654526
+          ],
+          "syrup": [
+            18.733149688256603,
+            183.7953187224974,
+            19.136192307569797,
+            164.4736995035767,
+            2.4694260914039905,
+            0.06671747667152284
+          ],
+          "relative_by_class": [
+            3.383534651482124e-05,
+            2.0259001731197597e-05,
+            1.1961374830702417e-05,
+            1.1186334369922927e-05,
+            9.901258783573765e-06,
+            3.7584601529271288e-06
+          ],
+          "fortran_total": 388.66805298353614,
+          "syrup_total": 388.67450378997603,
+          "total_relative": 1.6596937481065767e-05,
+          "syrup_columns": [
+            "deposition_active_kg"
+          ]
+        },
+        "deposition_outside_active_kg": {
+          "fortran": [
+            0.02297551446948934,
+            0.015315081667389922,
+            4.203916631753794e-06,
+            7.421901946946034e-15,
+            1.2849582574894323e-103,
+            0.0
+          ],
+          "syrup": [
+            0.022971203518740293,
+            0.015309045144373621,
+            4.200920279419424e-06,
+            7.402662930537025e-15,
+            1.2584099905480386e-103,
+            0.0
+          ],
+          "relative_by_class": [
+            0.0001876323925094551,
+            0.00039415545717622763,
+            0.0007127525583493183,
+            0.0025921949045587533,
+            0.020660801070117297,
+            0.0
+          ],
+          "fortran_total": 0.03829480005351844,
+          "syrup_total": 0.03828444958340071,
+          "total_relative": 0.0002702839576982656,
+          "syrup_columns": [
+            "deposition_ring_kg",
+            "deposition_inactive_kg"
+          ]
+        },
+        "effective_clip_source_kg": {
+          "fortran": [
+            0.2487790283911637,
+            0.5119436038868102,
+            0.0015125061081671548,
+            9.095732456206673e-09,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.24877780224553026,
+            0.5118910281439857,
+            0.0015118556639070046,
+            9.084445250749207e-09,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            4.928653517831494e-06,
+            0.00010269830978509922,
+            0.0004300440551201469,
+            0.001240934197637277,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.7622351474818733,
+          "syrup_total": 0.7621806951378676,
+          "total_relative": 7.143772389082906e-05,
+          "syrup_columns": [
+            "effective_clip_source_kg"
+          ]
+        },
+        "cn_export_kg": {
+          "fortran": [
+            0.030979790127116803,
+            0.011201458612334441,
+            7.129013836932033e-07,
+            1.341324773602035e-16,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.030969561805434326,
+            0.01119677336403151,
+            7.123922309827452e-07,
+            1.3380974688174754e-16,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.0003301611031097301,
+            0.00041827126850890273,
+            0.0007141979551511151,
+            0.0024060576886929235,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.04218196164083513,
+          "syrup_total": 0.042167047561696966,
+          "total_relative": 0.0003535653288283343,
+          "syrup_columns": [
+            "cn_export_kg"
+          ]
+        },
+        "endpoint_export_kg": {
+          "fortran": [
+            0.03097979012711684,
+            0.011201458612334455,
+            7.129013836932035e-07,
+            1.3413247736020322e-16,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            0.030969561805434306,
+            0.011196773364031513,
+            7.123922309827442e-07,
+            1.3380974688174747e-16,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.00033016110311163353,
+            0.0004182712685098314,
+            0.0007141979551528972,
+            0.002406057688691458,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 0.04218196164083514,
+          "syrup_total": 0.042167047561696966,
+          "total_relative": 0.0003535653288284988,
+          "syrup_columns": [
+            "endpoint_export_kg"
+          ]
+        }
+      },
+      "water": {
+        "syrup_cn_face_export_m3": 0.38116964757854516,
+        "syrup_endpoint_outlet_q_dt_m3": 0.38119239536307536,
+        "fortran_stock_hydro001_rounded_endpoint_m3": 0.382259858825865,
+        "fortran_capture_cn_export_m3": 0.3822387019553007,
+        "fortran_capture_endpoint_q_dt_m3": 0.382261535231867,
+        "cn_relative": 0.0027968240036576556,
+        "endpoint_relative": 0.0027968805915644696,
+        "outlet_series_m3_s": {
+          "fortran_sum": 0.382261535231867,
+          "syrup_sum": 0.38119239536307536,
+          "max_abs_step_difference": 7.867643675413911e-07,
+          "at_step": 1587,
+          "pearson": 0.9999980183154836
+        },
+        "fortran_applied_rain_mm": 7.370233244262636,
+        "applied_csv_rain_mm": 7.370233244262636,
+        "definitions": "CN = timestep-integrated face export ledger; endpoint = sum of end-of-step outlet discharge x dt; stock hydro001 is the rounded endpoint sample (mm3/s)"
+      },
+      "native_peak_depth": {
+        "native_peak_iter_single": 1117,
+        "native_peak_iter_double": 1117,
+        "note": "Full-precision captured native peak; the first maximum of rounded stock output can differ.",
+        "status": "compared",
+        "time_s": 1117,
+        "map": {
+          "n_cells": 1200,
+          "fortran_sum": 1.1895470333896123,
+          "syrup_sum": 1.1885374864181482,
+          "l1_relative": 0.0008490424015081159,
+          "l2_relative": 0.0007895075857305621,
+          "max_abs_difference": 4.065895750781853e-06,
+          "max_abs_location_yx": [
+            0,
+            1
+          ],
+          "pearson": 0.9999999723535431,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            7.274277318806646e-05,
+            0.0008638208556656305,
+            0.0020481969391963335,
+            0.0034395910325378054
+          ],
+          "quantiles_syrup": [
+            0.0,
+            7.262471076603635e-05,
+            0.0008629835908454926,
+            0.0020465020607771394,
+            0.003437688603031027
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "semantics": "replay end-of-step depth snapshot at t = peak vs captured depth at the peak iteration"
+      },
+      "timing_s": {
+        "whole_Fortran_instrumented_application": 8.846359102986753,
+        "CPU_replay_loop_after_warmup": 6.8256730259163305,
+        "GPU_replay_loop_after_warmup": 8.457430834881961,
+        "CPU_whole_process": 15.31111681193579,
+        "GPU_whole_process": 10.947242725989781,
+        "caveat": "single observed runs with different instrumentation/startup; some CPU/GPU runs overlapped. Not controlled speed rankings."
+      },
+      "sources": {
+        "SYRUP_HEAD": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+        "SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+          "file_count": 66,
+          "total_bytes": 2960840
+        },
+        "GPU_SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+          "file_count": 66,
+          "total_bytes": 2960840
+        },
+        "MAPLE_commit": "39bcf79e1e67b6ed960f78a923ddfedf1d173e68",
+        "MAPLE_package": {
+          "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+          "file_count": 351,
+          "total_bytes": 8891173
+        },
+        "effective_XML_sha256": "ce08025eb21f081e7c48a55f8b521b814d4c986ce37757b462a869a5d562509d",
+        "Fortran_executable_sha256": "2dccd6c46811e8ca9acd25e526551d780d951a55a8d35df9d7ecac6abf75fd39",
+        "evaluated_SYRUP_source_label": "HEAD plus uncommitted five-file frontend extension; exact package digest, not HEAD alone, identifies evaluated runtime"
+      },
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p3/fortran_comparison_v2.json": "734c059a1f126206e941f1611ff2c39226010ec2f98a05484bf715f50c752074",
+        "outputs/additional_mahleran_cases/input_p3/cpu_gpu_comparison.json": "fffaff66aab5f847a1f2529ffc9afea699e03c01a1af23ebc82583e6ca67f56b",
+        "outputs/additional_mahleran_cases/input_p3/cpu_native_forcing/legacy_summary.json": "ae4fbd3eb74e90c5ce66cd1e53f9717e5b190133d37d0b88fbec13d2a3e28647",
+        "outputs/additional_mahleran_cases/input_p3/gpu_native_forcing/legacy_summary.json": "7de041703e6c60a941741d47c2c2f1a408744c9e90d650e92e8b4c73f95e9fca",
+        "outputs/additional_mahleran_cases/input_p3/fortran_ledger/execution.json": "716aed4426061999e50017f5bd9d10b1a4d1244a3207f171fb3fc828e06aca09",
+        "outputs/additional_mahleran_cases/input_p3/fortran_capture/execution.json": "ffaca1d7efb796cb4cffd31672b91e3ebb4363d574f849f7efb0bfda30a5c5ca",
+        "outputs/additional_mahleran_cases/input_p3/fortran_prepared_ledger/benchmark_manifest.json": "65884c9534257fcb2d330b78c66dd1463f93a88401b102d1631d57964358feb8",
+        "outputs/additional_mahleran_cases/input_p3/native_forcing/qualification.json": "1500a76b7e8192b036e6213d63c3d2809aa32dc30570c8c26a55984f91902822"
+      },
+      "maps": {
+        "stock_detac001_vs_cumulative_detachment_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 388.72206800000004,
+          "syrup_sum": 388.7296677909897,
+          "l1_relative": 7.754466510548835e-05,
+          "l2_relative": 8.920653040339464e-05,
+          "max_abs_difference": 0.0001514960266503773,
+          "max_abs_location_yx": [
+            30,
+            11
+          ],
+          "pearson": 0.9999999400948049,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.00209099,
+            0.24776,
+            0.32795,
+            0.41764000000000007,
+            0.48303399999999996
+          ],
+          "quantiles_syrup": [
+            0.0020914582060304206,
+            0.2477365246484507,
+            0.3279660300936075,
+            0.41766772251348744,
+            0.4830621239849905
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "stock_neter001_vs_detachment_minus_deposition_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 0.05521259359999997,
+          "syrup_sum": 0.05516400101376745,
+          "l1_relative": 0.0002126364964265546,
+          "l2_relative": 0.00024094251069306565,
+          "max_abs_difference": 8.139287409791168e-06,
+          "max_abs_location_yx": [
+            26,
+            5
+          ],
+          "pearson": 0.9999999803833797,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            -0.012831599999999999,
+            -0.0036471,
+            0.00017835,
+            0.0037022,
+            0.0110601
+          ],
+          "quantiles_syrup": [
+            -0.012825032476343867,
+            -0.003646629121885758,
+            0.00017827432173248003,
+            0.0037021135461116966,
+            0.011057020386171349
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.0,
+          "syrup_sum": 0.0,
+          "l1_relative": 0.0,
+          "l2_relative": 0.0,
+          "max_abs_difference": 0.0,
+          "max_abs_location_yx": [
+            0,
+            0
+          ],
+          "pearson": null,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_discharge_m2_s": {
+          "n_cells": 1200,
+          "fortran_sum": 0.0,
+          "syrup_sum": 0.0,
+          "l1_relative": 0.0,
+          "l2_relative": 0.0,
+          "max_abs_difference": 0.0,
+          "max_abs_location_yx": [
+            0,
+            0
+          ],
+          "pearson": null,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_velocity_m_s": {
+          "n_cells": 1200,
+          "fortran_sum": 0.0,
+          "syrup_sum": 0.0,
+          "l1_relative": 0.0,
+          "l2_relative": 0.0,
+          "max_abs_difference": 0.0,
+          "max_abs_location_yx": [
+            0,
+            0
+          ],
+          "pearson": null,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_final_soil_water_m": {
+          "n_cells": 1200,
+          "fortran_sum": 97.26508807891648,
+          "syrup_sum": 97.26395438278458,
+          "l1_relative": 1.1655803344965067e-05,
+          "l2_relative": 1.414579771190642e-05,
+          "max_abs_difference": 2.4118735073991315e-06,
+          "max_abs_location_yx": [
+            0,
+            13
+          ],
+          "pearson": 0.9999997764550904,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.07920572808094403,
+            0.07970316750050782,
+            0.08114106991420388,
+            0.08227904624080773,
+            0.08258836859745546
+          ],
+          "quantiles_syrup": [
+            0.07920472394323076,
+            0.07970272759006147,
+            0.08114031729688666,
+            0.08227777520530734,
+            0.08258669061914528
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_cumulative_drainage_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.05564726249907993,
+          "syrup_sum": 0.055646920016389434,
+          "l1_relative": 6.1549812627387215e-06,
+          "l2_relative": 7.0759998110074555e-06,
+          "max_abs_difference": 5.65177293339195e-10,
+          "max_abs_location_yx": [
+            1,
+            6
+          ],
+          "pearson": 0.9999999465890945,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            4.5419101513705055e-05,
+            4.568880413451646e-05,
+            4.641598246580601e-05,
+            4.7015884157944216e-05,
+            4.71232036237753e-05
+          ],
+          "quantiles_syrup": [
+            4.5418762692628635e-05,
+            4.56886012239791e-05,
+            4.6415587419505204e-05,
+            4.7015746566045634e-05,
+            4.7122836445654344e-05
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_native_peak_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 1.1895470333896123,
+          "syrup_sum": 1.1885374864181482,
+          "l1_relative": 0.0008490424015081159,
+          "l2_relative": 0.0007895075857305621,
+          "max_abs_difference": 4.065895750781853e-06,
+          "max_abs_location_yx": [
+            0,
+            1
+          ],
+          "pearson": 0.9999999723535431,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            7.274277318806646e-05,
+            0.0008638208556656305,
+            0.0020481969391963335,
+            0.0034395910325378054
+          ],
+          "quantiles_syrup": [
+            0.0,
+            7.262471076603635e-05,
+            0.0008629835908454926,
+            0.0020465020607771394,
+            0.003437688603031027
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        }
+      },
+      "relative_difference_definition": "totals_by_class.total_relative and relative_by_class use abs(S-F)/max(abs(S),abs(F)), with the existing comparison helper zero policy. Water cn_relative/endpoint_relative use the Fortran denominator.",
+      "active_subset_diagnostics": {
+        "deposition_pit_kg": {
+          "by_class": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "total": 0.0,
+          "subset_of": "deposition_active_kg (terminal-storage active cells)",
+          "fortran_counterpart": null
+        },
+        "final_mobile_terminal_kg": {
+          "by_class": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "total": 0.0,
+          "subset_of": "new_mobile_kg (terminal-storage active cells, final step)",
+          "fortran_counterpart": null
+        },
+        "note": "subsets of already-compared active totals; reported only, never added to an outside total"
+      }
+    },
+    "input_p4": {
+      "scope": "fixed elevation and routing; no dry splash/vegetation/ET; modern XML companion, not original DAT calibration; unlimited-supply fixed-composition legacy replay, not conservative finite MAPLE bed",
+      "reference_observation_flags": [
+        "deposition_outside_active_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "effective_clip_source_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "cn_export_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "endpoint_export_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "map stock_neter001_vs_detachment_minus_deposition_kg: >1 % total or sign disagreement (investigate)",
+        "map capture_final_depth_m: >1 % total or sign disagreement (investigate)",
+        "map capture_final_discharge_m2_s: >1 % total or sign disagreement (investigate)",
+        "map capture_final_velocity_m_s: >1 % total or sign disagreement (investigate)"
+      ],
+      "cpu_gpu_accepted_by_existing_bounds": true,
+      "grid": {
+        "nr": 61,
+        "nc": 21,
+        "interior_shape": [
+          60,
+          20
+        ],
+        "source": "stock map headers = capture static nr/nc/nit"
+      },
+      "totals_by_class": {
+        "pickup_kg": {
+          "fortran": [
+            8.396380510963985,
+            90.29222439203735,
+            13.377990051435074,
+            55.025846668318884,
+            1.876183656528158,
+            0.062135786691035144
+          ],
+          "syrup": [
+            8.3969448911046,
+            90.2954589550396,
+            13.378188002461979,
+            55.026158126599306,
+            1.8762056196547061,
+            0.0621354286102161
+          ],
+          "relative_by_class": [
+            6.721255741628787e-05,
+            3.582198971780474e-05,
+            1.479654994150187e-05,
+            5.660185828437921e-06,
+            1.1706140477375347e-05,
+            5.762875761521149e-06
+          ],
+          "fortran_total": 169.03076106597442,
+          "syrup_total": 169.03509102347047,
+          "total_relative": 2.5615731442727683e-05,
+          "syrup_columns": [
+            "pickup_kg"
+          ]
+        },
+        "deposition_active_kg": {
+          "fortran": [
+            8.396380510233062,
+            90.29222439203735,
+            13.377990051435074,
+            55.025846668318884,
+            1.876183656528158,
+            0.062135786691035144
+          ],
+          "syrup": [
+            8.396944890383342,
+            90.2954589550396,
+            13.378188002461979,
+            55.026158126599306,
+            1.8762056196547061,
+            0.0621354286102161
+          ],
+          "relative_by_class": [
+            6.721255857309375e-05,
+            3.582198971780474e-05,
+            1.479654994150187e-05,
+            5.660185828437921e-06,
+            1.1706140477375347e-05,
+            5.762875761521149e-06
+          ],
+          "fortran_total": 169.0307610652435,
+          "syrup_total": 169.03509102274924,
+          "total_relative": 2.561573150017302e-05,
+          "syrup_columns": [
+            "deposition_active_kg"
+          ]
+        },
+        "deposition_outside_active_kg": {
+          "fortran": [
+            7.309106200962583e-10,
+            1.2037883926687996e-19,
+            9.409807781688358e-59,
+            1.4644119213693274e-253,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            7.212570215396959e-10,
+            1.1621801200911015e-19,
+            8.396408973098041e-59,
+            8.696468464794379e-254,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.013207632084058396,
+            0.03456444075312315,
+            0.10769601591250434,
+            0.40614602094589797,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 7.30910620216638e-10,
+          "syrup_total": 7.212570216559147e-10,
+          "total_relative": 0.01320763208757592,
+          "syrup_columns": [
+            "deposition_ring_kg",
+            "deposition_inactive_kg"
+          ]
+        },
+        "effective_clip_source_kg": {
+          "fortran": [
+            1.4302452393835134e-05,
+            3.1081805193472666e-09,
+            2.0055619804743113e-27,
+            1.2427589062442413e-110,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            1.4091597390546676e-05,
+            2.988640200467585e-09,
+            1.7843351730606565e-27,
+            7.350618595331091e-111,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.014742576831043621,
+            0.03845990222755321,
+            0.11030664201229776,
+            0.40852416680355996,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 1.4305560574354481e-05,
+          "syrup_total": 1.4094586030747146e-05,
+          "total_relative": 0.014747729913188328,
+          "syrup_columns": [
+            "effective_clip_source_kg"
+          ]
+        },
+        "cn_export_kg": {
+          "fortran": [
+            4.4720542183603385e-09,
+            4.02291338647605e-18,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            4.421552177944552e-09,
+            3.9172158602259094e-18,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.01129280593433928,
+            0.02627387569552635,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 4.472054222383249e-09,
+          "syrup_total": 4.421552181861781e-09,
+          "total_relative": 0.011292805947811983,
+          "syrup_columns": [
+            "cn_export_kg"
+          ]
+        },
+        "endpoint_export_kg": {
+          "fortran": [
+            4.472054218360326e-09,
+            4.022913386476063e-18,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "syrup": [
+            4.421552177944567e-09,
+            3.917215860225913e-18,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "relative_by_class": [
+            0.01129280593433321,
+            0.02627387569552856,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fortran_total": 4.472054222383249e-09,
+          "syrup_total": 4.421552181861781e-09,
+          "total_relative": 0.011292805947811983,
+          "syrup_columns": [
+            "endpoint_export_kg"
+          ]
+        }
+      },
+      "water": {
+        "syrup_cn_face_export_m3": 0.074526935340871,
+        "syrup_endpoint_outlet_q_dt_m3": 0.07453999194551932,
+        "fortran_stock_hydro001_rounded_endpoint_m3": 0.075097487258,
+        "fortran_capture_cn_export_m3": 0.0750844421732828,
+        "fortran_capture_endpoint_q_dt_m3": 0.07509755927171573,
+        "cn_relative": 0.0074250645842872404,
+        "endpoint_relative": 0.007424573203225403,
+        "outlet_series_m3_s": {
+          "fortran_sum": 0.07509755927171573,
+          "syrup_sum": 0.07453999194551932,
+          "max_abs_step_difference": 2.6184777675580947e-07,
+          "at_step": 3045,
+          "pearson": 0.9999974978052443
+        },
+        "fortran_applied_rain_mm": 5.846233262680471,
+        "applied_csv_rain_mm": 5.846233262680471,
+        "definitions": "CN = timestep-integrated face export ledger; endpoint = sum of end-of-step outlet discharge x dt; stock hydro001 is the rounded endpoint sample (mm3/s)"
+      },
+      "native_peak_depth": {
+        "native_peak_iter_single": 3235,
+        "native_peak_iter_double": 3235,
+        "note": "Full-precision captured native peak; the first maximum of rounded stock output can differ.",
+        "status": "compared",
+        "time_s": 3235,
+        "map": {
+          "n_cells": 1200,
+          "fortran_sum": 0.2673079215203654,
+          "syrup_sum": 0.26615381998198545,
+          "l1_relative": 0.004326839016158207,
+          "l2_relative": 0.0038965897575142672,
+          "max_abs_difference": 2.2912390467672884e-05,
+          "max_abs_location_yx": [
+            4,
+            12
+          ],
+          "pearson": 0.999999490202155,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0008222209426410681,
+            0.002982511501179676
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0008194085516908387,
+            0.002972073439356158
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "semantics": "replay end-of-step depth snapshot at t = peak vs captured depth at the peak iteration"
+      },
+      "timing_s": {
+        "whole_Fortran_instrumented_application": 10.200032243039459,
+        "CPU_replay_loop_after_warmup": 7.887775111012161,
+        "GPU_replay_loop_after_warmup": 21.47613485099282,
+        "CPU_whole_process": 16.60497195390053,
+        "GPU_whole_process": 24.177445127046667,
+        "caveat": "single observed runs with different instrumentation/startup; some CPU/GPU runs overlapped. Not controlled speed rankings."
+      },
+      "sources": {
+        "SYRUP_HEAD": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+        "SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+          "file_count": 66,
+          "total_bytes": 2960840
+        },
+        "GPU_SYRUP_package": {
+          "root": "/home/okin/SYRUP/src/maple_syrup",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+          "file_count": 66,
+          "total_bytes": 2960840
+        },
+        "MAPLE_commit": "39bcf79e1e67b6ed960f78a923ddfedf1d173e68",
+        "MAPLE_package": {
+          "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+          "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+          "digest_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+          "file_count": 351,
+          "total_bytes": 8891173
+        },
+        "effective_XML_sha256": "ea533bdc9c7a0640af46fdc97724cad64462735dcc8a3332c902d6f8d2a0bc19",
+        "Fortran_executable_sha256": "2dccd6c46811e8ca9acd25e526551d780d951a55a8d35df9d7ecac6abf75fd39",
+        "evaluated_SYRUP_source_label": "HEAD plus uncommitted five-file frontend extension; exact package digest, not HEAD alone, identifies evaluated runtime"
+      },
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p4/fortran_comparison.json": "c50c33f44a1445113a17837a8637f9107b798d9add73cefdec3a8be7b030ab15",
+        "outputs/additional_mahleran_cases/input_p4/cpu_gpu_comparison.json": "3c1a5a9c1c49efefaf8a1e5c2034437bc4f38010deedf29a99dc1eb12fe3abb6",
+        "outputs/additional_mahleran_cases/input_p4/cpu_native_forcing/legacy_summary.json": "32bedb44511a4b382c470293d68bfd094fac505674bc57e36607a3a69279c20d",
+        "outputs/additional_mahleran_cases/input_p4/gpu_native_forcing/legacy_summary.json": "d10aed38f77c51cdfcbb4977fa63d01fed0560d6c79286439e2df9b9fea8554e",
+        "outputs/additional_mahleran_cases/input_p4/fortran_ledger/execution.json": "c62cd3ad668d74a2c58fbae68551dbae465c6d00872b5dd05edcee8b1fa0176f",
+        "outputs/additional_mahleran_cases/input_p4/fortran_capture/execution.json": "7abb22d7ea0aa8ae0aff1183364b3c4aadeea5cc16d4647f81cf7c19d0335f15",
+        "outputs/additional_mahleran_cases/input_p4/fortran_prepared_ledger/benchmark_manifest.json": "08f500d1ab9df5b3ececc72240fcab7a03d34b4c09983b5f9139e9b6ddb416f1",
+        "outputs/additional_mahleran_cases/input_p4/native_forcing/qualification.json": "735eb9d8a363663ed7a30abd5b89f423845b1eeb2c5fd320eef56b19c3e40193"
+      },
+      "maps": {
+        "stock_detac001_vs_cumulative_detachment_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 169.031309,
+          "syrup_sum": 169.0350910234705,
+          "l1_relative": 0.00017920836312982646,
+          "l2_relative": 0.0002587448145386334,
+          "max_abs_difference": 0.000420975441691257,
+          "max_abs_location_yx": [
+            16,
+            12
+          ],
+          "pearson": 0.9999997716379155,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.00139278,
+            0.07189200000000001,
+            0.14375,
+            0.20901,
+            0.2711
+          ],
+          "quantiles_syrup": [
+            0.001393113592679124,
+            0.07190053147496574,
+            0.14377754372661014,
+            0.2090172038881984,
+            0.27106838262443467
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "stock_neter001_vs_detachment_minus_deposition_kg": {
+          "n_cells": 1200,
+          "fortran_sum": 1.8327058733539957e-09,
+          "syrup_sum": 7.212582081063401e-10,
+          "l1_relative": 0.015541363010157397,
+          "l2_relative": 0.01388564146220808,
+          "max_abs_difference": 4.3913820118497224e-08,
+          "max_abs_location_yx": [
+            31,
+            15
+          ],
+          "pearson": 0.9999971846236809,
+          "sign_disagreement_fraction": 0.015,
+          "quantiles_fortran": [
+            -2.76783e-07,
+            -1.2409999999999995e-09,
+            0.0,
+            9.95190000000004e-10,
+            2.740979999999997e-07
+          ],
+          "quantiles_syrup": [
+            -2.7032149625628043e-07,
+            -1.236129613946257e-09,
+            0.0,
+            9.770229375538636e-10,
+            2.704361626751359e-07
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": true
+        },
+        "capture_final_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.014446943972272365,
+          "syrup_sum": 0.014186548421093627,
+          "l1_relative": 0.01818817960459969,
+          "l2_relative": 0.01425737676854457,
+          "max_abs_difference": 1.2469522179864431e-05,
+          "max_abs_location_yx": [
+            4,
+            12
+          ],
+          "pearson": 0.9999832953991372,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.00046537770371249957
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0004578791727022219
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": true
+        },
+        "capture_final_discharge_m2_s": {
+          "n_cells": 1200,
+          "fortran_sum": 6.241912047684715e-05,
+          "syrup_sum": 6.103547600969875e-05,
+          "l1_relative": 0.02241543865560641,
+          "l2_relative": 0.01804750491744528,
+          "max_abs_difference": 6.632397440394624e-08,
+          "max_abs_location_yx": [
+            0,
+            11
+          ],
+          "pearson": 0.9999885177669285,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.7884045605983398e-06
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.752104547468227e-06
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": true
+        },
+        "capture_final_velocity_m_s": {
+          "n_cells": 1200,
+          "fortran_sum": 0.1951877658548648,
+          "syrup_sum": 0.19171669728773894,
+          "l1_relative": 0.017942768294438048,
+          "l2_relative": 0.024313065442751795,
+          "max_abs_difference": 0.000520313789731556,
+          "max_abs_location_yx": [
+            6,
+            10
+          ],
+          "pearson": 0.9997405200208136,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.004627542825573419
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.004595874069632285
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": true
+        },
+        "capture_final_soil_water_m": {
+          "n_cells": 1200,
+          "fortran_sum": 96.64894595935894,
+          "syrup_sum": 96.64840634996786,
+          "l1_relative": 5.583205197995684e-06,
+          "l2_relative": 9.117963165804706e-06,
+          "max_abs_difference": 3.7450818450440737e-06,
+          "max_abs_location_yx": [
+            11,
+            2
+          ],
+          "pearson": 0.9999991913696834,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.07963420182960237,
+            0.07988670473266848,
+            0.08063543886225494,
+            0.081027798611564,
+            0.08158637301209445
+          ],
+          "quantiles_syrup": [
+            0.07963411777902639,
+            0.07988658130203212,
+            0.08063518827499286,
+            0.08102736706786569,
+            0.08158327469563853
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_cumulative_drainage_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.05477937790337616,
+          "syrup_sum": 0.05477927546412077,
+          "l1_relative": 1.8715377081888117e-06,
+          "l2_relative": 2.9665085885675537e-06,
+          "max_abs_difference": 9.669044277599835e-10,
+          "max_abs_location_yx": [
+            11,
+            2
+          ],
+          "pearson": 0.9999998424518415,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            4.528044729548379e-05,
+            4.5362041824266276e-05,
+            4.569392370609624e-05,
+            4.584256901894804e-05,
+            4.5972056391775404e-05
+          ],
+          "quantiles_syrup": [
+            4.528042627153965e-05,
+            4.536202687455346e-05,
+            4.569392388378757e-05,
+            4.584241727236723e-05,
+            4.597194555901435e-05
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        },
+        "capture_native_peak_depth_m": {
+          "n_cells": 1200,
+          "fortran_sum": 0.2673079215203654,
+          "syrup_sum": 0.26615381998198545,
+          "l1_relative": 0.004326839016158207,
+          "l2_relative": 0.0038965897575142672,
+          "max_abs_difference": 2.2912390467672884e-05,
+          "max_abs_location_yx": [
+            4,
+            12
+          ],
+          "pearson": 0.999999490202155,
+          "sign_disagreement_fraction": 0.0,
+          "quantiles_fortran": [
+            0.0,
+            0.0,
+            0.0,
+            0.0008222209426410681,
+            0.002982511501179676
+          ],
+          "quantiles_syrup": [
+            0.0,
+            0.0,
+            0.0,
+            0.0008194085516908387,
+            0.002972073439356158
+          ],
+          "top_cell_overlap": {
+            "0.001": 1.0,
+            "0.01": 1.0
+          },
+          "flag_investigate": false
+        }
+      },
+      "relative_difference_definition": "totals_by_class.total_relative and relative_by_class use abs(S-F)/max(abs(S),abs(F)), with the existing comparison helper zero policy. Water cn_relative/endpoint_relative use the Fortran denominator.",
+      "active_subset_diagnostics": {
+        "deposition_pit_kg": {
+          "by_class": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "total": 0.0,
+          "subset_of": "deposition_active_kg (terminal-storage active cells)",
+          "fortran_counterpart": null
+        },
+        "final_mobile_terminal_kg": {
+          "by_class": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "total": 0.0,
+          "subset_of": "new_mobile_kg (terminal-storage active cells, final step)",
+          "fortran_counterpart": null
+        },
+        "note": "subsets of already-compared active totals; reported only, never added to an outside total"
+      }
+    }
+  },
+  "not_accepted": [
+    "original DAT calibration reproduction",
+    "conservative finite-bed reference correspondence",
+    "coupled wind-water simulation"
+  ],
+  "comparison_correction": "Current comparator counts outside-active deposition as ring+inactive. Active terminal pits are already included in active deposition. P1 historical report has zero pit deposition so its original numbers are unaffected."
+}

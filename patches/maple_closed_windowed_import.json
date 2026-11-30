@@ -1,0 +1,11 @@
+{
+  "patch_sha256": "ca9c4da4865dbb199f7b7f0e01abebbae6364bbd68cdbb330a2d668b30cd0a1d",
+  "maple_base_head": "963b06ad1cf0f3e2c420a7d7fb50939e3bd43b7d",
+  "runtime_target": "/home/okin/MAPLE/src/maple/surface/topographic_commit/closed_windowed_commit.py",
+  "before_sha256": "68b6d4dc3ac8a1fd320f00a4ef124d82396aab5a0e42493f8d290d24a7a000c1",
+  "after_sha256": "bbf1e4a4cd53279b5d7dcfb0e19eaf01bd1bb573a81cd740437574bfca3e0aa9",
+  "regression_target": "/home/okin/MAPLE/tests/unit/test_closed_windowed_import.py",
+  "regression_sha256": "36dacc94b4817dd1bca50fe00bf35c5eaa7d4fa3553c308bdfec2479a22ad4ba",
+  "qualification": "Import/refusal/metadata compatibility only; no source lock or coupled simulation acceptance.",
+  "git_committed": false
+}

@@ -193,6 +193,29 @@ class RfidRecipe:
                 "recipe_sha256": self.recipe_sha256, "authored": self.raw, "plot1_view": self.base.as_record()}
 
 
+COMPANION_KEY = "companion"
+_COMPANION_KEYS = {"drainage_map", "flow_routing_solution_method", "sediment_routing_solution_method", "ring_scaling"}
+
+
+def _validate_companion(section: Any) -> None:
+    """OPT-IN matched-companion declaration (absent: the historical RFID audit, unchanged). Declares the effective native
+    inputs the audit must then find and validate: a constant drainage map admitted with use_drainage_map=true (so the
+    native setup keeps the XML suction and drainage), the native flow-routing method, the native sediment-routing selector,
+    and an all-nodata exterior ring in the rainfall-scaling map. Unknown keys or values are refused."""
+    if not isinstance(section, dict) or set(section) != _COMPANION_KEYS:
+        raise Plot1ImportError(f"recipe: section {COMPANION_KEY!r} must have exactly the keys {sorted(_COMPANION_KEYS)}")
+    name = section["drainage_map"]
+    if not isinstance(name, str) or not name or "/" in name or "\\" in name:
+        raise Plot1ImportError("recipe: companion.drainage_map must be a plain file name")
+    if section["flow_routing_solution_method"] != 5 or isinstance(section["flow_routing_solution_method"], bool):
+        raise Plot1ImportError("recipe: companion.flow_routing_solution_method must be 5 (the SYRUP method)")
+    if section["sediment_routing_solution_method"] != 2 or isinstance(section["sediment_routing_solution_method"], bool):
+        raise Plot1ImportError("recipe: companion.sediment_routing_solution_method must be 2 (Crank-Nicolson, the "
+                               "matched legacy replay); the Euler selector 1 would be an unmatched native algorithm")
+    if section["ring_scaling"] != "all_nodata":
+        raise Plot1ImportError("recipe: companion.ring_scaling must be 'all_nodata'")
+
+
 def _section(raw: dict[str, Any], key: str, keys: set[str]) -> dict[str, Any]:
     value = raw.get(key)
     if not isinstance(value, dict) or set(value) != keys:
@@ -209,8 +232,11 @@ def load_rfid_recipe(path: str | Path, *, mahleran_root: str | Path | None = Non
     raw = yaml.safe_load(payload.decode("utf-8"))
     expected = {"schema", "case_name", "mahleran", "legacy_grid", "grain_maps", "bed", "maple", "placeholder",
                 "hydrology", "forcing", "expected_topology"}
-    if not isinstance(raw, dict) or set(raw) != expected:
-        raise Plot1ImportError(f"recipe must be a mapping with exactly the keys {sorted(expected)}")
+    if not isinstance(raw, dict) or set(raw) not in (expected, expected | {COMPANION_KEY}):
+        raise Plot1ImportError(f"recipe must be a mapping with exactly the keys {sorted(expected)} "
+                               f"(plus the optional {COMPANION_KEY!r} section)")
+    if COMPANION_KEY in raw:
+        _validate_companion(raw[COMPANION_KEY])
     if raw["schema"] != RECIPE_SCHEMA:
         raise Plot1ImportError(f"recipe schema must be {RECIPE_SCHEMA!r}, got {raw['schema']!r}")
     if not isinstance(raw["case_name"], str) or not raw["case_name"]:
@@ -411,6 +437,38 @@ def audit_rfid(recipe: RfidRecipe, case_dir: str | Path, *, forcing_record: dict
         if settings[xml_key] != float(hyd[recipe_key]):
             raise Plot1ImportError(f"recipe hydrology.{recipe_key} {hyd[recipe_key]!r} != the XML's {settings[xml_key]!r}")
 
+    companion = raw.get(COMPANION_KEY)
+    use_drainage_record = _xml_record(xml, "use_drainage_map", required=False)
+    xml_uses_drainage_map = use_drainage_record is not None and str(use_drainage_record["value"]).strip().lower() in (
+        "true", ".true.", "t")
+    if xml_uses_drainage_map and companion is None:
+        raise Plot1ImportError("the XML sets use_drainage_map=true; declare and validate that map with the recipe's "
+                               f"{COMPANION_KEY!r} section (a map the audit ignored would be an unchecked native input)")
+    companion_settings: dict[str, Any] = {}
+    if companion is not None:
+        sediment_record = _xml_record(xml, "sediment-routing_solution_method", required=False)
+        companion_settings = {
+            "use_drainage_map": xml_uses_drainage_map, "drainage_map": value("drainage-map_map"),
+            "sediment_routing_solution_method": None if sediment_record is None else int(sediment_record["value"])}
+        # The companion's stated constant hydrology (XML suction mean, native inf_type-1 K, constant friction) holds only
+        # when no other spatial map replaces those constants: refuse the map modes that would contradict it.
+        for tag in ("use_suction_map", "use_final_infiltration_map", "use_friction_factor_map"):
+            record = _xml_record(xml, tag, required=False)
+            flag = None if record is None else str(record["value"]).strip().lower()
+            if flag not in ("false", ".false.", "f"):
+                raise Plot1ImportError(f"companion: the XML has {tag} = {flag!r}; the companion's constant suction/K/"
+                                       "friction model requires it false (a supplied map would make the XML means "
+                                       "non-effective)")
+        for key, got, want in (("use_drainage_map", xml_uses_drainage_map, True),
+                               ("drainage-map_map", companion_settings["drainage_map"], companion["drainage_map"]),
+                               ("flow-routing_solution_method", settings["native_flow_routing_solution_method"],
+                                companion["flow_routing_solution_method"]),
+                               ("sediment-routing_solution_method", companion_settings["sediment_routing_solution_method"],
+                                companion["sediment_routing_solution_method"])):
+            if got != want:
+                raise Plot1ImportError(f"companion: the XML has {key} = {got!r}, the recipe declares {want!r}")
+        settings.update(companion_settings)
+
     particle_refs = children("particle_size_map")
     phi_files = [particle_refs.get(f"phi_{k}", "") for k in range(1, 7)]
     if len(set(phi_files)) != N_CLASSES or not all(phi_files):
@@ -418,6 +476,8 @@ def audit_rfid(recipe: RfidRecipe, case_dir: str | Path, *, forcing_record: dict
     names = {"dem": value("dem"), "scaling": value("rainfall-scaling_map"), "pavement": value("pavement_map"),
              "surface": value("surface-type_map"), "vegetation": value("vegetation-cover_map"),
              "theta_sat": value("saturated_soil-moisture_map"), "theta0": value("initial_soil-moisture_map")}
+    if companion is not None:
+        names["drainage"] = companion["drainage_map"]  # staged, hashed and header-checked with every other map
     rain_name = value("rainfall_data")
     staged: dict[str, dict[str, Any]] = {}
     for name in dict.fromkeys([*names.values(), *phi_files]):
@@ -472,6 +532,28 @@ def audit_rfid(recipe: RfidRecipe, case_dir: str | Path, *, forcing_record: dict
     _single_value(veg_active, "vegetation cover")
     if theta0 > theta_sat:
         raise Plot1ImportError("initial moisture exceeds saturation")
+    companion_record = None
+    if companion is not None:
+        drainage_grid = _to_maple(grids[names["drainage"]])
+        _drain_interior, drain_active = interior_values("drainage")
+        intended = float(hyd["drainage_parameter"])
+        if not np.all(drain_active == intended):
+            raise Plot1ImportError(f"companion drainage map is not exactly the intended {intended} on every active cell "
+                                   f"(values {np.unique(drain_active)[:5].tolist()})")
+        ring_scaling = scaling_sf[_ring_mask(scaling_sf.shape)]
+        if not np.all(ring_scaling == nodata):
+            raise Plot1ImportError(f"companion: {int(np.sum(ring_scaling != nodata))} exterior-ring rainfall-scaling cells "
+                                   "are not nodata; the declared ring_scaling 'all_nodata' is not the effective input")
+        companion_record = {
+            "declared": dict(companion),
+            "drainage_map": {"file": names["drainage"], "sha256": staged[names["drainage"]]["sha256"],
+                             "active_value": intended, "active_cells": int(active.sum()),
+                             "all_cells_value_set": sorted({float(v) for v in np.unique(drainage_grid)}),
+                             "native_effect": "use_drainage_map=true: storm_setting 518-522 read drain_par; the inf_type != 2 "
+                                              "branch (524-529) that overwrote psi is skipped"},
+            "ring_scaling": {"n_ring_cells": int(ring_scaling.size), "all_nodata": True},
+            "native_routing_methods": {"flow": settings["native_flow_routing_solution_method"],
+                                       "sediment": settings["sediment_routing_solution_method"]}}
 
     # --- hydrology constants (sourced; native-setup bugs are NOT reproduced) ---
     pave_scaled = 0.0001 * float(pave_active.max(initial=0.0))
@@ -576,14 +658,25 @@ def audit_rfid(recipe: RfidRecipe, case_dir: str | Path, *, forcing_record: dict
                  "(storm_setting 524-529 passes psi as the drainage target when inf_type != 2); NOT reproduced: the XML "
                  "values 23.6 mm and 0.05 are used"),
                 "native soil thickness is the FP32 rounding of 0.21 m (0.209999993); the canonical 0.21 m is used",
-                "native flow routing is method 2 (Newton-Crank-Nicolson); the SYRUP routing is method 5 (bisection)"],
+                "native flow routing is method 2 (Newton-Crank-Nicolson); the SYRUP routing is method 5 (bisection)"]
+            if companion_record is None else [
+                "native soil thickness is the FP32 rounding of 0.21 m (0.209999993); the canonical 0.21 m is used"],
+            **({} if companion_record is None else {"effective_native_inputs": [
+                (f"suction {float(hyd['suction_mm'])} mm and drainage {float(hyd['drainage_parameter'])} are the EFFECTIVE "
+                 "native values: the validated constant drainage map is admitted with use_drainage_map=true, so the "
+                 "native setup branch that overwrote psi (storm_setting 524-529) is not executed"),
+                (f"native flow routing method {settings['native_flow_routing_solution_method']} (declared in the effective "
+                 "XML) equals the SYRUP routing method 5")]}),
         },
         "terrain": {"summary": summary, "n_pit_storage": n_pits,
                     "pits_maple_rc": [[int(r), int(c)] for r, c in zip(*np.nonzero(graph.pit_storage), strict=True)],
                     "outlets_maple_rc": [list(o) for o in outlets], "outlets_north_first_0based": [list(o) for o in outlets_nf],
                     "native_ring_scaling_at_outlet_receiver": native_ring_scale,
                     "boundary_control_change": "every ring cell is an export receiver (matched legacy input: ring rmask < 0); the "
-                                               "native positive ring scaling there did not flag the export",
+                                               "native positive ring scaling there did not flag the export"
+                    if companion_record is None else
+                    "every ring cell is an export receiver; the effective shared rainfall-scaling map holds nodata on every "
+                    "ring cell (verified), so the native outlet accounting flags the same export",
                     "level_widths": levels, "n_levels": len(levels), "graph_input_sha256": graph.input_sha256,
                     "graph_policy": graph.policy},
         "grain_maps": {"files": phi_files, "composition": [float(v) for v in table[0]], "roundoff_normalization": norm_stats,
@@ -593,8 +686,14 @@ def audit_rfid(recipe: RfidRecipe, case_dir: str | Path, *, forcing_record: dict
                 "vertical_composition": "homogeneous per cell: one composition fills every column"},
         "forcing": forcing_record if forcing_record is not None else {"kind": "legacy_file", "file": rain_name},
         "not_done": ["no sediment transport / splash / erosion / wind", "no evolving terrain", "no restart",
-                     "native routing method 2 is only a separate matched-Fortran contender"],
+                     "native routing method 2 is only a separate matched-Fortran contender"]
+        if companion_record is None else
+        ["IMPORT ONLY: no sediment transport / splash / erosion is executed or accepted by this import; any later legacy or "
+         "conservative run carries its own receipts", "no wind", "no evolving terrain", "no restart",
+         "native routing method 2 is historical only (not this companion)"],
     }
+    if companion_record is not None:  # key added only for the opt-in companion: default reports are unchanged
+        report["companion"] = companion_record
     return Plot1Audit(recipe=base, case_dir=case_dir, report=report, fields=fields,
                       elevation_source_m=bed_dem, final_fractions=final, particle_density_kg_m3=particle_density, bed=bed,
                       composition_codes=codes, composition_table=table, dem_staged_relpath=DERIVED_DEM_PATH)

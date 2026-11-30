@@ -280,7 +280,12 @@ def _plot1(verified: Any, args: dict[str, Any]) -> LegacyCase:
     from maple_syrup.benchmark_experiment import load_applied_rainfall
     from maple_syrup.sediment_experiment import prepare_verified_sediment_case
 
-    prepared = prepare_verified_sediment_case(verified, end_s=args.get("end_s"))
+    opted = bool(args.get("allow_pit_storage") or args.get("allow_flat_storage") or args.get("allow_masked_nodata"))
+    opt_in = ({"allow_pit_storage": args["allow_pit_storage"], "allow_flat_storage": args["allow_flat_storage"]}
+              if opted else {})  # strict default: the historical call shape
+    if args.get("allow_masked_nodata"):  # explicit masked_input opt-in only (checked against the import's declaration)
+        opt_in["allow_masked_nodata"] = True
+    prepared = prepare_verified_sediment_case(verified, end_s=args.get("end_s"), **opt_in)
     schedule, sched_record = prepared["schedule"], {"kind": "parsed legacy rainfall (interval-ending reading)"}
     if args.get("applied_rainfall"):
         schedule, sched_record = load_applied_rainfall(args["applied_rainfall"])
@@ -290,6 +295,17 @@ def _plot1(verified: Any, args: dict[str, Any]) -> LegacyCase:
         raise LegacyCaseError("generic XML parameters differ from the accepted Plot 1 parameter path")
     record = {"xml": xml_record, "composition": "actual MAPLE active layer of the verified Plot 1 case (per cell)",
               "vegetation": "Plot 1 sidecar vegetation_cover_fraction", "schedule": sched_record}
+    if opted:  # keys added only for an opt-in graph
+        record["routing_policy"] = {"allow_pit_storage": args["allow_pit_storage"],
+                                    "allow_flat_storage": args["allow_flat_storage"],
+                                    "graph_policy": prepared["graph"].policy,
+                                    "rule": "existing build_routing_graph terminal storage (no filling, carving or "
+                                            "overflow)"}
+        if args.get("allow_masked_nodata"):
+            record["routing_policy"]["allow_masked_nodata"] = True
+            record["masked_input"] = {"n_active": int(np.asarray(verified.fields["active"]).sum()),
+                                      "rule": "inactive interior cells (rainfall-scaling nodata) export; bed-only "
+                                              "placeholders there are never hydraulic"}
     return LegacyCase(
         kind="plot1", case_dir=Path(verified.case_dir), verified=verified, graph=prepared["graph"], column=prepared["column"],
         field=prepared["field"], schedule=schedule, schedule_record=dict(sched_record),
@@ -305,9 +321,28 @@ def _plot1(verified: Any, args: dict[str, Any]) -> LegacyCase:
 
 def legacy_case_for(kind: str, case_dir: str | Path, *, allow_maple_source_change: bool = False,
                     hash_only_tile_verify: bool = False, end_s: float | None = None,
-                    applied_rainfall: str | Path | None = None) -> LegacyCase:
-    """Verify the imported case and build its `LegacyCase`. `kind` in plot1 / rfid / chastre."""
-    args = {"end_s": end_s, "applied_rainfall": applied_rainfall}
+                    applied_rainfall: str | Path | None = None, allow_pit_storage: bool = False,
+                    allow_flat_storage: bool = False, allow_masked_nodata: bool = False) -> LegacyCase:
+    """Verify the imported case and build its `LegacyCase`. `kind` in plot1 / rfid / chastre.
+
+    `allow_pit_storage` / `allow_flat_storage` (default False) are an explicit Plot1-schema opt-in to the existing
+    terminal-storage routing policies (flat needs pit). RFID and Chastre carry their own native pit policy, so an
+    explicit request for them is refused rather than ignored. `allow_masked_nodata` (default False) is the Plot1-schema
+    opt-in for an import that declared `masked_input`; it must equal that declaration (with pit/flat) exactly."""
+    for name, value in (("allow_pit_storage", allow_pit_storage), ("allow_flat_storage", allow_flat_storage),
+                        ("allow_masked_nodata", allow_masked_nodata)):
+        if not isinstance(value, bool):
+            raise LegacyCaseError(f"{name} must be bool, got {value!r}")
+    if allow_flat_storage and not allow_pit_storage:
+        raise LegacyCaseError("allow_flat_storage extends allow_pit_storage and needs it")
+    if (allow_pit_storage or allow_flat_storage) and kind != "plot1":
+        raise LegacyCaseError(f"explicit pit/flat storage options apply to case kind plot1 only; {kind} uses its own "
+                              "native routing policy")
+    if allow_masked_nodata and kind != "plot1":
+        raise LegacyCaseError(f"the masked_input routing opt-in applies to case kind plot1 only; {kind} uses its own "
+                              "native routing policy")
+    args = {"end_s": end_s, "applied_rainfall": applied_rainfall, "allow_pit_storage": allow_pit_storage,
+            "allow_flat_storage": allow_flat_storage, "allow_masked_nodata": allow_masked_nodata}
     if kind == "plot1":
         from maple_syrup.case_import import verify_plot1_case
 

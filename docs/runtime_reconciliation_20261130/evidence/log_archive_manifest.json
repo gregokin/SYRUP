@@ -1,0 +1,125 @@
+{
+  "format": "lossless gzip; all original raw task logs retained unchanged",
+  "files": {
+    "root_gpu_adopted.out.txt.gz": {
+      "raw_bytes": 657,
+      "raw_sha256": "1d36604a325d14bb372831ba8c52ccffd79c12b230f50311cb8213c21b346b22",
+      "gzip_sha256": "46fda7e5821bfe4a890db61ce9c8b95cb01c289e236660c2912ad7203726dbc8"
+    },
+    "root_baseline_core2.out.txt.gz": {
+      "raw_bytes": 603,
+      "raw_sha256": "81c5d542b13ff90a6f2cf1de794c36f0e90628eea6919899a74a9abed2cd0694",
+      "gzip_sha256": "ecfb0ad9797d43491839a8cc4767095a949de31c02514417c60b5ea9dab95a23"
+    },
+    "root_additional_current.out.txt.gz": {
+      "raw_bytes": 1048,
+      "raw_sha256": "3969580f9d6e91865721d8444799af99674ce6e2381a8ddb0e22cf5a338cffb1",
+      "gzip_sha256": "6c2dd5fc85405a35cad4ca2ade08dba8cf2d5103a46af784d7225c859b9440e5"
+    },
+    "root_default_collection.out.txt.gz": {
+      "raw_bytes": 242297,
+      "raw_sha256": "d985b266a6801c180d7057ba44a8fdb2ae9420fd8d45e9b6e2cfdfc4d70ff288",
+      "gzip_sha256": "23dd2357ec0c1f39044e9cc2e3073eecd794749bf50cbe111758149246ac3eda"
+    },
+    "root_additional_without_artifacts.out.txt.gz": {
+      "raw_bytes": 10108,
+      "raw_sha256": "743afe346f86c7e8c650c1cb028f3c927468b205552842611a61b5748ac54485",
+      "gzip_sha256": "379d3c8698b83ad969a730f407d3243ce8da26c81c9bec2ec3885a7f5ca0f0f7"
+    },
+    "root_candidate_storage.out.txt.gz": {
+      "raw_bytes": 1850,
+      "raw_sha256": "dc83df0a0120b6e472065b7bde0cc51733a98e6ad16954318f7201fbbf11f05b",
+      "gzip_sha256": "e95444be61997549de0ada105c407eddef50989926901855093895e4b7bdd087"
+    },
+    "root_frozen_final.out.txt.gz": {
+      "raw_bytes": 1312,
+      "raw_sha256": "4dda830c979d22a2b8e4a0f35d66309a3bf346903c722cc8ec0002affc88008c",
+      "gzip_sha256": "ff375f42f85a44d6baa8990e5a02c6d9c8125b540b352729bc32e7d9d55cb98e"
+    },
+    "root_gpu_controls2.out.txt.gz": {
+      "raw_bytes": 670,
+      "raw_sha256": "570b993a0f763cdce36415f85da28a9ce7a20fdb7ab66bc281ef5f389138353a",
+      "gzip_sha256": "7935b05fe4940881c077d4f0c2906ef131a8684be25b2844b0afa62abe33c036"
+    },
+    "root_cli_smoke_run.out.txt.gz": {
+      "raw_bytes": 35,
+      "raw_sha256": "29d0ae2ebb5d1329673884f45e16f3820a99d4c717e54a6a4113d607a2d65172",
+      "gzip_sha256": "a8d9ee531f9dd7f8cb82a6e66f8958eaca0de537631e8093e2b5f921bb2e46b7"
+    },
+    "root_collection_tests.out.txt.gz": {
+      "raw_bytes": 670,
+      "raw_sha256": "9e7965a8c93a4834bfd575ffc11315d5b40637199c254353862760fcfb9c527a",
+      "gzip_sha256": "ef3270da4771471c3f6311a2bdc4d0617e19865856e9ab1760a41917f6ea4637"
+    },
+    "root_baseline_storage.out.txt.gz": {
+      "raw_bytes": 1291,
+      "raw_sha256": "0c7ec5a435f596c6b125fde5e1fe68a31efb874af530459504dcc9833c6484de",
+      "gzip_sha256": "691d11472e22a2d89d6a4185d271bee7e021af7ccecb3eea72cc95b07e6e68f6"
+    },
+    "root_candidate_core.out.txt.gz": {
+      "raw_bytes": 1162,
+      "raw_sha256": "7ac0dd7ebc82b70cc42f4d03a49a90411162a1a5ce962d5e2ee51e3370618d86",
+      "gzip_sha256": "71dd51cfcbb5e8ea9fe71ce817ee0d5120e629376506caafb633e88134ea28df"
+    },
+    "root_candidate_storage.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_additional_without_artifacts.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_baseline_storage.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_gpu_controls2.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_default_collection.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_gpu_adopted.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_cli_smoke_run.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_additional_current.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_frozen_final.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_baseline_core2.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_candidate_core.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "root_collection_tests.err.txt.gz": {
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    }
+  }
+}

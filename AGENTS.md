@@ -462,3 +462,7 @@ This does not extend historical coordinator/CLI schemas or accept a full schedul
 ## JORN case-level defaults (user decision) — 2026-11-22
 
 The user selected, by visual preference, field capacity 10 vol. % in ALL three layers and evaporation stress 0.30255 (1.5 x 0.2017) for FUTURE JORN runs, keeping E = 1, SR33 1x conductivities with harmonic interfaces and d = 0.0010239461376024856. The authoritative preset is `cases/subsurface_validation/jorn_defaults.json` (documented in `docs/subsurface_hydrology/jorn_defaults.md`; source accepted study commit 99465040, tracked case file with SHA recorded there). It is a JORN case-level choice, NOT a new calibration, refit, global physics default or MOAB default; frozen configs, restart identities and published results are not migrated. The unresolved model-versus-sensor 20-30 cm wetting discrepancy at the January 2024 storm is deferred by user decision (outputs and measurements retained; no sensor or wetting-front investigation, censoring or refit). T = 0 is not mandated for future LEAF coupling.
+
+## Runtime reconciliation record — 2026-11-30 UTC
+
+Preexisting runtime patches (masked NoData/pit/flat opt-in handling, RFID/legacy wrappers, routing) and companion tests/docs were reconciled onto main. See `docs/runtime_reconciliation_20261130.md` for exact source identity, evidence and limits. This is a NEW source identity; immutable MASY/runtime profiles require separate requalification, and no coupled or whole-catchment acceptance is implied. Historical locks, receipts and results are unchanged.
