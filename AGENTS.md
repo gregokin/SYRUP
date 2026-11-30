@@ -1,3 +1,7 @@
+## Current documentation and development status — 2026-11-30 UTC
+
+Read docs/current_status.md for the present native model and methods edition. Phases 0, 1, 1.5, 2 and 2.5 are implemented/published at their source-specific bounded scopes; Phase 3 has progressed into dry-period calibration and 160-day JORN rainy comparisons, without independent field-validation acceptance. Older dated statements below that Phase 3 is only a plan or its answered choices remain pending are historical. Current native texture-derived FC uses SR33; Tietjen K remains; JORN FC10%/stress0.30255 is case-specific. MASY is currently working on rain–wind–rain, which the user says is sufficient coupling work for now: do not open an additional coupling campaign or infer that it has passed or includes live LEAF. The communicating-pond completion issue and general wetting-history recovery remain open. Preserve historical source locks, qualification records and the user-deferred deep-JORN discrepancy. This documentation update changes no model code or qualification scope.
+
 ## SR33 field-capacity default — dated superseding note, 2026-11-20 UTC
 
 User deprecates the Tietjen 6 kPa field-capacity default and selects the final density-adjusted Saxton–Rawls 33 kPa theta_33 as the derived default (explicit legacy method only

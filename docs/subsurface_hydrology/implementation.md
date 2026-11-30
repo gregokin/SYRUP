@@ -1,5 +1,7 @@
 # Subsurface column: first implementation guide
 
+> **Current status (2026-11-30) — read [../current_status.md](../current_status.md) first.** This guide describes the first isolated column milestone. Its limits (no storm integration, no transpiration, no restart, no moving ground) are **historical**: those capabilities now exist as separate native components. Field capacity here is an explicit input; for native texture-derived properties the present default is SR33 (see the status page), and an explicit prescribed field capacity remains authoritative. The dated sections below are preserved as **HISTORICAL / SUPERSEDED** records of earlier plans and milestones; their present-tense wording (queued, pending, not started, next) describes the date they were written, not the present state. Original specifications, receipts, source identities and paper attributions are unchanged.
+
 > Current status: the bounded native Phase 2 APIs are implemented, independently qualified and integrated into main at `6f8bab2ab045a3e6299b33ad2a3b0fc170ab4f06`. See [phase2_qualification.md](phase2_qualification.md) and [phase2_publication.json](phase2_publication.json). The design and implementation milestones below retain their original historical status wording; they do not describe current release readiness.
 
 ## Historical Phase 2 design clarification — 2026-11-13
