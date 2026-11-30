@@ -1,0 +1,109 @@
+{
+  "schema": "syrup.additional_cases.qualification.v1",
+  "recorded_utc": "2026-10-28T12:44:10.781237+00:00",
+  "case": "input_p1",
+  "scope": "modernXMLLaurap1companion; original supplied terrain/rain/grains/pavement, no original DATcalibration acceptance",
+  "source": {
+    "inputs_repository": "https://github.com/john-wainwright/MAHLERAN_inputs",
+    "inputs_commit": "e280cbd05ba37e4830e38bfea32d17b20b3e377c",
+    "syrup_head": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+    "syrup_package_digest": "e07ee906e2e51f5c77eb8a57ea9ddbcc99aecf402447629064c9386422898098",
+    "maple_head": "39bcf79e1e67b6ed960f78a923ddfedf1d173e68",
+    "maple_package_digest": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+    "effective_xml_sha256": "9ba8cd7d521e3e86076a5e804aab615ade895e2c7f7487f8ece5d5ee47fc7ea8",
+    "native_applied_rainfall_sha256": "4cccc9aba05fcf9b0b424098e89272115f0d8fb769d303bfeed7afbadf2d62f1"
+  },
+  "geometry": {
+    "interior_cells": 1200,
+    "interior_shape": [
+      60,
+      20
+    ],
+    "cellsize_m": 0.5,
+    "rotation": false
+  },
+  "legacy": {
+    "CPU_GPU": "pass existingstrictbackendbounds",
+    "Fortran_observations": "noexisting1percentinvestigationflags incomparedtotals/maps; notuniversal equivalencecertificate",
+    "reference_export_kg": 0.009011305081110626,
+    "cpu_totals": {
+      "pickup_kg": 422.081651379558,
+      "deposition_active_kg": 422.0569830759668,
+      "deposition_pit_kg": 0.0,
+      "deposition_ring_kg": 0.018898043949306515,
+      "deposition_inactive_kg": 0.0,
+      "effective_clip_source_kg": 0.28685482015997915,
+      "cn_export_kg": 0.009004525624991804,
+      "endpoint_export_kg": 0.009004525624991808,
+      "erased_deposition_kg": 0.0
+    },
+    "gpu_totals": {
+      "pickup_kg": 422.08165137955797,
+      "deposition_active_kg": 422.05698307596674,
+      "deposition_pit_kg": 0.0,
+      "deposition_ring_kg": 0.018898043949306515,
+      "deposition_inactive_kg": 0.0,
+      "effective_clip_source_kg": 0.2868548201599792,
+      "cn_export_kg": 0.009004525624991802,
+      "endpoint_export_kg": 0.009004525624991806,
+      "erased_deposition_kg": 0.0
+    },
+    "cpu_loop_s": 7.284485447104089,
+    "gpu_loop_s": 9.727021222002804,
+    "status": "fixedcomposition/unlimitedsupply/explicitclippingsource, notconservativeproductionmodel"
+  },
+  "conservative": {
+    "CPU_GPU": "pass nonderivedfields understrictbounds; cancelledbedchange underexistingMAPLE additivebound",
+    "CPU_water_and_class_closure": true,
+    "GPU_water_and_class_closure": true,
+    "actual_exchange_CPU": {
+      "actual_deposition_kg": 385.3784124115511,
+      "actual_pickup_kg": 385.39190067886045,
+      "export_kg": 0.013488267308858905,
+      "nonzero": true
+    },
+    "actual_exchange_GPU": {
+      "actual_deposition_kg": 385.3784124115512,
+      "actual_pickup_kg": 385.3919006788604,
+      "export_kg": 0.013488267308858904,
+      "nonzero": true
+    },
+    "availability_shortfall_kg_by_class": [
+      0.0,
+      0.0,
+      0.00703555296477716,
+      36.789056879089095,
+      0.0899789603419649,
+      1.622877955813209e-05
+    ],
+    "final_mobile_kg_by_class": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cpu_loop_s": 290.03937411599327,
+    "gpu_loop_s": 797.702872101916,
+    "sediment_export_difference_from_reference_percent": 49.681618671781806,
+    "reference_reproduction": "NOT QUALIFIED: exportdifferenceexceeds existing1percentinvestigationtrigger; no causal attribution fromthiscomparisonalone",
+    "status": "finiteMAPLEbed/frozentopographyandrouting/uncommittedpendingledger; fixedwindow, nothandoff/restart acceptance"
+  },
+  "limits": [
+    "old DATcalibrationnotrepresented",
+    "no evolvingterrain or coupledwind-wateracceptance",
+    "Fortranreferencewaterrecessionlimitationdocumented, notcopied/investigated",
+    "timers have differentinstrumentation/startup/outputscope; notcontrolledspeedratio"
+  ],
+  "local_evidence": {
+    "legacy_backend": "outputs/additional_mahleran_cases/input_p1/cpu_gpu_comparison.json",
+    "reference_comparison": "outputs/additional_mahleran_cases/input_p1/first_case_comparison.json",
+    "conservative_backend": "outputs/additional_mahleran_cases/input_p1/conservative_cpu_gpu_comparison.json"
+  },
+  "evidence_sha256": {
+    "cpu_gpu_comparison.json": "94a803cf18bf41be21604b4a2fe8d72320582463cb5e4a9d49d2a6a823993782",
+    "first_case_comparison.json": "8de69d491558a9d5745938ce9446259f54b908053353612f14e11ff82648d920",
+    "conservative_cpu_gpu_comparison.json": "1487a8ffdaca620fa7484487e8d5af4dc95c4818caa5de954ed88e480d954501"
+  }
+}

@@ -1,0 +1,55 @@
+# MAPLE-SYRUP recipe: STANDARDIZED modern-XML matched companion of upstream MAHLERAN_inputs REMO
+# (snapshot cases/mahleran_inputs/snapshots/ddb77c229453, commit ddb77c22945357c7978b6d9710c1676cbd2159bc).
+#
+# Same strict Plot1 schema/importer and the same bed/MAPLE assumptions as cases/plot1/recipe.yaml. No masked_input:
+# every one of the 180 interior cells is active (arm interior 1, ring -9999 = native rmask < 0 export receivers). The
+# MAHLERAN tree MUST be prepared by
+#   python benchmarks/additional_cases/prepare_remo.py --grain-fractions F1 F2 F3 F4 F5 F6 --output <NEW dir>
+# and passed with --mahleran-root <that dir>. With the default root below the importer refuses (its XML's input
+# folder is Input/input_p1), so the wrong tree cannot be used silently.
+# Scope: REMO terrain / rainfall / rainfall mask / pavement (0) / vegetation (0), converted IDRISI -> ESRI with every value
+# token verbatim, with Plot1 hydrology and coefficients, Plot1's uniform theta_sat and an EXPLICIT uniform six-class grain
+# composition (benchmark assumption, the same maps for both models). The REMO ncf_input.dat calibration is NOT
+# represented. See docs/additional_mahleran_cases/remo_companion.md.
+schema: maple_syrup.plot1_recipe.v1
+case_name: mahleran_remo_standardized_companion
+
+mahleran:
+  root: /home/okin/MAHLERAN
+  xml: mahleran_input.xml
+  expected_version: "1.2.3"
+  expected_input_folder: Input/REMO
+
+legacy_grid:
+  nrows: 22
+  ncols: 11
+  cellsize_m: 0.5
+  interior_rows_north_first_1based: [2, 21]
+  interior_cols_1based: [2, 10]
+
+grain_maps:
+  # Six distinct (uniform) maps named exactly by the effective XML, so no correction is applied.
+  correction: distinct_supplied_maps
+  corrected_maps:
+    phi_1: remo_phi1_const.asc
+    phi_2: remo_phi2_const.asc
+    phi_3: remo_phi3_const.asc
+    phi_4: remo_phi4_const.asc
+    phi_5: remo_phi5_const.asc
+    phi_6: remo_phi6_const.asc
+  closure_roundoff_tolerance: 1.0e-6
+  pavement_rescaling: legacy_storm_setting
+
+bed:
+  # Identical assumptions to cases/plot1/recipe.yaml (no MAHLERAN values exist for these).
+  voxel_dz_m: 0.1
+  active_layer_thickness_m: 0.002
+  bulk_density_kg_m3: 1250.0
+  minimum_fill_depth_m: 0.3
+  datum_offset_rounding_m: 0.001
+  headroom_m: 0.2
+
+maple:
+  seed: 1173
+  sediment_available_fraction: 1.0
+  boundary: prescribed_zero_inflow

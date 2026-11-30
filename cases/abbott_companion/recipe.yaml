@@ -1,0 +1,65 @@
+# MAPLE-SYRUP recipe: STANDARDIZED modern-XML companion of upstream MAHLERAN_inputs Test2_Abbott_300700.
+#
+# Same strict Plot1 schema/importer and the same bed/MAPLE assumptions as cases/plot1/recipe.yaml, PLUS the explicit
+# `masked_input` opt-in (maple_syrup.masked_case): 63 interior cells whose rainfall-scaling weight is nodata are
+# INACTIVE (native rmask < 0 export receivers); the DEM has actual heights everywhere; inactive cells carry bed-only
+# grain/theta_sat placeholders (first active cell) that are never hydraulic. The MAHLERAN tree MUST be prepared by
+#   python benchmarks/additional_cases/prepare_abbott.py --output <NEW dir>
+# and passed with --mahleran-root <that dir>. With the default root below the importer refuses (its XML's input
+# folder is Input/input_p1), so the wrong tree cannot be used silently.
+# Scope: Abbott terrain / active mask / rainfall / EFFECTIVE closed grain maps (supplied 0.9999 sums divided out on
+# active cells, shared with Fortran) / pavement / theta_sat with Plot1 hydrology and coefficients. The Abbott v1.01.4
+# DAT calibration (dynamic friction etc.) is NOT represented. See task_g_report.md.
+schema: maple_syrup.plot1_recipe.v1
+case_name: mahleran_abbott_300700_standardized_companion
+
+mahleran:
+  root: /home/okin/MAHLERAN
+  xml: mahleran_input.xml
+  expected_version: "1.2.3"
+  expected_input_folder: Input/Test2_Abbott_300700
+
+legacy_grid:
+  nrows: 35
+  ncols: 19
+  cellsize_m: 0.5
+  interior_rows_north_first_1based: [2, 34]
+  interior_cols_1based: [2, 18]
+
+grain_maps:
+  # Six distinct EFFECTIVE maps (the effective XML names exactly these, so no correction is applied).
+  correction: distinct_supplied_maps
+  corrected_maps:
+    phi_1: ab_phi1_closed.asc
+    phi_2: ab_phi2_closed.asc
+    phi_3: ab_phi3_closed.asc
+    phi_4: ab_phi4_closed.asc
+    phi_5: ab_phi5_closed.asc
+    phi_6: ab_phi6_closed.asc
+  closure_roundoff_tolerance: 1.0e-6
+  pavement_rescaling: legacy_storm_setting
+
+bed:
+  # Identical assumptions to cases/plot1/recipe.yaml (no MAHLERAN values exist for these).
+  voxel_dz_m: 0.1
+  active_layer_thickness_m: 0.002
+  bulk_density_kg_m3: 1250.0
+  minimum_fill_depth_m: 0.3
+  datum_offset_rounding_m: 0.001
+  headroom_m: 0.2
+
+maple:
+  seed: 1173
+  sediment_available_fraction: 1.0
+  boundary: prescribed_zero_inflow
+
+masked_input:
+  policy: rainfall_scaling_nodata_inactive
+  nodata_value: -9999.0
+  expected_n_active: 498
+  expected_n_inactive: 63
+  inactive_bed_placeholder: first_active_cell_values_bed_only
+  routing:
+    allow_masked_nodata: true
+    allow_pit_storage: true
+    allow_flat_storage: true

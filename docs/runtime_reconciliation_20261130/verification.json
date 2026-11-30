@@ -1,0 +1,636 @@
+{
+  "status": "ACCEPTED_BOUNDED_RUNTIME_RECONCILIATION",
+  "utc": "2026-11-30T22:08:09.820125+00:00",
+  "base_main": "e6fef1c5a646006aae78fdc55348606c16c9560e",
+  "scope": "Seven existing runtime files, required masked_case helper, companion preparation/comparison modules, focused tests, shared-storage collection lane, small recipes, source manifest and documentation. No physics/kernel/default change, historical source rebind or coupled acceptance.",
+  "source_package": {
+    "files": 181,
+    "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625"
+  },
+  "runtime_bytes_equal_incoming_snapshot": true,
+  "existing_production_files_unchanged_from_main": 173,
+  "main_physics_and_subsurface_modules_unchanged": true,
+  "original_live_preservation": {
+    "head": "c76c603dde4e8f79ec48b18d954a386580d8bc89",
+    "tracked_files": 736,
+    "all_working_hashes_unchanged": true,
+    "git_status_exact": true,
+    "prior_dirty_checkout_retained": true
+  },
+  "runs": {
+    "root_baseline_core2": {
+      "summary": "419 passed, 28 skipped",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 74.45757502503693,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "tests/phase2",
+        "tests/phase3",
+        "tests/phase4",
+        "tests/phase7f",
+        "-q",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout/src/maple_syrup",
+          "sha256": "4e38a472e268a56491b788d5b1271cc3c3da23bb1cc3221a8c59d90f3cc864d2",
+          "files": 180,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout/src/maple_syrup/__init__.py",
+          "actual_sha256": "4e38a472e268a56491b788d5b1271cc3c3da23bb1cc3221a8c59d90f3cc864d2",
+          "actual_files": 180
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_candidate_core": {
+      "summary": "419 passed, 28 skipped",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 64.3217237930512,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "tests/phase2",
+        "tests/phase3",
+        "tests/phase4",
+        "tests/phase7f",
+        "-q",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_baseline_storage": {
+      "summary": "258 passed, 7 skipped; one explicit historical MAPLE pin assertion",
+      "returncode": 1,
+      "expected_historical_refusal": true,
+      "seconds": 75.62058454798535,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "tests/phase1",
+        "tests/shared_storage_compat",
+        "tests/pond_windowed",
+        "tests/pond_windowed_checkpoint",
+        "-q",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout/src/maple_syrup",
+          "sha256": "4e38a472e268a56491b788d5b1271cc3c3da23bb1cc3221a8c59d90f3cc864d2",
+          "files": 180,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/merge_phase1_phase15_main_20261112/main_checkout/src/maple_syrup/__init__.py",
+          "actual_sha256": "4e38a472e268a56491b788d5b1271cc3c3da23bb1cc3221a8c59d90f3cc864d2",
+          "actual_files": 180
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_candidate_storage": {
+      "summary": "258 passed, 7 skipped; same historical MAPLE pin assertion",
+      "returncode": 1,
+      "expected_historical_refusal": true,
+      "seconds": 77.68809881899506,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "tests/phase1",
+        "tests/shared_storage_compat",
+        "tests/pond_windowed",
+        "tests/pond_windowed_checkpoint",
+        "-q",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_gpu_controls2": {
+      "summary": "38 passed, 1 skipped",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 15.810706038028002,
+      "python": "/home/okin/MAPLE/.venv-cupy/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "--confcutdir=/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/root_masked_controls.py",
+        "tests/phase4/test_routing.py::test_cupy_matches_numpy",
+        "tests/phase4/test_routing.py::test_numba_rejects_device_graphs_without_transfer",
+        "tests/legacy_gpu/test_gpu_kernels.py",
+        "-q",
+        "--tb=short",
+        "--maxfail=3"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_gpu_adopted": {
+      "summary": "7 passed",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 4.913732512039132,
+      "python": "/home/okin/MAPLE/.venv-cupy/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "tests/additional_cases/test_current_routing.py",
+        "-q",
+        "-rs",
+        "--tb=short"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_collection_tests": {
+      "summary": "24 passed, 3 skipped: genuine helper-root opt-ins absent",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 19.36975105991587,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "tests/collection_compat",
+        "-q",
+        "--tb=short"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_default_collection": {
+      "summary": "2321 collected, no collection error; three cross-project modules not selected",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 6.524686916032806,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": [
+        "--collect-only",
+        "-q",
+        "--tb=short",
+        "--maxfail=3"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_additional_current": {
+      "summary": "138 passed, 3 skipped: two absent CuPy, one spreadsheet extraction",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 11.522570964996703,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "SYRUP_FIXTURE_ROOT": "/home/okin/SYRUP"
+      },
+      "pytest_args": [
+        "tests/additional_cases",
+        "-q",
+        "-rs",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_additional_without_artifacts": {
+      "summary": "35 passed, 106 explicitly missing-artifact/optional-backend skips",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 4.415154405985959,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "SYRUP_FIXTURE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/empty_fixture_root"
+      },
+      "pytest_args": [
+        "tests/additional_cases",
+        "-q",
+        "-rs",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_frozen_final": {
+      "summary": "149 passed, 5 skipped: four missing frozen H source comparisons; one changed historical baseline blob",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 89.13270532002207,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/editable",
+        "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src",
+        "SYRUP_FIXTURE_ROOT": "/home/okin/SYRUP"
+      },
+      "pytest_args": [
+        "tests/additional_cases_frozen",
+        "-q",
+        "-rs",
+        "--tb=short",
+        "--maxfail=5"
+      ],
+      "probe_file": null,
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+          "sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+          "files": 351,
+          "actual_file": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple/__init__.py",
+          "actual_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+          "actual_files": 351
+        }
+      ],
+      "source_guards_equal_before_after": true
+    },
+    "root_cli_smoke_run": {
+      "summary": "six real CLI help/option checks passed",
+      "returncode": 0,
+      "expected_historical_refusal": false,
+      "seconds": 3.3685918770497665,
+      "python": "/home/okin/MAPLE/.venv/bin/python",
+      "cwd": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate",
+      "prefix": [
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/editable",
+        "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src",
+        "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MAPLE_SYRUP_EXPECTED_MAPLE_ROOT": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source",
+        "E3_PINNED_MAPLE_SRC": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src"
+      },
+      "pytest_args": null,
+      "probe_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/root_cli_smoke.py",
+      "sources": [
+        {
+          "module": "maple_syrup",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+          "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "files": 181,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+          "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+          "actual_files": 181
+        },
+        {
+          "module": "maple",
+          "root": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple",
+          "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "files": 412,
+          "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/phase1_publication_c1_20261112/runs/runtime-store-cpu/objects/maple-materialized/5d850789f9e82dc456227cb1eb4dfcc255b3ee4dfb0ed74883813c93e98d0ab3/source/src/maple/__init__.py",
+          "actual_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+          "actual_files": 412
+        }
+      ],
+      "source_guards_equal_before_after": true
+    }
+  },
+  "claude_session": "3946e0d4-2e30-4598-9308-1fa59ffe0179",
+  "original_input_manifest": {
+    "path": "cases/mahleran_inputs/source_manifest.json",
+    "sha256": "80f84d97078cba4cb0b6ca146e398555d497b5ff7d3f3ae52d8ded83d94a908e",
+    "raw_data_not_published": true
+  },
+  "limits": [
+    "The historical storage assertion specifically requires MAPLE af54626a; it refuses MAPLE fbc504bb identically before/after. It is not caused by changing SYRUP alone, and was not altered.",
+    "The three actual cross-project physical qualification modules are NOT SELECTED in the default lane, not passed or skipped; positive CPU/device helper-root lanes not newly qualified.",
+    "Synthetic small-graph compiled CPU/CUDA controls and archived replay plumbing do not accept large domains, complete storms, restart of new masked production cases, coupled runs or MASY source/runtime profiles.",
+    "Historical missing-source comparisons remain explicitly skipped; no fake source images or guard bypass.",
+    "All historical locks/receipts/results remain exact; old checkpoint/source identities are not migrated.",
+    "GPU0 only, with immediately checked idle/UUID and before/after sources; no other jobs/devices modified.",
+    "The original root remains dirty on its old development branch, intentionally preserved; the reconciled release is in the isolated current-main worktree."
+  ],
+  "accepted_utc": "2026-11-30T22:10:37.184719+00:00",
+  "final_claude_review": {
+    "session": "3946e0d4-2e30-4598-9308-1fa59ffe0179",
+    "status": "NO_CONFIRMED_BLOCKERS",
+    "minor_superseded_author_report_removed_from_publication": true,
+    "original_report_preserved": true
+  }
+}

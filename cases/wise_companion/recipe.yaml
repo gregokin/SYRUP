@@ -1,0 +1,64 @@
+# MAPLE-SYRUP recipe: STANDARDIZED modern-XML companion of upstream MAHLERAN_inputs Test3_Wise_110801 with the
+# USER-SELECTED common valid-data mask (corrected-input variant; see cases/mahleran_inputs/proposals/wise_joint_valid_mask).
+#
+# Same strict Plot1 schema/importer and bed/MAPLE assumptions as cases/plot1/recipe.yaml, PLUS the explicit
+# `masked_input` opt-in with the MISSING-TERRAIN policy (maple_syrup.masked_case): 69 interior cells with a nodata
+# rainfall-scaling weight are INACTIVE (58 of them and 38 ring cells have no DEM height); the raw DEM with its nodata stays
+# the hydraulic/source authority; inactive cells without a height get a bed-only minimum-active-elevation placeholder
+# (prepared NPY, RFID pattern); grain/theta_sat placeholders as Abbott. The MAHLERAN tree MUST be prepared by
+#   python benchmarks/additional_cases/prepare_wise.py --output <NEW dir>
+# and passed with --mahleran-root <that dir>. With the default root below the importer refuses.
+# Scope: Wise terrain / selected mask / rainfall / EFFECTIVE closed grain maps / pavement / theta_sat with Plot1 hydrology
+# and coefficients. The Wise v1.01.4 DAT calibration is NOT represented. See task_h_report.md.
+schema: maple_syrup.plot1_recipe.v1
+case_name: mahleran_wise_110801_selected_mask_standardized_companion
+
+mahleran:
+  root: /home/okin/MAHLERAN
+  xml: mahleran_input.xml
+  expected_version: "1.2.3"
+  expected_input_folder: Input/Test3_Wise_110801
+
+legacy_grid:
+  nrows: 59
+  ncols: 24
+  cellsize_m: 0.5
+  interior_rows_north_first_1based: [2, 58]
+  interior_cols_1based: [2, 23]
+
+grain_maps:
+  correction: distinct_supplied_maps
+  corrected_maps:
+    phi_1: wise_phi1_closed.asc
+    phi_2: wise_phi2_closed.asc
+    phi_3: wise_phi3_closed.asc
+    phi_4: wise_phi4_closed.asc
+    phi_5: wise_phi5_closed.asc
+    phi_6: wise_phi6_closed.asc
+  closure_roundoff_tolerance: 1.0e-6
+  pavement_rescaling: legacy_storm_setting
+
+bed:
+  voxel_dz_m: 0.1
+  active_layer_thickness_m: 0.002
+  bulk_density_kg_m3: 1250.0
+  minimum_fill_depth_m: 0.3
+  datum_offset_rounding_m: 0.001
+  headroom_m: 0.2
+
+maple:
+  seed: 1173
+  sediment_available_fraction: 1.0
+  boundary: prescribed_zero_inflow
+
+masked_input:
+  policy: rainfall_scaling_nodata_inactive_missing_terrain
+  nodata_value: -9999.0
+  expected_n_active: 1185
+  expected_n_inactive: 69
+  inactive_bed_placeholder: first_active_cell_values_bed_only
+  inactive_terrain_placeholder: minimum_active_elevation_bed_only
+  routing:
+    allow_masked_nodata: true
+    allow_pit_storage: true
+    allow_flat_storage: true

@@ -1,0 +1,243 @@
+{
+  "schema": "syrup.additional_cases.campaign_status.v1",
+  "updated_utc": "2026-10-28T19:34:47.011801+00:00",
+  "baseline_HEAD": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+  "current_runtime_package": "6e11d8759b8973317034ccab9d5526732f989a9eb614abde164a5a880f65685a",
+  "current_runtime_file_count": 67,
+  "MAPLE_revision": "39bcf79e1e67b6ed960f78a923ddfedf1d173e68",
+  "MAPLE_package": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+  "status": "Valid SYRUP and unaffected native evidence retained; original Abbott/Wise native results invalidated and removed; corrected Wise and Abbott references now complete. Legacy agreement is separate from finite-bed reference qualification.",
+  "cases": {
+    "input_p1": {
+      "scope": "5400 s standardized modern P1-coefficient companion, fixed elevation/routing, zero vegetation, no ET/direct dry-cell splash, wet rain detachment ON; not original DAT calibration",
+      "Fortran_end_s": 5400,
+      "SYRUP_legacy_end_s": 5400.0,
+      "GPU_legacy_end_s": 5400.0,
+      "CPU_GPU_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "e07ee906e2e51f5c77eb8a57ea9ddbcc99aecf402447629064c9386422898098",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "sediment_export_kg": {
+        "Fortran": 0.009011305081110633,
+        "SYRUP_legacy_CPU": 0.009004525624991808,
+        "SYRUP_legacy_GPU": 0.009004525624991808
+      },
+      "runoff_m3": {
+        "Fortran": 0.16507351080716728,
+        "SYRUP_legacy_CPU": 0.1644499316881573
+      },
+      "reference_investigation_flags": [],
+      "reference_full_model_equivalence_accepted": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p1/first_case_comparison.json": "8de69d491558a9d5745938ce9446259f54b908053353612f14e11ff82648d920",
+        "outputs/additional_mahleran_cases/input_p1/cpu_gpu_comparison.json": "94a803cf18bf41be21604b4a2fe8d72320582463cb5e4a9d49d2a6a823993782",
+        "outputs/additional_mahleran_cases/input_p1/cpu_native_forcing/legacy_summary.json": "88268c6942c3a8b1caf5ba884e38ec448167db43dd075c3260219723bddec7e0",
+        "outputs/additional_mahleran_cases/input_p1/gpu_native_forcing/legacy_summary.json": "a4e5605848bb23086b1b53fca5e29f89336b461062d0421accb9000a936a2bb8"
+      }
+    },
+    "input_p2": {
+      "scope": "5400 s standardized modern P1-coefficient companion, fixed elevation/routing, zero vegetation, no ET/direct dry-cell splash, wet rain detachment ON; not original DAT calibration",
+      "Fortran_end_s": 5400,
+      "SYRUP_legacy_end_s": 5400.0,
+      "GPU_legacy_end_s": 5400.0,
+      "CPU_GPU_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "sediment_export_kg": {
+        "Fortran": 0.8538609030378118,
+        "SYRUP_legacy_CPU": 0.8536575480783194,
+        "SYRUP_legacy_GPU": 0.8536575480783192
+      },
+      "runoff_m3": {
+        "Fortran": 0.6021106530193294,
+        "SYRUP_legacy_CPU": 0.6018327960095019
+      },
+      "reference_investigation_flags": [],
+      "reference_full_model_equivalence_accepted": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p2/fortran_comparison_v2.json": "8aafbf37f9dff320aea1866e3e674a68227f3ccb42febd1ef7d0a8905bbaa854",
+        "outputs/additional_mahleran_cases/input_p2/cpu_gpu_comparison_v2.json": "9f3d8af9380487e3001cad35a8ac59d8083a73b84402f12d1bf67f5cefb2084a",
+        "outputs/additional_mahleran_cases/input_p2/cpu_native_forcing_v2/legacy_summary.json": "4ec579b2a14e9a087c15c8ad127a3c98f830e7fcbc0387a0f814d197b63aabbf",
+        "outputs/additional_mahleran_cases/input_p2/gpu_native_forcing_v2/legacy_summary.json": "7b72396b04965813af654d3cafefa491f8cc6bb872fbd2faf6d61d5a1084755a"
+      }
+    },
+    "input_p3": {
+      "scope": "5400 s standardized modern P1-coefficient companion, fixed elevation/routing, zero vegetation, no ET/direct dry-cell splash, wet rain detachment ON; not original DAT calibration",
+      "Fortran_end_s": 5400,
+      "SYRUP_legacy_end_s": 5400.0,
+      "GPU_legacy_end_s": 5400.0,
+      "CPU_GPU_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "sediment_export_kg": {
+        "Fortran": 0.04218196164083513,
+        "SYRUP_legacy_CPU": 0.042167047561696966,
+        "SYRUP_legacy_GPU": 0.04216704756169696
+      },
+      "runoff_m3": {
+        "Fortran": 0.3822387019553007,
+        "SYRUP_legacy_CPU": 0.38116964757854516
+      },
+      "reference_investigation_flags": [],
+      "reference_full_model_equivalence_accepted": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p3/fortran_comparison_v2.json": "734c059a1f126206e941f1611ff2c39226010ec2f98a05484bf715f50c752074",
+        "outputs/additional_mahleran_cases/input_p3/cpu_gpu_comparison.json": "fffaff66aab5f847a1f2529ffc9afea699e03c01a1af23ebc82583e6ca67f56b",
+        "outputs/additional_mahleran_cases/input_p3/cpu_native_forcing/legacy_summary.json": "ae4fbd3eb74e90c5ce66cd1e53f9717e5b190133d37d0b88fbec13d2a3e28647",
+        "outputs/additional_mahleran_cases/input_p3/gpu_native_forcing/legacy_summary.json": "7de041703e6c60a941741d47c2c2f1a408744c9e90d650e92e8b4c73f95e9fca"
+      }
+    },
+    "input_p4": {
+      "scope": "5400 s standardized modern P1-coefficient companion, fixed elevation/routing, zero vegetation, no ET/direct dry-cell splash, wet rain detachment ON; not original DAT calibration",
+      "Fortran_end_s": 5400,
+      "SYRUP_legacy_end_s": 5400.0,
+      "GPU_legacy_end_s": 5400.0,
+      "CPU_GPU_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "0c2a071ac7819d490d1420e7051e47dc811869171b21b5558766c8ae302d4751",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "sediment_export_kg": {
+        "Fortran": 4.472054222383249e-09,
+        "SYRUP_legacy_CPU": 4.421552181861781e-09,
+        "SYRUP_legacy_GPU": 4.421552181861781e-09
+      },
+      "runoff_m3": {
+        "Fortran": 0.0750844421732828,
+        "SYRUP_legacy_CPU": 0.074526935340871
+      },
+      "reference_investigation_flags": [
+        "deposition_outside_active_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "effective_clip_source_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "cn_export_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "endpoint_export_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "map stock_neter001_vs_detachment_minus_deposition_kg: >1 % total or sign disagreement (investigate)",
+        "map capture_final_depth_m: >1 % total or sign disagreement (investigate)",
+        "map capture_final_discharge_m2_s: >1 % total or sign disagreement (investigate)",
+        "map capture_final_velocity_m_s: >1 % total or sign disagreement (investigate)"
+      ],
+      "reference_full_model_equivalence_accepted": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/input_p4/fortran_comparison.json": "c50c33f44a1445113a17837a8637f9107b798d9add73cefdec3a8be7b030ab15",
+        "outputs/additional_mahleran_cases/input_p4/cpu_gpu_comparison.json": "3c1a5a9c1c49efefaf8a1e5c2034437bc4f38010deedf29a99dc1eb12fe3abb6",
+        "outputs/additional_mahleran_cases/input_p4/cpu_native_forcing/legacy_summary.json": "32bedb44511a4b382c470293d68bfd094fac505674bc57e36607a3a69279c20d",
+        "outputs/additional_mahleran_cases/input_p4/gpu_native_forcing/legacy_summary.json": "d10aed38f77c51cdfcbb4977fa63d01fed0560d6c79286439e2df9b9fea8554e"
+      }
+    },
+    "Test2_Abbott_300700": {
+      "scope": "5400 s standardized modern P1-coefficient companion, fixed elevation/routing, zero vegetation, no ET/direct dry-cell splash, wet rain detachment ON; not original DAT calibration; original rainfall/active mask and valid DEM retained; shared effective grain closure normalization",
+      "Fortran_end_s": 5400,
+      "SYRUP_legacy_end_s": 5400.0,
+      "GPU_legacy_end_s": 5400.0,
+      "CPU_GPU_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "fa482c634033ea03cae0785d686652b8f7a8b1ae887910f61df723dcfb3fd25d",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "sediment_export_kg": {
+        "Fortran": 3.582981758759724,
+        "SYRUP_legacy_CPU": 3.5829802812862765,
+        "SYRUP_legacy_GPU": 3.5829802812862765
+      },
+      "runoff_m3": {
+        "Fortran": 0.7443063094778752,
+        "SYRUP_legacy_CPU": 0.7440253724838202
+      },
+      "reference_investigation_flags": [],
+      "reference_full_model_equivalence_accepted": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/Test2_Abbott_300700/cpu_gpu_comparison.json": "157caa3124382add4825b8d9b104ebd1fc39d6b8f49c39fb0313031ea22b8060",
+        "outputs/additional_mahleran_cases/Test2_Abbott_300700/cpu_native_forcing/legacy_summary.json": "80461e7574c545252287aea9cd84e209ac8bed15e31c5bfad32e10e72e588c57",
+        "outputs/additional_mahleran_cases/Test2_Abbott_300700/gpu_native_forcing/legacy_summary.json": "8cd435f1aa88d4c7159b01e94359d338eb989e3449d063633afbc06418ff27be",
+        "docs/additional_mahleran_cases/abbott_index_correction.json": "3b2b785043e7db32a558179fe2180afb7d781222f6b006bea5da089acbaca99b"
+      },
+      "invalidated_reference_evidence": {
+        "outputs/additional_mahleran_cases/Test2_Abbott_300700/fortran_comparison.json": "16b5f536cf7d3394edf26fbe5e8c6503ee2f853378b2c6b5be24f9aef84191cb"
+      },
+      "original_native_results_status": "INVALIDATED AND RAW RESULTS DELETED (author-confirmed rainfall-index bug)",
+      "reference_status": "Corrected Fortran ledger/capture rerun complete; saved CPU/GPU legacy close, no 1% flags; not full-model equivalence"
+    },
+    "Test3_Wise_110801": {
+      "scope": "5400 s standardized modern P1-coefficient companion, fixed elevation/routing, zero vegetation, no ET/direct dry-cell splash, wet rain detachment ON; not original DAT calibration; user-selected common valid-data mask excludes ten originally rainfall-active cells without elevation; valid DEM values unchanged; shared effective grain closure normalization",
+      "Fortran_end_s": 5400,
+      "SYRUP_legacy_end_s": 5400.0,
+      "GPU_legacy_end_s": 5400.0,
+      "CPU_GPU_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "6e11d8759b8973317034ccab9d5526732f989a9eb614abde164a5a880f65685a",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "sediment_export_kg": {
+        "Fortran": 1.2246247792165839,
+        "SYRUP_legacy_CPU": 1.224619219272152,
+        "SYRUP_legacy_GPU": 1.224619219272152
+      },
+      "runoff_m3": {
+        "Fortran": 0.29617507165369705,
+        "SYRUP_legacy_CPU": 0.29599727869436354
+      },
+      "reference_investigation_flags": [
+        "deposition_outside_active_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "effective_clip_source_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+        "map stock_neter001_vs_detachment_minus_deposition_kg: >1 % total or sign disagreement (investigate)"
+      ],
+      "reference_full_model_equivalence_accepted": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/Test3_Wise_110801/cpu_gpu_comparison_v2.json": "76fea2e00ec95ee0c208bc55bd86fab3b58b5c65f457ac25fba802d8504c49e9",
+        "outputs/additional_mahleran_cases/Test3_Wise_110801/cpu_native_forcing_v2/legacy_summary.json": "0f77d21fbf0e5907b9e13d4cd84828fdf35bd66be626e1e722ed792b71f9d571",
+        "outputs/additional_mahleran_cases/Test3_Wise_110801/gpu_native_forcing_v2/legacy_summary.json": "d503473b7da76db6471d0589b9cd2085cafd1d834be17fdb0cf739e8e14c8b6a",
+        "outputs/additional_mahleran_cases/wise_local_rain_index_fix/root_cpu_comparison.json": "6ceb3d41275d99879d46ade8bf05cff2e50d7275aac37bfe92ff1cb97b8f82dd",
+        "docs/additional_mahleran_cases/wise_index_correction.json": "bc20cfd63428231d5aa218507d4b7f73620a1299fcd177ab572ea86f249e428f"
+      },
+      "invalidated_reference_evidence": {
+        "outputs/additional_mahleran_cases/Test3_Wise_110801/fortran_comparison_v2.json": "9d2c937e8782afea5fa5cc08d33e01841a578617090e14b8ad6aeb8ba95d8b7f"
+      },
+      "original_native_results_status": "INVALIDATED AND RAW RESULTS DELETED (author-confirmed rainfall-index bug)",
+      "native_source_variant": "author-confirmed r2(i,j) correction",
+      "corrected_native_end_s": 5400,
+      "GPU_corrected_reference_comparison": "No new native-vs-GPU comparator run; retained CPU/GPU equivalence evidence remains valid"
+    },
+    "RFID_2014": {
+      "scope": "Audited modern RFID XML variant with native-capture forcing; not P1 coefficients; fixed geometry; legacy replay only",
+      "Fortran_end_s": 2700,
+      "SYRUP_legacy_end_s": 2628,
+      "SYRUP_full_2700_completed": false,
+      "failure": "Both full fixed-1 s runs refused their Courant-one guard; CPU records start time2628; GPU failure time inferred, not recorded. Original FAILED evidence retained.",
+      "CPU_GPU_prefix_within_existing_bounds": true,
+      "source_package_digests": {
+        "maple_syrup": "a702e6aaa2759fa9298ad7871e4ea28701e7b21b15e91e0c6ee315306a733ae4",
+        "maple": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"
+      },
+      "reference_prefix_investigation_flags": [],
+      "sediment_export_kg_prefix": {
+        "Fortran": 0.015452448073471249,
+        "SYRUP": 0.015452449228525716
+      },
+      "reference_full_model_equivalence_accepted": false,
+      "finite_bed_new_variant_qualified": false,
+      "evidence": {
+        "outputs/additional_mahleran_cases/RFID_2014/prefix_2628_reference_comparison_v2.json": "b4847ab2529685286b84e2bfb2c006dcc685efb8b78b9b6c546dde049a775fd7"
+      }
+    }
+  },
+  "finite_bed_record": "finite_bed_qualification.json",
+  "finite_case_count": 6,
+  "full_model_MAHLERAN_equivalence_accepted": false,
+  "scope_excludes": [
+    "Original DAT calibration for standardized companions",
+    "RFID full2700 stable-timestep legacy completion",
+    "Masked evolving-terrain/restart/wind-handoff qualification",
+    "Whole-catchment/alternating storms/GPU performance scaling"
+  ],
+  "no_tolerance_or_physics_fit": true,
+  "no_commit_or_push": true,
+  "record_kind": "Updatable public index; immutable raw execution/comparison receipts remain the evidence",
+  "runtime_label_note": "Top-level current runtime is latest reviewed runtime; per-case historical package digests are authoritative for each run",
+  "finite_bed_record_sha256": "f6c87d662070af13a13f29182995c7fead7017e779c56ed63842e4518cc2382f",
+  "reference_cleanup": "reference_cleanup.json"
+}

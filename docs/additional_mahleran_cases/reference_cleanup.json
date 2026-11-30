@@ -1,0 +1,119 @@
+{
+  "schema": "syrup.reference_result_cleanup.v1",
+  "status": "user-authorized invalid reference results deleted; correct references required for all new runs",
+  "audit": {
+    "input_p1": {
+      "inf_model": 2,
+      "inf_type": 2,
+      "active_cells": 1200,
+      "different_rain_selector_cells": 0,
+      "affected": false,
+      "rerun_needed": false,
+      "corrected_rerun_completed": false,
+      "static_file": "outputs/additional_mahleran_cases/input_p1/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "5b358a9049d8ec1ace620387931c980ac05ad5ba9cc5645750ec279d90b4270c",
+      "reason": "rain selector identical over all active cells"
+    },
+    "input_p2": {
+      "inf_model": 2,
+      "inf_type": 2,
+      "active_cells": 1200,
+      "different_rain_selector_cells": 0,
+      "affected": false,
+      "rerun_needed": false,
+      "corrected_rerun_completed": false,
+      "static_file": "outputs/additional_mahleran_cases/input_p2/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "f5249ff36973d2ddcc7c7de98133dae36485db95fab206966cc4261613eed86e",
+      "reason": "rain selector identical over all active cells"
+    },
+    "input_p3": {
+      "inf_model": 2,
+      "inf_type": 2,
+      "active_cells": 1200,
+      "different_rain_selector_cells": 0,
+      "affected": false,
+      "rerun_needed": false,
+      "corrected_rerun_completed": false,
+      "static_file": "outputs/additional_mahleran_cases/input_p3/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "b111f51cfb1bf1e980e62fc1f9bb73e289bbb876f1a9a679ce46da6c121c7841",
+      "reason": "rain selector identical over all active cells"
+    },
+    "input_p4": {
+      "inf_model": 2,
+      "inf_type": 2,
+      "active_cells": 1200,
+      "different_rain_selector_cells": 0,
+      "affected": false,
+      "rerun_needed": false,
+      "corrected_rerun_completed": false,
+      "static_file": "outputs/additional_mahleran_cases/input_p4/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "237d4122ac6c2937ae9bf6f5d6f0f0ae0c5bd0670483a4435317dc0de5b58493",
+      "reason": "rain selector identical over all active cells"
+    },
+    "Test2_Abbott_300700": {
+      "inf_model": 2,
+      "inf_type": 2,
+      "active_cells": 498,
+      "different_rain_selector_cells": 73,
+      "affected": true,
+      "rerun_needed": true,
+      "corrected_rerun_completed": false,
+      "static_file": "outputs/additional_mahleran_cases/Test2_Abbott_300700/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "d27b2f5ee6ad35850547560d7b75ad85bc1ec4ff7f589479cb3bfed68550b799",
+      "reason": "rain selector differs in active cells"
+    },
+    "Test3_Wise_110801": {
+      "inf_model": 2,
+      "inf_type": 2,
+      "active_cells": 1185,
+      "different_rain_selector_cells": 87,
+      "affected": true,
+      "rerun_needed": false,
+      "corrected_rerun_completed": true,
+      "static_file": "outputs/additional_mahleran_cases/Test3_Wise_110801/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "2551d9170e607c441feb0b04e9c8fc04a6f03a5a27585efed58278c1477e10fa",
+      "reason": "rain selector differs in active cells"
+    },
+    "RFID_2014": {
+      "inf_model": 1,
+      "inf_type": 1,
+      "active_cells": 5697,
+      "different_rain_selector_cells": 314,
+      "affected": false,
+      "rerun_needed": false,
+      "corrected_rerun_completed": false,
+      "static_file": "outputs/additional_mahleran_cases/RFID_2014/fortran_capture/Output/syrup_hydro_static.txt",
+      "static_sha256": "23bc4246f9c012d8d011f98833fc7129dde9ada210ae66dcf5107e187100eaf2",
+      "reason": "infiltration model1 skips branch"
+    }
+  },
+  "deletion": {
+    "status": "completed",
+    "utc": "2026-10-28T17:49:22.160483+00:00",
+    "files_removed": 766,
+    "removed_logical_bytes": 130057130,
+    "removed_MiB": 124.03214454650879,
+    "allocated_bytes_of_inodes_with_all_links_removed": 131227648,
+    "protected_files_rehashed_unchanged": 2000,
+    "deletion_plan_sha256": "0ccd9b5faa14fb134a499ffe34a784073462a3ae87b91cfe6d40d784d5998620",
+    "immutable_old_receipts_modified": false,
+    "sources_forcing_inputs_unchanged": true,
+    "corrected_fortran_and_valid_SYRUP_results_unchanged": true
+  },
+  "manifest": "agent_handoffs/tasks/mahleran_rain_index_cleanup_20261028/deletion_plan.json",
+  "retained": "Valid SYRUP CPU/GPU and finite-bed runs, original sources/inputs/forcing/static setup and immutable metadata, new corrected Wise native runs, current corrected-only plots, compact historical effect summaries",
+  "pending_native_reruns": [
+    "Test2_Abbott_300700"
+  ],
+  "already_corrected": [
+    "Test3_Wise_110801"
+  ],
+  "unaffected_existing_references": [
+    "input_p1",
+    "input_p2",
+    "input_p3",
+    "input_p4",
+    "RFID_2014"
+  ],
+  "current_wise_results": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/corrected_cpu_v2"
+}

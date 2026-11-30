@@ -1,0 +1,210 @@
+{
+  "schema": "syrup.wise_reference_index_correction.v1",
+  "status": "Controlled actual native comparison; no fullmodelacceptance",
+  "utc": "2026-10-28T17:30:26.247249+00:00",
+  "correction": {
+    "file": "src/Subroutines_Water/infilt.for",
+    "line": 71,
+    "before": "r2(i, 2)",
+    "after": "r2(i, j)",
+    "changed_bytes": 1
+  },
+  "setup": {
+    "duration_s": 5400,
+    "dt_s": 1,
+    "full_grid": [
+      59,
+      24
+    ],
+    "interior_grid": [
+      57,
+      22
+    ],
+    "active_cells": 1185,
+    "cellsize_m": 0.5,
+    "elevation_and_routing": "fixed",
+    "dry_cell_splash": false,
+    "wet_rain_assisted_detachment": true,
+    "vegetation": false,
+    "ET": false,
+    "syrup_mode": "Existing legacy fixedcomposition unlimitedsupply CPU/Numba replay; no new CPU model run"
+  },
+  "source_identities": {
+    "native_version": "1.2.3",
+    "reference_commit": "305bd95d32123f13708be2f9a88e42ddd45d6f28",
+    "native_variants": {
+      "ledger": {
+        "build_manifest": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/build_ledger/build.json",
+        "build_manifest_sha256": "f0917640a5de3afbae70c8bc2fcf898ca16a86c78073199ab44f80991b69fef7",
+        "compiled95source_digest": "b05bfa16f40b3ba9eb07c05a8af240f1d6097d37ff1dbf265d7e6db8ab47d9ba",
+        "parent95source_digest": "37c3f6a1dbafcbc1a7dec391ca883dbc8b9af6c628e9ae4b875e80baeb5c07a0",
+        "different_from_parent": [
+          "src/Subroutines_Water/infilt.for"
+        ],
+        "executable_sha256": "0d6f8533af47b62c7a5accd58d975d7d1e6e98cedc95317a118183bd04a620c6",
+        "run_receipt": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/run_ledger/execution.json",
+        "run_receipt_sha256": "3c0d6f2b54060124abe15d4a34f56e676ceb707c4afa95e5a689b315d8b76431"
+      },
+      "capture": {
+        "build_manifest": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/build_capture/build.json",
+        "build_manifest_sha256": "a9c490f34f9759b113dcc60b33a4965b0ba75e249186141565ed8916341ba2bc",
+        "compiled95source_digest": "e8b24c7c82d6b5fad774d18691ba8a35eb0b64a03b7691cd982f2a5fd8654c5f",
+        "parent95source_digest": "4e24a0248e2b1e5afaa09da8e3579dcc625e940835c27c6da63999ac08e0a619",
+        "different_from_parent": [
+          "src/Subroutines_Water/infilt.for"
+        ],
+        "executable_sha256": "be955c9122d6f06a02888a88d427aea779e0fe746a696d14ec727e0393c69d29",
+        "run_receipt": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/run_capture/execution.json",
+        "run_receipt_sha256": "236540d079152d2de743de87ead16d61a21392e4f130800f7f873089c6755bc1"
+      }
+    },
+    "reference_fix": "r2(i, 2) -> r2(i, j) at infilt.for71; only source change relative to each parent",
+    "patch_sha256": "7a8e7a267f94720cd5339ddd6d6b3fabd798487c37fe5d05108f220e266ca3d1",
+    "syrup_cpu": {
+      "summary": "outputs/additional_mahleran_cases/Test3_Wise_110801/cpu_native_forcing_v2/legacy_summary.json",
+      "summary_sha256": "0f77d21fbf0e5907b9e13d4cd84828fdf35bd66be626e1e722ed792b71f9d571",
+      "ledger_sha256": "735da47e6379ae666ac555f7adddf7297668598c593c84ba52ba5cbe80f0c418",
+      "source_digest": {
+        "root": "/home/okin/SYRUP/src/maple_syrup",
+        "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+        "digest_sha256": "6e11d8759b8973317034ccab9d5526732f989a9eb614abde164a5a880f65685a",
+        "file_count": 67,
+        "total_bytes": 3002131
+      },
+      "head": "deb60c29834a4aad0bf8cb4cfbb611fc28ebe090",
+      "kernels": {
+        "legacy_cn": "accepted legacy_transport._cn (Numba)",
+        "native_kernels_compiled": true
+      },
+      "output_binding": "No immutable output_pins in CPU receipt; freshly rehashed, not rebound",
+      "maple_dependency": {
+        "package_dir": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+        "source_root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source",
+        "source_kind": "editable_working_tree",
+        "distribution_name": "maple",
+        "distribution_version": "0.0.1",
+        "distribution_summary": "MAPLE \u2014 Aeolian Transport Model",
+        "direct_url": {
+          "dir_info": {
+            "editable": true
+          },
+          "url": "file:///home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source"
+        },
+        "project_name": "maple",
+        "project_version": "0.0.1"
+      },
+      "maple_source_digest": {
+        "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+        "algorithm": "sha256(sorted relpath NUL file_sha256 LF), excl __pycache__/*.pyc/*.pyo; v1",
+        "digest_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+        "file_count": 351,
+        "total_bytes": 8891173
+      }
+    }
+  },
+  "observations": {
+    "status": "independent raw-data comparison",
+    "totals": {
+      "original": {
+        "runoff_m3": 0.38050982587531673,
+        "cn_sediment_export_kg": 1.551975431201352,
+        "final_soil_m3": 25.88155030444739,
+        "final_surface_m3": 1.1390203923919087,
+        "drainage_m3": 0.014439937891979733,
+        "peak_water_L_s": 0.30664290941908445,
+        "peak_water_time_s": 722.0,
+        "peak_sediment_g_s": 2.553707973322098,
+        "peak_sediment_time_s": 421.0,
+        "pickup_kg": 1291.4905634827935,
+        "deposition_active_kg": 1287.6759776384404,
+        "deposition_outside_active_diagnostic_kg": 0.8127111766842442,
+        "effective_clip_source_kg": 2.4255562155056825
+      },
+      "corrected": {
+        "runoff_m3": 0.29617507165369705,
+        "cn_sediment_export_kg": 1.2246247792165839,
+        "final_soil_m3": 26.16558628679028,
+        "final_surface_m3": 0.9391765321599895,
+        "drainage_m3": 0.014579282546908795,
+        "peak_water_L_s": 0.252324778707476,
+        "peak_water_time_s": 722.0,
+        "peak_sediment_g_s": 1.5828211629775049,
+        "peak_sediment_time_s": 422.0,
+        "pickup_kg": 1295.2214732306056,
+        "deposition_active_kg": 1292.0672578053798,
+        "deposition_outside_active_diagnostic_kg": 0.6540924836270252,
+        "effective_clip_source_kg": 2.5578455539774763
+      },
+      "cpu": {
+        "runoff_m3": 0.29599727869436354,
+        "cn_sediment_export_kg": 1.224619219272152,
+        "final_soil_m3": 26.1653689056255,
+        "final_surface_m3": 0.9386444179476428,
+        "drainage_m3": 0.014579226494020863
+      }
+    },
+    "series": {
+      "original": {
+        "water_max_abs_L_s": 0.08801748005940951,
+        "water_rmse_L_s": 0.028927158850930182,
+        "water_pearson": 0.9865342376943955,
+        "sediment_max_abs_g_s": 0.98931131199888,
+        "sediment_rmse_g_s": 0.1814244698735814,
+        "sediment_pearson": 0.9578367344434807
+      },
+      "corrected": {
+        "water_max_abs_L_s": 0.000167526524001211,
+        "water_rmse_L_s": 6.386700915572764e-05,
+        "water_pearson": 0.9999997612863036,
+        "sediment_max_abs_g_s": 8.521218102902324e-05,
+        "sediment_rmse_g_s": 8.096882245446532e-06,
+        "sediment_pearson": 0.9999999998055531
+      }
+    },
+    "soil_branch_trigger_cells": 87,
+    "soil_water_differences": {
+      "original": {
+        "cpu_minus_native_affected_m3": 0.2840133479487099,
+        "cpu_minus_native_other_active_m3": -0.00019474677059841405,
+        "max_abs_active_difference_mm": 14.552539671420256
+      },
+      "corrected": {
+        "cpu_minus_native_affected_m3": -2.263439417894003e-05,
+        "cpu_minus_native_other_active_m3": -0.00019474677059841405,
+        "max_abs_active_difference_mm": 0.002224955143736995
+      }
+    },
+    "percent_original_cpu_gap_removed": {
+      "runoff_m3": 99.78962536893744,
+      "cn_sediment_export_kg": 99.99830156134836
+    },
+    "notes": [
+      "CN sediment face export excludes separate source-walk outside-deposition diagnostic; never sum the latter as another sink (legacy_transport.py:56-59)",
+      "Controlled source difference is exactlyonebyte; original control reproduces actual prior numeric outputs",
+      "CPU is existing5400s legacy replay, unlimited supply/fixedcomposition/frozenterrain; no finitebed acceptance"
+    ]
+  },
+  "remaining_existing_investigation_flags": [
+    "deposition_outside_active_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+    "effective_clip_source_kg: total differs by more than 1 % (investigate; not an acceptance verdict)",
+    "map stock_neter001_vs_detachment_minus_deposition_kg: >1 % total or sign disagreement (investigate)"
+  ],
+  "guarded_corrected_comparison": {
+    "path": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/root_cpu_comparison.json",
+    "sha256": "6ceb3d41275d99879d46ade8bf05cff2e50d7275aac37bfe92ff1cb97b8f82dd"
+  },
+  "control_verification": {
+    "path": "agent_handoffs/tasks/wise_corrected_fortran_comparison_20261028/root_run_verification.json",
+    "sha256": "7dffbbbb051fb84e100ec4ef61775f9f6ae8d0e4f9f7627722685a4aa51502e0"
+  },
+  "acceptance_limits": [
+    "Only correction and measured consequences qualified; remaining flags retained",
+    "No change to SYRUP physics/tolerances/dependency/source guards",
+    "No finite-bed/evolvingbed/GPU/restart/windhandoff/completeevent qualification",
+    "Original uncorrected campaign outputs and receipts preserved",
+    "CPU archive has no immutable original outputpins; fresh hashes disclosed"
+  ],
+  "cleanup": "Original native raw results and superseded mixed figures removed at user request; only compact historical effect summaries retained",
+  "current_corrected_figures": "outputs/additional_mahleran_cases/wise_local_rain_index_fix/corrected_cpu_v2",
+  "reference_cleanup": "reference_cleanup.json"
+}

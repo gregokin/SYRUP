@@ -1,0 +1,20 @@
+[
+  {
+    "module": "maple_syrup",
+    "root": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup",
+    "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+    "files": 181,
+    "actual_file": "/home/okin/SYRUP/agent_handoffs/tasks/runtime_reconciliation_20261130/candidate/src/maple_syrup/__init__.py",
+    "actual_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+    "actual_files": 181
+  },
+  {
+    "module": "maple",
+    "root": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple",
+    "sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+    "files": 351,
+    "actual_file": "/home/okin/SYRUP/outputs/dependencies/content_cache/37a1bc69bfa034be7cd512d8aa7c30d33682b7c053a53c3b0c91edc34d59a96f/source/src/maple/__init__.py",
+    "actual_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+    "actual_files": 351
+  }
+]

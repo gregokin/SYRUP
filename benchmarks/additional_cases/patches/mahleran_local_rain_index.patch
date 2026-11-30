@@ -1,0 +1,5 @@
+--- a/src/Subroutines_Water/infilt.for
++++ b/src/Subroutines_Water/infilt.for
+@@ -71 +71 @@
+-                      if (r2 (i, 2).gt.0.0) then
++                      if (r2 (i, j).gt.0.0) then

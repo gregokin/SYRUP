@@ -1,0 +1,21 @@
+{
+  "base_main": "e6fef1c5a646006aae78fdc55348606c16c9560e",
+  "current_candidate_source": {
+    "files": 181,
+    "sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625"
+  },
+  "unchanged_existing_package_files": 173,
+  "changed_existing_package_files": [
+    "src/maple_syrup/rfid_case.py",
+    "src/maple_syrup/legacy_driver.py",
+    "src/maple_syrup/sediment_experiment.py",
+    "src/maple_syrup/routing.py",
+    "src/maple_syrup/legacy_case.py",
+    "src/maple_syrup/legacy_gpu_driver.py",
+    "src/maple_syrup/case_import.py"
+  ],
+  "new_package_files": [
+    "src/maple_syrup/masked_case.py"
+  ],
+  "note": "All existing current-main subsurface, pond, windowed and physical kernel files outside these seven wrappers/importer/routing files are byte-identical. Byte equality is preservation evidence, not whole-model acceptance."
+}

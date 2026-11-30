@@ -114,6 +114,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="reproduce the order-dependent erasure of deposition at wet no-rain cells (needs --source-order legacy)")
     p.add_argument("--applied-rainfall", type=Path, default=None, help="Plot 1 only: applied-rainfall CSV (as legacy_experiment)")
     p.add_argument("--allow-maple-source-change", action="store_true")
+    p.add_argument("--allow-pit-storage", action="store_true",
+                   help="Plot1 schema only: existing opt-in terminal storage for strict D4 pits (default off: refused)")
+    p.add_argument("--allow-flat-storage", action="store_true",
+                   help="Plot1 schema only: also flat D4 sinks as terminal storage; needs --allow-pit-storage")
+    p.add_argument("--allow-masked-nodata", action="store_true",
+                   help="Plot1 schema only: explicit opt-in for a masked_input import (inactive rainfall-scaling nodata "
+                        "cells); with --allow-pit/flat-storage it must equal the import's declared routing policy")
     p.add_argument("--hash-only-tile-verify", action="store_true", help="Chastre: reload tile 0 only during verification")
     p.add_argument("--hash-tiles-after-run", action="store_true",
                    help="Chastre: stream-hash every persisted tile after the run (reads the whole ~33 GB bed state once)")
@@ -152,6 +159,43 @@ def _control(args: argparse.Namespace, default_bisection: int) -> StormControl:
         raise DriverError(f"invalid hydrology control: {exc}") from None
 
 
+def storage_options(args: argparse.Namespace) -> tuple[bool, bool]:
+    """(allow_pit_storage, allow_flat_storage); absent attributes (older Namespaces) mean the strict default. A present
+    value must be an actual bool: a programmatic "false", 0 or None is refused, never coerced."""
+    values = []
+    for name in ("allow_pit_storage", "allow_flat_storage"):
+        value = getattr(args, name, False)
+        if not isinstance(value, bool):
+            raise DriverError(f"{name} must be bool, got {value!r} (refused before any work)")
+        values.append(value)
+    return values[0], values[1]
+
+
+def masked_option(args: argparse.Namespace) -> bool:
+    """allow_masked_nodata; absent (older Namespaces) means the strict default; a present value must be an actual bool."""
+    value = getattr(args, "allow_masked_nodata", False)
+    if not isinstance(value, bool):
+        raise DriverError(f"allow_masked_nodata must be bool, got {value!r} (refused before any work)")
+    return value
+
+
+def routing_policy_record(case: LegacyCase, args: argparse.Namespace) -> dict[str, Any]:
+    """`{"routing_policy": ...}` for an opt-in terminal-storage graph, `{}` otherwise (default receipts unchanged)."""
+    pit, flat = storage_options(args)
+    masked = masked_option(args)
+    if not (pit or flat or masked):
+        return {}
+    g = case.graph
+    record = {"allow_pit_storage": pit, "allow_flat_storage": flat, "graph_policy": g.policy,
+              "n_terminal_storage_cells": int(np.asarray(g.pit_storage).sum()),
+              "n_flat_sink_cells": None if g.flat_storage is None else int(np.asarray(g.flat_storage).sum()),
+              "rule": "existing build_routing_graph terminal storage; no filling, carving or overflow"}
+    if masked:  # key added only for the masked opt-in
+        record["allow_masked_nodata"] = True
+        record["n_active_cells"] = int(np.asarray(g.active).sum())
+    return {"routing_policy": record}
+
+
 def validate_controls(args: argparse.Namespace) -> None:
     """Every scalar control, before any case adaptation, allocation or write. Explicit zeros are validated, never replaced."""
     if not (math.isfinite(args.max_memory_gib) and args.max_memory_gib > 0.0):
@@ -163,6 +207,15 @@ def validate_controls(args: argparse.Namespace) -> None:
         _whole_seconds("--end-s", args.end_s, allow_zero=False)
     if args.legacy_depos_erase and args.source_order != "legacy":
         raise DriverError("--legacy-depos-erase needs --source-order legacy")
+    pit, flat = storage_options(args)
+    if flat and not pit:
+        raise DriverError("--allow-flat-storage extends --allow-pit-storage and needs it (refused before any work)")
+    if (pit or flat) and args.case_kind != "plot1":
+        raise DriverError(f"--allow-pit-storage/--allow-flat-storage apply to --case-kind plot1 only; {args.case_kind} "
+                          "uses its own native routing policy (refused before any work)")
+    if masked_option(args) and args.case_kind != "plot1":
+        raise DriverError(f"--allow-masked-nodata applies to --case-kind plot1 only; {args.case_kind} uses its own "
+                          "native routing policy (refused before any work)")
     _control(args, 40)
     _parse_times(args.snapshot_times, args.end_s if args.end_s is not None else math.inf)
 
@@ -438,9 +491,13 @@ def _execute(args: argparse.Namespace, out_dir: Path, roots: dict[str, Path]) ->
     modules_before = module_digests()  # provenance is resolved BEFORE any expensive work (a failure here wastes nothing)
     syrup_prov = _syrup_provenance()
     t0 = time.perf_counter()
+    pit, flat = storage_options(args)
+    opt_in = {"allow_pit_storage": pit, "allow_flat_storage": flat} if pit or flat else {}  # default call shape unchanged
+    if masked_option(args):
+        opt_in["allow_masked_nodata"] = True
     case = legacy_case_for(args.case_kind, args.case, allow_maple_source_change=args.allow_maple_source_change,
                            hash_only_tile_verify=args.hash_only_tile_verify, end_s=args.end_s,
-                           applied_rainfall=args.applied_rainfall)
+                           applied_rainfall=args.applied_rainfall, **opt_in)
     case_s = time.perf_counter() - t0
     # the verified dependency and bound inputs are now known: protect them too, still before anything is written
     dep = case.verified.maple_dependency
@@ -596,6 +653,7 @@ def _execute(args: argparse.Namespace, out_dir: Path, roots: dict[str, Path]) ->
                                                       if n_ not in ("dry", "wet_no_law"))),
                   "note": "model times (end of the step) of the first step with a positive class-summed value; None = never"},
         "network": network.summary(),
+        **routing_policy_record(case, args),
         "maps_total_kg": {k: np.asarray(v).sum(axis=0).tolist() for k, v in maps.items()},
         "artifact_pins": {"checked_unchanged_before_publish": True, "sha256": pins_before},
         "chastre_tiles": tiles,

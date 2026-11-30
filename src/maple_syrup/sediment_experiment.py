@@ -550,7 +550,8 @@ def cuda_memory_preflight(case, *, phase_bins: int, device_id: int, transport_sc
     return record
 
 
-def prepare_verified_sediment_case(verified, *, backend="numpy", mahleran_root=None, end_s=None, control=None):
+def prepare_verified_sediment_case(verified, *, backend="numpy", mahleran_root=None, end_s=None, control=None,
+                                   allow_pit_storage=False, allow_flat_storage=False, allow_masked_nodata=False):
     """Shared actual-MAPLE case/physics setup for fixed and complete events.
 
     Input must come from verify_plot1_case. No simulation, mutation, output,
@@ -558,11 +559,27 @@ def prepare_verified_sediment_case(verified, *, backend="numpy", mahleran_root=N
     objects the Phase5 runner previously constructed inline. `control`
     (a `SedimentEventControl`) selects the transport scheme and phase-bin
     count the initial event state is built for; None means the default
-    control (characteristic scheme, default bins).
+    control (characteristic scheme, default bins). `allow_pit_storage` /
+    `allow_flat_storage` (default False, unchanged strict graph) are forwarded
+    to `plot1_routing_graph`'s existing opt-in terminal-storage policies; the
+    terrain reference retains the graph's policy (`graph.policy`).
+
+    `allow_masked_nodata` (default False) is the explicit opt-in for an import that declared `masked_input`
+    (`maple_syrup.masked_case`): the request must equal the import's declared routing policy exactly (refused
+    otherwise, and a masked import is refused without it). Only then are the column parameters and the rainfall
+    field given the sidecar active mask, inactive cells start without soil water, and the terrain reference gets
+    the header nodata value; every strict call keeps its historical call shapes.
     """
     from maple.core.backend import resolve_backend, to_device, to_host
     from maple.core.types.topographic_commit import committed_elevation_m
 
+    from maple_syrup.masked_case import masked_routing_request
+
+    try:
+        masked = masked_routing_request(verified.report, allow_masked_nodata=allow_masked_nodata,
+                                        allow_pit_storage=allow_pit_storage, allow_flat_storage=allow_flat_storage)
+    except Plot1ImportError as exc:
+        raise SedimentEventError(str(exc)) from None
     recipe_record = verified.report["recipe"]
     case = verified.case
     settings = verified.report["legacy_options"]["settings"]
@@ -589,18 +606,31 @@ def prepare_verified_sediment_case(verified, *, backend="numpy", mahleran_root=N
     resolved = resolve_backend(backend)
     xp = resolved.xp
     sediment, sediment_record = plot1_sediment_parameters_from_xml(xml_path, case.config.grain_classes, xp=xp)
-    graph = plot1_routing_graph(verified.fields, verified.report, xp=xp)
+    opt_in = ({"allow_pit_storage": allow_pit_storage, "allow_flat_storage": allow_flat_storage}
+              if allow_pit_storage or allow_flat_storage else {})  # strict default: the historical call shape
+    if masked is not None:
+        opt_in["allow_masked_nodata"] = True
+    graph = plot1_routing_graph(verified.fields, verified.report, xp=xp, **opt_in)
     if graph.dx_m != g.dx_m:
         raise SedimentEventError("routing graph spacing differs from the MAPLE geometry")
     dev = {name: to_device(array, xp) for name, array in host.items()}
+    mask_kw = {}
+    if masked is not None:  # the sidecar's authoritative active set must be the graph's
+        active_host = np.asarray(verified.fields["active"], dtype=np.bool_)
+        if not np.array_equal(active_host, np.asarray(to_host(graph.active), dtype=np.bool_)):
+            raise SedimentEventError("masked sidecar active cells differ from the routing graph's active cells")
+        mask_kw = {"active_mask": to_device(active_host, xp)}
     column = column_parameters(
         model="pavement_hawkins",
         **{k: dev[k] for k in ("ksat_m_per_s", "suction_m", "drainage_parameter", "theta_sat",
                                "soil_thickness_m", "pavement_cover_fraction")},
+        **mask_kw,
     )
-    field = rainfall_field(ny, nx, scale=dev["rainfall_scale"])
+    field = rainfall_field(ny, nx, scale=dev["rainfall_scale"], **mask_kw)
     vegetation = to_device(veg_host, xp)
     soil0 = initial_soil_water_m(column, dev["initial_theta"])
+    if masked is not None:  # inactive cells hold no water (the existing masked hydrology contract)
+        soil0 = xp.where(mask_kw["active_mask"], soil0, 0.0)
 
     # --- the actual MAPLE bed and the per-run depth-ownership override --------------------------
     bed0, context = bed_from_case(case, xp=xp)
@@ -609,7 +639,9 @@ def prepare_verified_sediment_case(verified, *, backend="numpy", mahleran_root=N
         raise SedimentEventError("bed context must resolve the constant_depth ownership rule")
     full_z = np.asarray(verified.fields["legacy_full_elevation_m"], dtype=np.float64)
     full_rm = np.asarray(verified.fields["legacy_full_rainfall_scaling"], dtype=np.float64)
-    terrain = terrain_reference(full_z, full_rm < 0.0, bed0, graph)
+    terrain = (terrain_reference(full_z, full_rm < 0.0, bed0, graph) if masked is None else
+               terrain_reference(full_z, full_rm < 0.0, bed0, graph,
+                                 nodata_value=float(verified.report["grid"]["header"]["nodata_value"])))
     state0 = initial_event_state(graph, terrain, bed0, context, soil0, t_s=0.0, control=control)
     initial_elevation = to_host(committed_elevation_m(bed0.committed_topography)).copy()
     initial_active = to_host(bed0.active_layer.mass_kg).copy()

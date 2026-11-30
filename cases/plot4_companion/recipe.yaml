@@ -1,0 +1,49 @@
+# MAPLE-SYRUP recipe: STANDARDIZED modern-XML companion of upstream MAHLERAN_inputs input_p4.
+#
+# Same strict schema/importer and the same bed/MAPLE assumptions as cases/plot1/recipe.yaml. Only the case
+# name, input folder and the six plot grain maps differ. The MAHLERAN tree MUST be a companion prepared by
+#   python benchmarks/additional_cases/prepare_companion.py --case input_p4 --output <NEW dir>
+# and passed with --mahleran-root <that dir>. With the default root below the importer refuses (its XML's
+# input folder is Input/input_p1), so the wrong tree cannot be used silently.
+# Scope: plot terrain/rainfall/grain maps/pavement with Plot1 hydrology and coefficients; the plot's v1.01.4
+# DAT calibration (including its distinct raindrop-a row and friction-like value) is NOT represented.
+schema: maple_syrup.plot1_recipe.v1
+case_name: mahleran_plot4_standardized_companion
+
+mahleran:
+  root: /home/okin/MAHLERAN
+  xml: mahleran_input.xml
+  expected_version: "1.2.3"
+  expected_input_folder: Input/input_p4
+
+legacy_grid:
+  nrows: 62
+  ncols: 22
+  cellsize_m: 0.5
+  interior_rows_north_first_1based: [2, 61]
+  interior_cols_1based: [2, 21]
+
+grain_maps:
+  correction: distinct_supplied_maps
+  corrected_maps:
+    phi_1: plot4_phi1.asc
+    phi_2: plot4_phi2.asc
+    phi_3: plot4_phi3.asc
+    phi_4: plot4_phi4.asc
+    phi_5: plot4_phi5.asc
+    phi_6: plot4_phi6.asc
+  closure_roundoff_tolerance: 1.0e-6
+  pavement_rescaling: legacy_storm_setting
+
+bed:
+  voxel_dz_m: 0.1
+  active_layer_thickness_m: 0.002
+  bulk_density_kg_m3: 1250.0
+  minimum_fill_depth_m: 0.3
+  datum_offset_rounding_m: 0.001
+  headroom_m: 0.2
+
+maple:
+  seed: 1173
+  sediment_available_fraction: 1.0
+  boundary: prescribed_zero_inflow

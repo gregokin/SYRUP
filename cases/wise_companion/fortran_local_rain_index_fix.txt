@@ -1,0 +1,32 @@
+MAHLERAN v1.2.3: optional corrected reference variant
+
+In src/Subroutines_Water/infilt.for, line 71, change r2(i, 2) to r2(i, j)
+in the rainfall test selecting infiltration conductivity. The former tests
+column 2 of the row; the latter tests the current cell. Do not change the
+branch body, formulas, parameters, mask, forcing, or other source files.
+
+Patch: benchmarks/additional_cases/patches/mahleran_local_rain_index.patch
+Expected parent infilt.for SHA256:
+f67ae7a741be20d80ce041a4510cf65abe66993409e2b6974b857f713f279b8e
+Corrected infilt.for SHA256:
+3fa8dcba59479944215bd71258c07ea5848a6d6cb01218e45b4d2386935f182b
+
+Apply only to a new isolated copy of the pinned reference source. Preserve
+the original source/results, update the derivative's source manifest, and
+rebuild before running. The original executable does not contain the fix.
+Existing qualification, comparison numbers, figures, and provenance receipts
+remain historical results of the uncorrected reference; they do not qualify
+this variant.
+
+Follow-up on 2026-10-28: both corrected variants were rebuilt with the same
+GCC Fortran 13.3 version and flags and completed 5,400 s. An unchanged rebuilt
+control reproduces all 14 original numerical outputs and the sediment ledger
+byte for byte. The correction removes 99.7896% of the original runoff gap and
+99.9983% of the CN sediment-export gap against the existing SYRUP legacy CPU
+run. Remaining differences are 0.06003% and 0.0004540%, respectively. Outside
+deposition, clipping and net-erosion diagnostic flags remain. This is not
+finite-bed, evolving-terrain, GPU, restart or complete-event qualification.
+See docs/additional_mahleran_cases/wise_index_correction.md and its JSON.
+Original source-only manifests remain creation-time snapshots; new builds
+and executions have their own receipts. No corresponding SYRUP change was
+needed: SYRUP already uses local rainfall on both CPU and GPU.
