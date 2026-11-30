@@ -1,5 +1,7 @@
 # Current conservative-water status
 
+> **Current-status pointer (2026-11-30).** This page records the October 2026 directed method-5 terminal-storage policy (no spill, no backwater) and its Chastre results as history. The explicit pond formulation — `maple_syrup.pond_event.PondEvent` with local-inertial filling, reversal and overflow, see [docs/splash_and_overflow/README.md](../splash_and_overflow/README.md) — is **implemented** and is the integrated alternative; the directed method-5 event (with its no-spill terminal storage) remains the CLI water model unless the pond event is selected explicitly through the Python API. Depths, timings and storage figures below are dated historical measurements, not current ones. See [docs/current_status.md](../current_status.md).
+
 Repository snapshot, October 16, 2026: the bounded Chastre experiment and visualization tasks are closed; no model, render or reviewer job is active. Chastre sediment-flux and bed-height movies and RFID/Plot1 bed-height movies were generated locally from saved states without new simulations. Chastre remains incomplete at the 10,000 s horizon. The trial memory optimizations remain isolated from production source/dependency pins. Generated movies, simulation data and local orchestration evidence are outside version control. Earlier launch/preparation statements below retain historical context.
 
 Updated 2026-10-16T20:45:46.774887+00:00.

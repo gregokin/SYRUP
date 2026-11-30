@@ -1,0 +1,56 @@
+{
+  "schema": "syrup.current_methods_verification/1",
+  "status": "ACCEPTED_DOCUMENTATION_ONLY",
+  "date_utc": "2026-11-30T23:45:32.203856+00:00",
+  "documented_code_commit": "96df0cfb63bf13794d5d06608a4ffe6a5b52bd3b",
+  "production_package_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+  "production_source_file_count": 181,
+  "runtime_changes": false,
+  "author_static_checks": {
+    "passed": 80,
+    "failed": 0,
+    "failures": []
+  },
+  "independent_fresh_build_byte_identical": true,
+  "build_record_byte_identical": true,
+  "frozen_historical_files_unchanged": 13,
+  "all_other_baseline_files_unchanged": true,
+  "all_prior_scientific_reference_urls_preserved": true,
+  "touched_markdown_pages_links_checked": 14,
+  "docx": {
+    "file": "SYRUP_Model_Structure_and_Physics.docx",
+    "bytes": 198083,
+    "sha256": "a66a92f2c089652587554946bbcf8e0e44f4b8c7fed699539d8a9da881ec8c1c",
+    "paragraphs": 462,
+    "tables": 15,
+    "headings": 70
+  },
+  "source_classification": "Current methods/documented model state; source-specific historical qualification profiles retained, no new combined or field qualification.",
+  "collaboration": {
+    "initial_documentation_implementation": "Claude completed",
+    "independent_implementation_and_content_review": "Codex",
+    "correction_pass": "Claude usage limit; no completed correction pass claimed",
+    "final_editorial_corrections": "Codex corrected factual wording and added source-bound pond explanation; no new implementation logic.",
+    "optional_future_tooling": "Documentation-verifier hardening remains optional/deferred; it is not a model admission guard."
+  },
+  "limits": [
+    "Static DOCX/XML/relationships/style/contents checks; no Office pagination render",
+    "No new model/GPU/storm run or qualification",
+    "Claude original author completed; C1 reached recorded usage limit; Root made factual editorial corrections only. Optional documentation-verifier hardening deferred; no substantive Root-authored implementation.",
+    "Historical recipes, archives, source locks and qualification identities remain unchanged."
+  ],
+  "documentation_dependencies": {
+    "lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl": {
+      "sha256": "0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8",
+      "bytes": 5274593
+    },
+    "python_docx-1.2.0-py3-none-any.whl": {
+      "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+      "bytes": 252987
+    },
+    "typing_extensions-4.16.0-py3-none-any.whl": {
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "bytes": 45571
+    }
+  }
+}

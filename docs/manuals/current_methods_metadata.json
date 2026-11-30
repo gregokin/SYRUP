@@ -1,0 +1,62 @@
+{
+ "schema": "syrup.current_methods_metadata/1",
+ "edition": "current-methods",
+ "official_name": "Sediment Yield, Runoff, and Underground Plumbing",
+ "prepared_date": "2026-11-30",
+ "document": {
+  "markdown_source": "model_structure_and_physics.md",
+  "docx": "SYRUP_Model_Structure_and_Physics.docx",
+  "subtitle": "Model Structure and Physics (current-methods edition)",
+  "description": "Governing relationships, numerical methods and assumptions, with current defaults and status near the front. Source-specific base formulations and qualification histories are retained and current changes are identified in the relevant sections."
+ },
+ "documented_code": {
+  "main_commit": "96df0cfb63bf13794d5d06608a4ffe6a5b52bd3b",
+  "production_package_sha256": "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+  "production_package_file_count": 181,
+  "source_manifest": "../runtime_reconciliation_20261130/production_source_manifest.json",
+  "package_root": "../../src/maple_syrup",
+  "paired_maple": {
+   "commit": "9f466d2cfcd52991b24496cf67f4562d6268afa9",
+   "package_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+   "file_count": 412
+  },
+  "archival_maple_not_a_fallback": {
+   "commit_prefix": "39bcf79e",
+   "package_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec",
+   "file_count": 351
+  }
+ },
+ "historical_edition": {
+  "prepared_date": "2026-11-14",
+  "metadata_file": "release_metadata.json",
+  "note": "Frozen schema-v4 metadata of the 14 November edition; the C1, N15, Phase 2 and Phase 2.5 qualification identities it holds are historical reproduction sources and are never presented as current full qualification."
+ },
+ "frozen_historical_files_sha256": {
+  "release_metadata.json": "b0f43510b48d15ead5a44a91f56363aa9a5503b2173038319d10e03ac2c1ef02",
+  "build_manuals.py": "8e0b53c354c30c4e0f95c5e03d66c9b182cd6db16b8631e3087421512172cdef",
+  "build_archive_v4.py": "937f42cd218cc20ed60323eaf6e25ce35accda2db0703050edcd42b392824928",
+  "verify_archive_v4.py": "52a8642160e18f1d2496c6848eef333ec42579dc889e744916445842b543493c",
+  "render_outputs.py": "b47baba3875a4132e9afe62df9e6f6248a5fddd1c3ac7137d4216da978d4ec87",
+  "document_build.json": "c35d490609b88948de7f5503dec9df2ce6dd728595ff229624f3c7158aa5f088",
+  "documentation_verification.json": "5a6241c616268957fd73942b3f388d2d75514008a5b62323c161327756727b82",
+  "archive_manifest.json": "d45d4a417497625d4bed9a93b8132d93a0997fd8d27dd0a5d385c13decd3327a",
+  "SYRUP_Manuals_and_Examples.zip": "65a17dacf7d3bdebba4c18ef6d97ba6ab44f74bf8db94b8707e0947abcb4dba8",
+  "SYRUP_CLI_User_Guide.docx": "49a7cc72a2d42cb82b83ef5599f2fc32353686a359b0743d3ff43b69a03a08f5",
+  "user_guide.md": "8e9fdd569a8f70302ee097f4e8a5819498bd3bd86e13cbebe1527b10d1c2e7ca",
+  "cli_reference.md": "960264407aeb69c6d4943f1b11fa68f6f0b51fc696d4db4c82f72e09418b0b9a",
+  "cli_reference.json": "25cdcddcda31a68f85e216e30a719da620bac25a22105d35bbdb10a7a9e9443e"
+ },
+ "cover_statement": "Current-methods edition of 2026-11-30. It documents main 96df0cf with the 181-file production package b9cf01c1 and adds the current field-capacity default (SR33), the Tietjen/EcoHyD conductivity, the JORN case preset, the Phase 3 study progress, the small closed-pond completion limit and the MASY rain-wind-rain status near the front and in the relevant sections. The C1, N15, Phase 2 and Phase 2.5 sources are historical reproduction sources with their own bounded qualification; nothing here is independent field validation, a new combined qualification or a whole coupled-system acceptance.",
+ "required_text": [
+  "96df0cfb63bf13794d5d06608a4ffe6a5b52bd3b",
+  "b9cf01c1ca434b9a66c6bd69be8e1b118e344064a766087c4dfe884353972625",
+  "tietjen_6kpa_deprecated",
+  "0.0010239461376024856",
+  "0.30255",
+  "nextafter(1, 0)",
+  "2.234\u00d710\u207b\u2079",
+  "communicating=True",
+  "rain\u2013wind\u2013rain",
+  "No independent field validation"
+ ]
+}

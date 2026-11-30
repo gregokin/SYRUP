@@ -9,14 +9,16 @@ the expansion used when they were written.
 
 Project scope and rules: `AGENTS.md`, `claude.md`, `syrup_implementation_phases.md`.
 
+**Current status (2026-11-30): see [docs/current_status.md](docs/current_status.md)** for what is implemented, the present defaults (SR33 field capacity, Tietjen/EcoHyD K), the Phase 3 study progress, the open items and the source identity (production package 181 files `b9cf01c1…`). The current-methods edition of the Model Structure and Physics manual is described in [docs/manuals/README.md](docs/manuals/README.md). Older dated pages below and in `docs/` are historical records unless they say otherwise.
+
 The subsurface development branch now provides an opt-in layered soil-water
 column and shared weather/PET foundation. See the [implementation guide](docs/subsurface_hydrology/implementation.md),
 [weather/PET guide](docs/subsurface_hydrology/weather_pet.md),
 [Phase 0 qualification](docs/subsurface_hydrology/phase0_qualification.md) and
 [development program](docs/subsurface_hydrology/development_phases_20261109.md).
-MASY coordinates dated wind, rain and interevent files; persistent storm
-infiltration, LEAF integration and combined physical restart remain development
-work. Existing water CLI/benchmark defaults are unchanged.
+MASY coordinates dated wind, rain and interevent files. (Historical wording of this paragraph: persistent storm
+infiltration, LEAF integration and combined physical restart were then development
+work; they now exist as bounded native components, see the status page above.) Existing water CLI/benchmark defaults are unchanged.
 
 An explicit [splash and depression-overflow event](docs/splash_and_overflow/README.md)
 adds direct rainfall splash, local-inertial pond filling/overflow, conservative

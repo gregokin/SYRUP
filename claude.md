@@ -1,3 +1,7 @@
+## Current project status — 2026-11-30
+
+See docs/current_status.md and the current methods DOCX for the implemented native phases, SR33 field-capacity default, retained Tietjen K, JORN case defaults and completed observational comparisons. Older phase-status/pending-choice text below is historical where superseded. MASY's ongoing rain–wind–rain case is the sufficient present coupling exercise per user; no additional campaign or passed/live-plant qualification is inferred. Communicating-pond completion and general Green–Ampt drying recovery remain open; the deep-JORN discrepancy remains deferred. Historical locks and qualification records keep their exact identities.
+
 ## SR33 field-capacity default — dated superseding note, 2026-11-20 UTC
 
 User deprecates the Tietjen 6 kPa field-capacity default and selects the final density-adjusted Saxton–Rawls 33 kPa theta_33 as the derived default (explicit legacy method only
