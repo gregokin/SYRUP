@@ -1250,3 +1250,128 @@ def native_source_witness(bed: NativeBed, config: NativeFloatingConfig, *, batch
     scan = {"required_bytes": int(model["terms"]["scan"]) + fsl._count(reserve_bytes, "reserve_bytes"), "terms": {"scan": int(model["terms"]["scan"])}}
     _admit(scan, None, available_bytes_fn, "native source witness")
     return _scan(None, bed, _flat_active(bed), int(model["batch_cells"]))[1]
+
+
+# =============================================================================================================================================
+# N1 (appended; nothing above this line is changed): LEGACY PHYSICAL RECOVERY initializer -- a genuine CURRENT owner from a SAVED accepted state
+# =============================================================================================================================================
+RECOVERY_SCHEMA = "maple_syrup.native_floating_recovery/1"
+RECOVERY_KIND = "legacy_physical_recovery"
+_RECOVERED: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()  # genuinely recovered owner -> its sealed scalar recovery record (private; an adopted successor is NOT a member)
+
+__all__ += ["RECOVERY_KIND", "RECOVERY_SCHEMA", "initialize_native_floating_soil_from_saved_state", "native_recovery_record"]
+
+
+def _recovery_clock(t_s: Any) -> float:
+    """The REAL saved physical clock: a float (no Boolean, no integer, no string), finite and >= 0. It is carried as given (never snapped, rounded or rebased)."""
+    if isinstance(t_s, (bool, np.bool_)) or not isinstance(t_s, (float, np.floating)):
+        raise NativeFloatingError(f"t_s must be the saved float physical clock, got {type(t_s).__name__}")
+    t = float(t_s)
+    if not np.isfinite(t) or t < 0.0:
+        raise NativeFloatingError(f"t_s must be finite and >= 0, got {t!r}")
+    return t
+
+
+def _recovery_host_arrays(L: int, N: int, water_m: Any, wetting_m: Any, cumulative_intake_m: Any) -> None:
+    """METADATA of the saved host arrays of a numpy/numba recovery (exact type, dtype, layout and dimensions; nothing is coerced, broadcast or read): `W (L, N)`, `J (N,)`, `I (N,)`. A scalar J/I is refused: a recovered
+    history is the saved per-cell vector, never a re-initialised constant."""
+    for name, a, shape in (("water_m", water_m, (L, N)), ("wetting_m", wetting_m, (N,)), ("cumulative_intake_m", cumulative_intake_m, (N,))):
+        if type(a) is not np.ndarray or a.dtype != np.float64 or not a.flags.c_contiguous or tuple(a.shape) != shape:
+            raise NativeFloatingError(f"{name} must be exactly a host C-contiguous float64 numpy array of shape {shape} for a numpy/numba owner (no scalar, list, device array, other dtype or implicit transfer)")
+
+
+def _recovery_host_bits(pairs: tuple) -> None:
+    """The owner's arrays must be PRIVATE copies carrying the saved values BIT FOR BIT (uint64 views, row by row: bounded N-byte scratch; a NaN payload or a signed zero would also be a difference)."""
+    for name, src, own in pairs:
+        if own is src or np.may_share_memory(own, src):
+            raise NativeFloatingError(f"internal: the recovered {name} aliases the caller's saved array (the owner must hold a private copy)")
+        if type(own) is not np.ndarray or own.dtype != src.dtype or own.shape != src.shape:
+            raise NativeFloatingError(f"internal: the recovered {name} lost its exact dtype/shape")
+        rows = ((own, src),) if own.ndim == 1 else ((own[k], src[k]) for k in range(own.shape[0]))
+        for a, b in rows:
+            if not np.array_equal(a.view(np.uint64), b.view(np.uint64)):
+                raise NativeFloatingError(f"internal: the recovered {name} is not bitwise the saved {name}")
+
+
+def native_recovery_record(owner: Any) -> Any:
+    """The sealed read-only scalar record of an owner minted by `initialize_native_floating_soil_from_saved_state`, or None for every other object (a cold-initialized owner, an adopted successor, a copy). Descriptive
+    provenance only: it names the recovery as a NEW context epoch (`verified_checkpoint` is False) and is never a restore token or a physical checksum."""
+    if type(owner) is not NativeFloatingSoil or owner not in _MINTED_INSTANCES:
+        return None
+    return _RECOVERED.get(owner)
+
+
+def initialize_native_floating_soil_from_saved_state(bed: NativeBed, config: NativeFloatingConfig, *, water_m: Any, wetting_m: Any, cumulative_intake_m: Any, t_s: Any, memory_budget_bytes: Any = None,
+                                                     reserve_bytes: Any = 0, available_bytes_fn: Callable[[], int] | None = None, batch_cells: int = DEFAULT_BATCH_CELLS,
+                                                     host_memory_budget_bytes: Any = None, host_reserve_bytes: Any = 0, host_available_bytes_fn: Callable[[], int] | None = None) -> NativeFloatingSoil:
+    """LEGACY PHYSICAL RECOVERY (N1): a genuine CURRENT `NativeFloatingSoil` on the ACTUAL saved native bed carrying a SAVED accepted water inventory `water_m` `(L, N)`, persistent matrix history `wetting_m` (J) and
+    `cumulative_intake_m` (I) `(N,)` and the saved real clock `t_s`, bit for bit. numpy / numba: exact host float64 C-contiguous arrays; cuda: exact resident CuPy float64 arrays of the CURRENT device (no implicit transfer,
+    no scalar history). Quota arguments are those of `initialize_native_floating_soil` (the `host_*` ones only for cuda).
+
+    WHAT IT IS / IS NOT. A NEW CONTEXT EPOCH: a fresh lineage, generation 0, a fresh cold source witness of the bed handed in, zero refresh totals and no receipts. It is NOT a verified checkpoint restore: no completion
+    token, prefix accounting, historical generation, column/operator identity of the lost process or original witness is reconstructed or claimed (`native_recovery_record(owner)` says so). The caller supplies the
+    independently authenticated evidence that these arrays ARE the accepted snapshot; this function proves only that they are a valid native state of this bed and configuration.
+
+    HOW. The PROPERTY CONTEXT (cold witness, canonical native depth D, FC/SAT maps, layer-0 Ks, column, matrix operator) is produced by the UNCHANGED `initialize_native_floating_soil` itself (no initialization code is
+    copied, altered or approximated here) as a temporary UNPUBLISHED cold owner at relative saturation 0; it never leaves this call. The saved water enters through the public `floating_soil_layers.floating_continued_state`
+    on that column (the native state validator: finite and >= 0 on every cell, `W <= saturation capacity (+ FP64 bound)` on active porous slots of the CURRENT canonical depth, exactly 0 in rock slots; a saturated slot is
+    legal) and the saved history through the public `floating_matrix_infiltration.floating_matrix_history` on that operator (finite and >= 0 on every cell). Both factories own PRIVATE copies; the copies are then
+    compared bitwise with the saved arrays. Nothing is cascaded, reconciled, clamped, dried, reset or stepped, and the saved arrays are never written.
+
+    ORDER / ATOMICITY. Argument and clock checks -> (cuda: current-device gate) -> bed metadata/packing -> exact array metadata -> ONE composed admission (the native initialization model plus the recovered state/history
+    and comparison terms; cuda: separate device and host pools) -> the unchanged cold initialization (its own admission, native validation, witness scan, compact reads) -> state and history factories -> bitwise proof ->
+    mint (one narrow window holding only the two constructors; no caller callback runs inside it) -> the cold owner is retired LAST and only then the new owner becomes current. On ANY refusal the temporary cold owner is
+    retired too and nothing is returned: no current owner and no array of this call survives."""
+    if type(config) is not NativeFloatingConfig:
+        raise NativeFloatingError(f"config must be a NativeFloatingConfig, got {type(config).__name__}")
+    quota = _quota_args(config, memory_budget_bytes, reserve_bytes, available_bytes_fn, host_memory_budget_bytes, host_reserve_bytes, host_available_bytes_fn)
+    t = _recovery_clock(t_s)
+    L = config.layers.n_layers
+    cuda = config.backend == "cuda"
+    if cuda:
+        from maple_syrup import native_floating_recovery_cuda as rcuda
+
+        plan = rcuda.preflight_cuda(bed, config, water_m=water_m, wetting_m=wetting_m, cumulative_intake_m=cumulative_intake_m, quota=quota, batch_cells=batch_cells)
+    else:
+        N, _V, _K, C = _check_bed(bed, config)
+        _recovery_host_arrays(L, N, water_m, wetting_m, cumulative_intake_m)
+        model = estimate_native_initialization_memory(bed, config, batch_cells=batch_cells, reserve_bytes=fsl._count(reserve_bytes, "reserve_bytes"))
+        # on top of the cold initialization (whose own W/state/history stay live until the end): the recovered state copy (L N), the two history copies (2 N), the state validator's rows (h, sat, tol and
+        # booleans: bounded by 4 N doubles) and the bitwise comparison booleans (2 N bytes)
+        extra = (L + 6) * N * _F8 + 2 * N
+        need = int(model["required_bytes"]) + extra
+        _admit({"required_bytes": need, "terms": {"native_initialization": int(model["required_bytes"]), "recovered_state_history_and_checks": extra}}, memory_budget_bytes, available_bytes_fn,
+               "native floating saved-state recovery")
+        plan = {"n_cells": N, "n_active": C, "host_required_bytes": need, "device_required_bytes": 0}
+    cold = initialize_native_floating_soil(bed, config, initial_relative_saturation=0.0, memory_budget_bytes=memory_budget_bytes, reserve_bytes=reserve_bytes, available_bytes_fn=available_bytes_fn,
+                                           batch_cells=batch_cells, host_memory_budget_bytes=host_memory_budget_bytes, host_reserve_bytes=host_reserve_bytes, host_available_bytes_fn=host_available_bytes_fn)
+    try:
+        if cold.config is not config or not cold.is_current or cold.binding.generation != 0:
+            raise NativeFloatingError("internal: the property-context initialization did not return a fresh current owner of this configuration")
+        if cuda:
+            state, hist = rcuda.stage_cuda(cold, water_m=water_m, wetting_m=wetting_m, cumulative_intake_m=cumulative_intake_m, t_s=t, quota=quota)
+        else:
+            state = fsl.floating_continued_state(cold.column, water_m, t)  # the native validator of a transient/accepted state on the CURRENT canonical depth; a private copy
+            hist = fm.floating_matrix_history(cold.matrix_op, wetting_m=wetting_m, cumulative_intake_m=cumulative_intake_m, memory_budget_bytes=memory_budget_bytes, available_bytes_fn=available_bytes_fn)
+            _recovery_host_bits((("water_m", water_m, state.water_m), ("wetting_m", wetting_m, hist.wetting_m), ("cumulative_intake_m", cumulative_intake_m, hist.cumulative_intake_m)))
+        if float(state.t_s).hex() != t.hex() or state.column_sha256 != cold.column.sha256 or hist.operator_sha256 != cold.matrix_op.sha256:
+            raise NativeFloatingError("internal: the recovered state/history is not bound to the saved clock and the initialized column/operator")
+        authority = _Authority()
+        totals = MappingProxyType({"refreshes": 0, "cells_refreshed": 0, "surface_return_m3": 0.0, "bottom_export_m3": 0.0})
+        with _minting():  # ONE narrow window: the two constructors only
+            binding = NativeBinding(secrets.token_hex(8), 0, cold.binding.source_witness, secrets.token_hex(16))
+            owner = NativeFloatingSoil(config, cold.column, state, cold.matrix_op, hist, cold.depth_m, cold.ks_m_s, binding, (), totals, authority)
+        _RECOVERED[owner] = MappingProxyType({
+            "schema": RECOVERY_SCHEMA, "kind": RECOVERY_KIND, "verified_checkpoint": False, "context_epoch": "new", "lineage": binding.lineage, "generation": 0, "t_s_hex": t.hex(),
+            "source_witness": binding.source_witness, "witness_recipe": WITNESS_RECIPE, "config_sha256": config.sha256, "column_sha256": cold.column.sha256, "matrix_operator_sha256": cold.matrix_op.sha256,
+            "backend": config.backend, "device_id": None if not cuda else int(cold.column.device_id), "n_layers": int(L), "n_cells": int(plan["n_cells"]), "n_active": int(plan["n_active"]),
+            "host_required_bytes": int(plan["host_required_bytes"]), "device_required_bytes": int(plan["device_required_bytes"]),
+            "scope": "initial physical legacy recovery: saved W/J/I and clock carried bitwise onto a freshly initialized property context of the saved bed; a new context epoch, not a verified checkpoint restore; "
+                     "accepted-snapshot evidence is the caller's; no completion token, prefix accounting, historical generation or original witness is reconstructed"})
+    except BaseException:
+        if cold.is_current:  # the unpublished cold owner never survives a refusal as a current authority (it was never returned to anybody)
+            cold._authority.current = None
+        raise
+    retire_native_owner_to_lineage(cold)  # LAST: the temporary cold owner (never published) is released ...
+    authority.current = binding  # ... and only then the recovered owner becomes the ONE current authority of its new lineage
+    return owner
