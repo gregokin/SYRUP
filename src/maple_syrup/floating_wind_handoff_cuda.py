@@ -558,3 +558,102 @@ def adopt_wind_handoff(lineage,parent,candidate,*,available_bytes_fn=None,reserv
 
 def restore_wind_context(*args,**kwargs):
     raise WindHandoffError('combined Dense CUDA wind context restore requires separate qualification')
+
+
+# --- N2 (NEW, appended; everything above is unchanged and the refusal above stays) -------------------------------------------
+# The Dense CUDA wind context of the accepted-boundary checkpoint profile (`floating_boundary_checkpoint_cuda`): a live context
+# is checked against the boundary it is saved with, and a context is rebuilt from a restored boundary + the kept scalar record.
+_RECORD_KEYS_CUDA=frozenset({'schema','shape','n_classes','descriptor_sha256','source_witness','config_sha256','representation','backend','device_id'})
+
+
+def _bare_cuda_boundary(boundary,what):
+    lc._record(boundary,lc.Boundary); root=boundary.root; lc._record(root,lc.BoundaryRoot)
+    if root.vegetation is not None or root.pref_op is not None:
+        raise WindHandoffError(f'{what}: only a bare Dense CUDA boundary (no vegetation generation, no preferential operator) is served')
+    if getattr(root.column,'backend',None)!='cuda': raise WindHandoffError(f'{what}: CUDA boundary required')
+    active=root.host_active
+    if type(active) is not np.ndarray or active.dtype!=np.bool_ or active.size!=root.column.n_cells or root.host_depth is None:
+        raise WindHandoffError(f'{what}: sealed native CUDA host mask/depth records required')
+    return root,active
+
+
+def check_wind_context_cuda(context,boundary,*,terrain_source=None):
+    """METADATA-ONLY proof that a LIVE genuine `WindContext` is the context of this bare Dense CUDA boundary; returns
+    `context.record()`. Order: genuine boundary/root -> the CURRENT device gate -> genuine minted context of this device ->
+    the ORIGINAL cold witness (root and provenance) and config identity -> the grid -> the explicit terrain pairing
+    (`_terrain_pairing`: sealed identity, the native_terrain_20261123 source association, resident owners, native structural
+    validators) -> the native descriptor of the boundary's CURRENT bed under the context's static case (grid, geometry, ordered
+    classes, mass resolution, active-mask pattern; the sealed host mask, no transfer). Nothing is minted, read back or changed."""
+    root,active=_bare_cuda_boundary(boundary,'check_wind_context_cuda')
+    cp,dev=flc._gate(root.column)
+    if type(context) is not WindContext or context not in _CONTEXTS or context.device_id!=dev:
+        raise WindHandoffError('genuine matching CUDA WindContext required')
+    if root.source_witness!=context.source_witness or boundary.provenance['cold_anchor_witness']!=context.source_witness or root.config.sha256!=context.config_sha256:
+        raise WindHandoffError('context differs from current cold witness/config')
+    ny,nx=context.shape
+    if root.column.n_cells!=ny*nx: raise WindHandoffError('the wind context grid differs from the boundary cell count')
+    _terrain_pairing(cp,dev,context.bed_context,context.terrain_identity,terrain_source,ny,nx)
+    _bed_meta(cp,dev,boundary.bed,ny,nx,context.n_classes)
+    nb=wh._native_bed(context,boundary.bed,active.reshape(ny,nx)); nfs._check_bed(nb,root.config); ncuda._check_devices(nb,dev)
+    wh._descriptor(context,nb,'boundary')
+    return context.record()
+
+
+def restore_wind_context_cuda(boundary,bed_context,expected_record,*,terrain_source=None,available_bytes_fn=None,reserve_bytes=0,host_available_bytes_fn=None,host_reserve_bytes=0,
+                              memory_budget_bytes=None,host_memory_budget_bytes=None):
+    """Rebuild the genuine Dense CUDA `WindContext` from a genuine accepted bare `Boundary` (e.g. one restored by
+    `floating_boundary_checkpoint_cuda`), the caller's ORIGINAL static `BedContext` (terrain owners resident on this device) and
+    the kept scalar `WindContext.record()`. The CPU `restore_wind_context` contract on the device: nothing is started, no dry-only
+    boundary is published, no owner exists, no bed row is hashed and no terrain is regenerated.
+
+    ORDER: genuine bare CUDA boundary -> the CURRENT device gate FIRST -> the explicit two-pool quota (real readers, positive
+    budgets) -> the closed record vocabulary (`CONTEXT_SCHEMA`, dense, cuda, this device; optional `terrain`) -> the static
+    context and grid -> the terrain identity of the supplied context must equal the record's (canonical JSON) and the explicit
+    `_terrain_pairing` (the native_terrain_20261123 source association, resident owners, native structural validators) -> bed
+    leaf metadata -> ONE admitted bounded mask comparison (the sealed host mask vs the column's device mask; with a footprint,
+    one N-byte download: no hydraulically active cell on NoData) -> native bed/config/device checks -> the native descriptor is
+    recomputed and the complete record (descriptor, ORIGINAL cold witness of the boundary root, config identity, shape, classes,
+    device, terrain) must equal `expected_record` exactly BEFORE the context is minted. Returns the context; the boundary and
+    its lineage are untouched."""
+    root,active=_bare_cuda_boundary(boundary,'restore_wind_context_cuda')
+    cp,dev=flc._gate(root.column)
+    q=_q(available_bytes_fn,reserve_bytes,host_available_bytes_fn,host_reserve_bytes,memory_budget_bytes,host_memory_budget_bytes)
+    rec=expected_record
+    if type(rec) is not dict or set(rec) not in (_RECORD_KEYS_CUDA,_RECORD_KEYS_CUDA|{'terrain'}) or rec['schema']!=CONTEXT_SCHEMA or rec['representation']!='dense' or rec['backend']!='cuda':
+        raise WindHandoffError('the expected context record is malformed (closed key set, dense cuda)')
+    if type(rec['device_id']) is not int or rec['device_id']!=dev:
+        raise WindHandoffError('the expected context record names another device than the current one')
+    if not isinstance(bed_context,BedContext): raise WindHandoffError('bed_context must be the static native BedContext of the case')
+    ny,nx=int(bed_context.geometry.ny),int(bed_context.geometry.nx); K=len(bed_context.grain_classes.classes); N=ny*nx
+    if root.column.n_cells!=N or rec['shape']!=[ny,nx] or rec['n_classes']!=K:
+        raise WindHandoffError('the static case grid/classes differ from the boundary or the expected record')
+    live=sb.terrain_identity(bed_context)
+    if wh._json(live)!=wh._json(rec.get('terrain')):
+        raise WindHandoffError('the bed context terrain (fixed base / domain) differs from the expected record identity')
+    tid=_terrain_pairing(cp,dev,bed_context,live,terrain_source,ny,nx)
+    _bed_meta(cp,dev,boundary.bed,ny,nx,K)
+    fcu.admit(cp,dev,2*N,N*(3 if tid else 2)+fcu.HASH_CHUNK_BYTES,q,'wind context restore host mask')
+    if not bool(flc._scalar(cp.array_equal(ncuda._up(cp,active.reshape(-1)),root.column._maps['active']))):
+        raise WindHandoffError('the sealed host active mask differs from the boundary column mask')
+    if tid is not None and bed_context.domain is not None:
+        from maple_syrup import floating_checkpoint_cuda as fcc
+        valid=np.ascontiguousarray(fcc.d2h(bed_context.domain.valid_mask)).reshape(ny,nx).astype(bool,copy=False)
+        if np.any(active.reshape(ny,nx) & ~valid):
+            raise WindHandoffError('a hydraulically active cell lies outside the native domain footprint (NoData)')
+        del valid
+    nb=wh._native_bed(bed_context,boundary.bed,active.reshape(ny,nx)); nfs._check_bed(nb,root.config); ncuda._check_devices(nb,dev)
+    if boundary.provenance['cold_anchor_witness']!=root.source_witness:
+        raise WindHandoffError('the boundary provenance names another cold anchor than its root')
+    descriptor=nfs._descriptor(nb)
+    built=dict(schema=CONTEXT_SCHEMA,shape=[ny,nx],n_classes=K,descriptor_sha256=descriptor,source_witness=root.source_witness,config_sha256=root.config.sha256,
+               representation='dense',backend='cuda',device_id=dev)
+    if tid is not None: built['terrain']=tid
+    if wh._json(built)!=wh._json(rec):
+        raise WindHandoffError('the rebuilt wind context differs from the expected verified record (descriptor, source witness, config identity, shape, class count, device or terrain)')
+    with _minting(): ctx=WindContext(bed_context,(ny,nx),K,descriptor,root.source_witness,root.config.sha256,dev,tid)
+    if wh._json(ctx.record())!=wh._json(rec):
+        raise WindHandoffError('internal: the minted wind context record differs from the verified record')
+    return ctx
+
+
+__all__ += ['check_wind_context_cuda','restore_wind_context_cuda']

@@ -824,3 +824,184 @@ def install_restored_head(token: Any, lineage: Any, head: Any) -> None:
         raise LifecycleError("this restored vertical already opened a lineage (one-shot)")
     _RESTORED_VERTICALS.add(vert)
     lineage._head = head
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------------
+# N2 (NEW capability, appended; nothing above is changed): the ACCEPTED-BOUNDARY parts of a bare Dense CUDA lineage and the OWNING factory that
+# re-opens a lineage from them. Used by `floating_boundary_checkpoint_cuda` (the new named file profile). The historical H0 / continued / lifecycle
+# profiles, `verified_restore`, `stage_restored_head` and `install_restored_head` are untouched: no `VerifiedRestore` token is made here and the old
+# profiles keep every refusal (supplied_final, changed outlet identity).
+# ----------------------------------------------------------------------------------------------------------------------------------------------
+@dataclass(frozen=True, eq=False)
+class AcceptedBoundaryParts:
+    """TRANSPARENT (unminted, no authority) references of one complete bare Dense CUDA `Boundary`: the prepared law root (column / matrix operator / Ks), the CURRENT W (`water_state`) and J/I (`history`), the native config,
+    the property generation and the ORIGINAL cold anchor, the one current bed, the sealed host mask / edges / canonical-depth records, the surface depth and face fluxes, the LAST actual routing reference
+    `(topology, held_source, datum)`, the boundary clock and the lifetime ledger / provenance / sequence. It carries NO preferential operator, vegetation record, cursor, pending forcing or storm match (those heads are
+    refused by `capture_accepted_boundary_parts`), and it is never a head: only `restore_accepted_boundary_lineage` can turn parts into an accepted `Boundary`, after its own validation."""
+
+    column: Any
+    matrix_op: Any
+    ks_m_s: Any
+    history: Any
+    water_state: Any
+    config: Any
+    generation: int
+    source_witness: str
+    bed: Any
+    host_active: Any
+    edges_host: Any
+    host_depth: Any
+    surface_depth_m: Any
+    qx_m2_s: Any
+    qy_m2_s: Any
+    routing: tuple
+    t_s: float
+    ledger: Any
+    provenance: Any
+    seq: int
+    role: str = "boundary"
+
+
+def capture_accepted_boundary_parts(lineage: Any) -> tuple:
+    """`(boundary, parts)` of the lineage's accepted head, by REFERENCE (no copy, no transfer, no device query, nothing moves): the head must be a genuine complete bare Dense CUDA `Boundary`. Explicit refusals, all before any
+    array is touched: an `Occurrence` / `DailyHold` / pending recession / pending storm / matched storm (the native `saveable_head` rules), a vegetation-bound head, a daily cursor, a preferential operator, a non-CUDA root, a root
+    without its sealed host records, a root whose bed is not the boundary's bed."""
+    kind, head = saveable_head(lineage)
+    if kind != "boundary":
+        raise LifecycleError("the accepted-boundary parts serve a complete Boundary only (a DailyHold head is refused)")
+    if head.cursor is not None:
+        raise LifecycleError("the accepted-boundary parts carry no daily cursor (a head inside the event<->daily bridge is refused)")
+    root = head.root
+    _record(root, BoundaryRoot)
+    if root.pref_op is not None:
+        raise LifecycleError("the accepted-boundary parts carry no preferential operator (a preferential root is refused)")
+    if getattr(root.column, "backend", None) != "cuda":
+        raise LifecycleError("the accepted-boundary parts serve the Dense CUDA lineage only")
+    if root.host_active is None or root.edges_host is None or root.host_depth is None:
+        raise LifecycleError("the CUDA boundary root does not carry its sealed host mask / edges / canonical-depth records")
+    if root.bed is not head.bed:
+        raise LifecycleError("the boundary law root does not carry the boundary's bed")
+    if type(head.routing) is not tuple or len(head.routing) != 3:
+        raise LifecycleError("the boundary carries no native routing reference (topology, held source, datum)")
+    parts = AcceptedBoundaryParts(root.column, root.matrix_op, root.ks_m_s, root.history, root.water_state, root.config, int(root.generation), root.source_witness, head.bed, root.host_active, root.edges_host,
+                                  root.host_depth, head.surface_depth_m, head.qx_m2_s, head.qy_m2_s, head.routing, float(head.t_s), dict(head.ledger), dict(head.provenance), int(head.seq), head.role)
+    return head, parts
+
+
+def restore_accepted_boundary_lineage(parts: Any, event_factory: Any, *, available_bytes_fn: Any, host_available_bytes_fn: Any, memory_budget_bytes: Any, host_memory_budget_bytes: Any, reserve_bytes: Any = 0,
+                                      host_reserve_bytes: Any = 0, batch_cells: int = nfs.DEFAULT_BATCH_CELLS, validate_carrier: Any = None) -> tuple:
+    """The OWNING factory of a restored accepted boundary: `(lineage, boundary)` on a FRESH lineage, from transparent `AcceptedBoundaryParts` whose prepared objects were rebuilt by the PUBLIC factories
+    (`prepare_floating_column`, `prepare_floating_matrix`, `floating_continued_state`, `floating_matrix_history`, the native config and MAPLE bed constructors, `build_pond_topology`). Bare Dense CUDA only.
+
+    ORDER (nothing is integrated, committed, rerouted, reset or advanced): exact types and scalars -> the CURRENT device gate FIRST (before any reader or array) -> the explicit two-pool quota -> the owning metadata
+    checks of the prepared objects (operator bound to this column, history bound to this operator, state bound to this column, scalar vegetation law, config identity) -> the closed lifecycle ledger / CUDA provenance
+    vocabulary against the ORIGINAL cold anchor -> resident comparisons (sealed host mask and canonical-depth records == the column's device maps; surface depth == the bed's water depth; clocks equal) and the cumulative
+    lifecycle water identity (`_balance_check`: counted scalar reads) -> the `BoundaryRoot` is minted (tight, constructor only) -> a PRIVATE vertical from it (`FloatingPondVertical.from_boundary`), the caller's static
+    `event_factory(vertical, carried_topology)` (OUTSIDE every mint window), `_admit_native`, the ACTUAL `PondEvent.continued_state` on the carried routing reference (full native state validation: datum / held source /
+    topology source proof, hydraulic faces, bed-water == solver depth) and `_admit_state` -> the optional `validate_carrier(event, vertical, state)` callback (outside every mint window; the file codec runs its native bed,
+    canonical-depth and post-factory integrity checks there) -> the `Boundary` is minted (tight) -> the head is installed on the fresh lineage LAST. The cold carrier (vertical, event, state: fresh event-local ledgers,
+    counters, quiet monitor, exactly as `begin_occurrence` creates them) is discarded: no active event, completion or forcing history is claimed. A failure anywhere leaves no lineage and no head."""
+    from maple_syrup import floating_event_lifecycle_cuda as flc
+    from maple_syrup import floating_matrix_infiltration as fm
+    from maple_syrup import floating_soil_layers as fsl
+    from maple_syrup.pond_event import PondDatum
+    from maple_syrup.pond_network import PondTopology
+    from maple_syrup.sediment_bed import BedState, is_windowed_bed
+
+    if type(parts) is not AcceptedBoundaryParts:
+        raise LifecycleError("parts must be AcceptedBoundaryParts")
+    if not callable(event_factory) or (validate_carrier is not None and not callable(validate_carrier)):
+        raise LifecycleError("event_factory must be callable and validate_carrier callable or None")
+    if parts.role != "boundary":
+        raise LifecycleError("only a complete boundary is restored (a pending recession is refused)")
+    column = parts.column
+    if type(column) is not fsl.FloatingSoilColumn or column.backend != "cuda" or column.identity_kind != "content_sha256" or column.parent_sha256 is not None:
+        raise LifecycleError("the restored root column must be a prepared content-identity Dense CUDA FloatingSoilColumn (a geometry view or a CPU column is refused)")
+    cp, dev = flc._gate(column)  # the CURRENT device FIRST
+    if not callable(available_bytes_fn) or not callable(host_available_bytes_fn):
+        raise LifecycleError("explicit real device AND host available-bytes readers are required")
+    for value in (memory_budget_bytes, host_memory_budget_bytes):
+        if type(value) is not int or value < 1:
+            raise LifecycleError("separate positive device and host byte budgets are required")
+    q = flc.quota_of(available_bytes_fn, reserve_bytes, host_available_bytes_fn, host_reserve_bytes, memory_budget_bytes, host_memory_budget_bytes)
+    comp = flc._component(q)
+    from maple_syrup import floating_boundary_checkpoint_cuda as accepted_codec
+
+    restore_proof = accepted_codec._claim_restored_parts(parts)
+    cfg = parts.config
+    if type(cfg) is not nfs.NativeFloatingConfig or cfg.backend != "cuda":
+        raise LifecycleError("the restored config must be a genuine CUDA NativeFloatingConfig")
+    N, L = int(column.n_cells), int(column.n_layers)
+    try:
+        if fm._check_operator(parts.matrix_op) is not column:
+            raise LifecycleError("the restored matrix operator is not prepared on the restored column")
+        fm._check_history(parts.matrix_op, parts.history, "restored ")
+        soil_t = fsl._check_state(column, parts.water_state)
+        if fm.held_cell_vegetation_factor(parts.matrix_op) is not None:
+            raise LifecycleError("a per-cell vegetation law is not a bare boundary")
+    except fsl.FloatingSoilError as exc:
+        raise LifecycleError(f"the restored prepared objects are refused by their owning checks: {exc}") from None
+    texture_ks = cfg.matrix_conductivity_mode == "texture_ks"
+    ks = parts.ks_m_s
+    if (ks is not None) != texture_ks or (ks is not None and (type(ks) is not cp.ndarray or ks.dtype != np.float64 or tuple(ks.shape) != (N,) or int(ks.device.id) != dev)):
+        raise LifecycleError("the restored layer-0 conductivity record does not match the config's matrix conductivity mode / the column")
+    if type(parts.generation) is not int or parts.generation < 0 or type(parts.seq) is not int or parts.seq < 0 or type(parts.source_witness) is not str or not parts.source_witness:
+        raise LifecycleError("the restored generation / sequence / cold anchor are malformed")
+    if type(parts.t_s) is not float or not np.isfinite(parts.t_s) or float(parts.t_s).hex() != float(soil_t).hex():
+        raise LifecycleError("the boundary clock differs from the soil clock (or is not a finite float)")
+    ha, eh, hd = parts.host_active, parts.edges_host, parts.host_depth
+    if type(ha) is not np.ndarray or ha.dtype != np.bool_ or ha.size != N or type(hd) is not np.ndarray or hd.dtype != np.float64 or hd.shape != (N,) or type(eh) is not np.ndarray or eh.dtype != np.float64 \
+            or eh.shape != (L + 1,) or eh.tobytes() != np.ascontiguousarray(cfg.nominal_edges_m).tobytes():
+        raise LifecycleError("the sealed host mask / edges / canonical-depth records are malformed or differ from the config's nominal edges")
+    bed = parts.bed
+    if type(bed) is not BedState or is_windowed_bed(bed):
+        raise LifecycleError("the restored bed must be a complete native Dense BedState")
+    if type(parts.routing) is not tuple or len(parts.routing) != 3 or type(parts.routing[0]) is not PondTopology or type(parts.routing[2]) is not PondDatum:
+        raise LifecycleError("the restored routing reference must be (PondTopology, held source, PondDatum)")
+    topology = parts.routing[0]
+    if int(topology.shape[0]) * int(topology.shape[1]) != N:
+        raise LifecycleError("the routing topology does not match the column's cell count")
+    led = _scalar_ledger(dict(parts.ledger) if type(parts.ledger) is dict else parts.ledger)
+    prov = _check_provenance_cuda(parts.provenance, parts.source_witness)
+    depth = parts.surface_depth_m
+    for name, a, shape in (("surface depth", depth, tuple(topology.shape)), ("qx", parts.qx_m2_s, (topology.shape[0], topology.shape[1] + 1)), ("qy", parts.qy_m2_s, (topology.shape[0] + 1, topology.shape[1])),
+                           ("held routing source", parts.routing[1], tuple(topology.shape)), ("bed water depth", bed.water.depth_m, tuple(topology.shape))):
+        if type(a) is not cp.ndarray or a.dtype != np.float64 or tuple(a.shape) != tuple(shape) or int(a.device.id) != dev:
+            raise LifecycleError(f"the restored {name} is not a resident float64 array of shape {tuple(shape)} on the current device")
+    from maple.core.backend import to_device
+
+    from maple_syrup import floating_soil_layers_cuda as fcu
+
+    d_h, h_h = flc.storage_model_cuda(L, N, extra_device=16 * N + N)  # + the uploaded depth / mask records and the byte-view comparison temporaries
+    fcu.admit(cp, dev, d_h, h_h + 9 * N + flc.HOST_OP_BYTES, q, "the accepted-boundary restore staging (resident comparisons, storage packet, scalar reads)")
+
+    maps = column._maps
+    if not flc.arrays_equal_cuda(column, maps["soil_depth"], to_device(np.ascontiguousarray(hd), cp)) or not flc.arrays_equal_cuda(column, maps["active"], to_device(np.ascontiguousarray(ha.reshape(-1)), cp)):
+        raise LifecycleError("the sealed host canonical-depth / mask records differ from the restored column's device maps")
+    if depth is not bed.water.depth_m and not bool(flc._scalar(cp.array_equal(depth.view(cp.uint8), bed.water.depth_m.view(cp.uint8)))):
+        raise LifecycleError("the restored surface depth is not bit for bit the bed's water depth")
+    _balance_check(led, flc.stored_m3_cuda(column, parts.water_state, depth, float(column.cell_area_m2), q))  # the cumulative lifecycle identity must still close (nothing is re-derived into the ledger)
+    d_dev = maps["soil_depth"]
+    with _minting():  # tight: constructor only
+        root = BoundaryRoot(column, parts.matrix_op, None, ks, d_dev, d_dev, parts.history, parts.water_state, cfg, int(parts.generation), parts.source_witness, bed, ha, eh, hd)
+    vert = fp.FloatingPondVertical.from_boundary(root, available_bytes_fn=available_bytes_fn, reserve_bytes=q["reserve_bytes"], batch_cells=batch_cells, memory_budget_bytes=memory_budget_bytes,
+                                                 host_memory_budget_bytes=host_memory_budget_bytes, host_reserve_bytes=q["host_reserve_bytes"], host_available_bytes_fn=host_available_bytes_fn)
+    event = event_factory(vert, topology)  # the caller's static recipe on the CARRIED routing topology, outside every mint window
+    _admit_native(event, vert)
+    if event.control.backend != "cuda" or event.control.bed_storage != "dense" or tuple(event.shape) != tuple(topology.shape):
+        raise LifecycleError("the factory's event must be the same Dense CUDA case as the restored boundary")
+    t = float(parts.t_s)
+    state = event.continued_state(bed, vert.initial_soil_water(), routing=parts.routing, depth_m=depth, qx_m2_s=parts.qx_m2_s, qy_m2_s=parts.qy_m2_s, t_s=t)  # the actual native validation; a COLD carrier only
+    _admit_state(event, vert, state, bed, t)
+    if validate_carrier is not None:
+        validate_carrier(event, vert, state)  # the codec's native bed / canonical-depth / post-factory integrity checks, outside every mint window
+    accepted_codec._consume_restored_parts(parts, restore_proof)
+    del state, event, vert, comp
+    lineage = FloatingEventLineage()
+    with _minting():  # tight: constructor only
+        boundary = Boundary("boundary", root, bed, depth, parts.qx_m2_s, parts.qy_m2_s, parts.routing, t, led, prov, int(parts.seq), None, None, None)
+    lineage._head = boundary  # the fresh lineage's head, LAST
+    return lineage, boundary
+
+
+__all__ += ["AcceptedBoundaryParts", "capture_accepted_boundary_parts", "restore_accepted_boundary_lineage"]

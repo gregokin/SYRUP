@@ -115,7 +115,7 @@ def _face_meta(cp: Any, dev: int, a: Any, shape: tuple, what: str) -> None:
 
 
 def recover_accepted_boundary_cuda(owner, bed, event_factory, *, routing, qx_m2_s, qy_m2_s, bed_context, terrain_source, limits, available_bytes_fn, host_available_bytes_fn, reserve_bytes, host_reserve_bytes,
-                                   memory_budget_bytes, host_memory_budget_bytes, batch_cells, before_publish=None):
+                                   memory_budget_bytes, host_memory_budget_bytes, batch_cells, accepted_evidence_path, accepted_evidence_sha256, before_publish=None):
     """Publish the accepted boundary of a legacy physical recovery (module docstring). Returns `(lineage, boundary, wind_context)`; the recovered owner is retired LAST. Typed refusals (`WindHandoffError` /
     `WindHandoffLimitError`, the native memory errors and the native `PondEventError` / `FloatingPondError` of the actual constructors) leave the owner current and publish nothing."""
     limits = wh._limits(limits)
@@ -164,7 +164,7 @@ def recover_accepted_boundary_cuda(owner, bed, event_factory, *, routing, qx_m2_
     # DEVICE: native-validity scratch (as the owning start), the constructor's private face-flux copies, the finite / bitwise comparison temporaries of the faces and two depth-sized comparison temporaries
     extra_d = bed.voxel_column.mass_kg.nbytes + bed.active_layer.mass_kg.nbytes + terrain_d + 3 * face_bytes + 16 * N
     # HOST: hash scratch, the two depth rows and the held routing source the native continued-state validation transfers, its full-source rebuild ((ny+2, nx+2)) and the scalar record
-    extra_h = fcu.HASH_CHUNK_BYTES + 3 * 8 * N + 2 * 8 * (ny + 2) * (nx + 2) + limits.max_receipt_bytes
+    extra_h = fcu.HASH_CHUNK_BYTES + 3 * 8 * N + 2 * 8 * (ny + 2) * (nx + 2) + limits.max_receipt_bytes + (12 << 20)
     planned_d, planned_h = whc._admit(cp, dev, model, q, limits, 'accepted-boundary recovery', extra_d=extra_d, extra_h=extra_h, scan=True)
     # ---- values, only after admission
     if bool(flc._scalar(cp.any(bed.water.mobile_mass_by_cell_class_kg != 0.0))):
@@ -175,6 +175,7 @@ def recover_accepted_boundary_cuda(owner, bed, event_factory, *, routing, qx_m2_
         raise BoundaryRecoveryError('the saved face fluxes must be finite on every face')
     wh._native_valid(bed, bed_context, t0, 'recovered CUDA')
     vert = fp.FloatingPondVertical(owner, preferential=None, batch_cells=B, **q)
+    source_integrity = whc._integrity(cp, (owner, bed, routing, qx_m2_s, qy_m2_s, bed_context))
     event = event_factory(vert, topology)  # the caller's static factory builds the event ON THE CARRIED TOPOLOGY, outside every mint window
     lc._admit_native(event, vert)
     if event.control.backend != 'cuda' or event.control.bed_storage != 'dense' or tuple(event.shape) != (ny, nx):
@@ -182,6 +183,11 @@ def recover_accepted_boundary_cuda(owner, bed, event_factory, *, routing, qx_m2_
     # The ACTUAL native continued-state constructor: carried routing, the bed's own (ponded) depth, the saved face fluxes, the owner's derived soil water at the saved clock. Never `initial_state`.
     state = event.continued_state(bed, vert.initial_soil_water(), routing=(topology, held_source, datum), depth_m=bed.water.depth_m, qx_m2_s=qx_m2_s, qy_m2_s=qy_m2_s, t_s=t0)
     lc._admit_state(event, vert, state, bed, t0)
+    if whc._integrity(cp, (owner, bed, routing, qx_m2_s, qy_m2_s, bed_context)) != source_integrity:
+        raise BoundaryRecoveryError('physical or static state changed during the recovery event factory')
+    from maple_syrup.legacy_boundary_evidence_cuda import verify_accepted_evidence_cuda
+    accepted_evidence = verify_accepted_evidence_cuda(accepted_evidence_path, accepted_evidence_sha256,
+        cp=cp, owner=owner, bed=bed, routing=routing, qx_m2_s=qx_m2_s, qy_m2_s=qy_m2_s)
     hyd = state.hydraulic
     # ---- retention proofs: nothing was rebuilt, rerouted, dried or reset by the constructor
     if state.topology is not topology or state.held_source_m is not held_source or state.datum is not datum:
@@ -209,13 +215,13 @@ def recover_accepted_boundary_cuda(owner, bed, event_factory, *, routing, qx_m2_
     storage = flc._storage_m3(vert, state, hyd.depth_m, q, cp, dev, 'accepted-boundary recovery storage')
     surface_m3 = flc._scalar(cp.sum(hyd.depth_m)) * area
     led = dict(storage0_m3=storage, rain_m3=0.0, drainage_m3=0.0, outlet_export_m3=0.0, bottom_export_m3=0.0, surface_return_m3=0.0, bound_m3=0.0, n_refreshes=0, n_occurrences=0)
-    preimage = '|'.join((EPOCH_KIND, PROFILE, RECOVERY_KIND, held.source_witness, t0.hex(), owner.column.sha256, owner.matrix_op.sha256, owner.config.sha256, str(topology.topology_sha256), str(int(topology.generation))))
+    preimage = '|'.join((EPOCH_KIND, PROFILE, RECOVERY_KIND, held.source_witness, t0.hex(), owner.column.sha256, owner.matrix_op.sha256, owner.config.sha256, str(topology.topology_sha256), str(int(topology.generation)), accepted_evidence_sha256))
     epoch = hashlib.sha256(preimage.encode()).hexdigest()
     prov = dict(cold_anchor_witness=held.source_witness, property_basis='initial_full', execution_epoch=epoch, cold_content_hash=None, area_m2=area, backend='cuda')
     lc._check_provenance_cuda(prov, held.source_witness)  # stays inside the lifecycle's closed CUDA vocabulary: the unchanged wind / occurrence paths accept the boundary
     lc._balance_check(led, storage)
     rec = dict(schema=RECORD_SCHEMA, profile=PROFILE, kind=RECOVERY_KIND, verified_checkpoint=False, completion_token_reconstructed=False, prefix_accounting_reconstructed=False,
-               evidence='caller-supplied independently authenticated accepted-snapshot evidence; not verified here',
+               evidence=accepted_evidence,
                clock=dict(t_s_hex=t0.hex()),
                epoch=dict(kind=EPOCH_KIND, execution_epoch=epoch, preimage=preimage, property_basis='initial_full', generation=int(owner.binding.generation), seq=0),
                owner=dict(origin),
