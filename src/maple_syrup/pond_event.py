@@ -16,7 +16,7 @@ PUBLIC API (all methods pure: a state is never modified, an exception leaves eve
     .complete(state, max_end_s)                            -> PondDryHandoff    (evolve until quiet, else PondEventIncomplete)
 
 ACCEPTED COUPLED STEP, in order (everything is a local value until the end; nothing is published on any failure)
- 1. `step_once` of the pond hydraulics (donor limiter OFF) at the CURRENT held topology: depth, soil, qx, qy.
+ 1. `step_once` of the pond hydraulics (donor limiter OFF by default; opt-in "donor", Dense bed only) at the CURRENT held topology: depth, soil, qx, qy.
  2. Wet laws on the POST-hydraulic depth `h1` and the erosion velocity (volume-weighted outward cell speed of the face
     velocities, `face_speed_diagnostics`) from the HOLDINGS at the start of the step. Dry splash demand (when `splash` is
     given) on cells with rain > 0 and `h1 == 0` exactly; the wet law owns every `h1 > 0` cell: no double pickup.
@@ -283,8 +283,16 @@ class PondEventControl:
             raise PondEventError(f"backend must be numpy, numba or cuda, got {self.backend!r}")
         self.time.validated()
         self.hydraulic.validated()
-        if self.hydraulic.limiter != "off":
-            raise PondEventError("the donor limiter changes the dynamics and is refused (limiter 'off')")
+        # limiter "off" (the unchanged default) or the opt-in VALIDATED donor limiter of the existing surface routers
+        # (`HydraulicControl.validated` above has already refused anything else). The donor opt-in is admitted for the
+        # Dense bed only: refused here, before any event, owner, binding or bed exists, for every other bed storage.
+        # (an unknown `bed_storage` keeps its own refusal below.)
+        if self.hydraulic.limiter != "off" and self.bed_storage in BED_STORAGES and self.bed_storage != "dense":
+            raise PondEventError(
+                f"the opt-in donor limiter (limiter {self.hydraulic.limiter!r}) is admitted for the Dense bed only; "
+                f"bed_storage {self.bed_storage!r} with the donor limiter is not qualified (resident-window "
+                "representation, deep publication, admission, restart) and is refused; use limiter 'off' or "
+                "bed_storage 'dense'")
         for name in ("phase_bins", "max_transport_substeps", "max_commit_log"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v < 1:
@@ -679,7 +687,9 @@ class PondEvent:
                                      "(exterior_face_elevation_m); pass splash=None")
         shape = topology.shape
         if floating_vertical is not None:
-            floating_vertical.bind_shape(shape)
+            # the ACTUAL hydraulic control: the vertical's composed step admission is limiter- and backend-aware (limiter
+            # "off" reads/admits exactly the historical bound; Windowed + donor was already refused by `validated()`)
+            floating_vertical.bind_shape(shape, self.control.hydraulic)
         if (context.geometry.ny, context.geometry.nx) != shape or context.geometry.dx_m != topology.dx_m:
             raise PondEventError("bed context geometry does not match the topology (shape, dx)")
         require_supported_bed_context(context, self.control)
@@ -1250,6 +1260,12 @@ class PondEvent:
         # 6. ledgers, quiet monitor, counters
         metrics = self._metrics(rt2, state.hydraulic.depth_m, hyd_next, bed.water.mobile_mass_by_cell_class_kg,
                                 accepted.step.export_m3)
+        if ctl.hydraulic.limiter == "donor":
+            # explicit donor opt-in ONLY (limiter "off": the metrics dictionary is the historical one, key for key). Host
+            # numbers of the accepted hydraulic step's own fields; on CUDA they are views of the lateral packet the router
+            # ALREADY downloaded (no new device read, no field transfer). Diagnostics: never a quiet/completion criterion.
+            metrics = {**metrics, "limited_cells": int(accepted.step.limited_cells),
+                       "limited_volume_m3": float(accepted.step.limited_volume_m3)}
         quiet = self._quiet_advance(state.quiet, t0, t1, dt, metrics)
         water = _water_add(xp, state.water, accepted)
         if vertical_receipt is not None and vertical_receipt["surface_return_m"] is not None:

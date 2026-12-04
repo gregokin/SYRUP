@@ -18,8 +18,12 @@ PHYSICS (inherited, see `experimental_hydrology`). Local-inertial, advection dro
 (NOT Manning), gravity-wave CFL `dt sqrt(2 g h_face,max) / dx <= cfl_max (<= 0.5)`, negative depth with limiter "off" is a
 REJECTION (never clipped), no minimum slope, no depth clipping, no widened tolerance. This is an explicit ALTERNATIVE to the
 accepted method-5 / option-6 routing, NOT a numerical identity with it, and its velocity qualification is unchanged
-(`QUALIFICATION_STATUS`): face Froude numbers are reported, never clipped. The donor limiter is REFUSED here (a documented
-dynamics change that is not part of this stage).
+(`QUALIFICATION_STATUS`): face Froude numbers are reported, never clipped. The existing validated DONOR limiter of the reused
+solvers is an OPT-IN numerical alternative (`HydraulicControl(limiter="donor")`; the default stays "off" and is unchanged): a
+documented dynamics change in which the solver scales the outgoing faces of a cell whose outflow volume would exceed its
+available water by one factor and uses that SAME limited flux as the stored momentum, in both cells' continuity, as the ledger
+face volume and as the outlet discharge; no depth is clipped and nothing of it is implemented here (the wrapper only passes
+the validated control through).
 
 ADAPTATIONS FROM THE LOCAL-INERTIAL ASSUMPTIONS (all of them). (1) The solver's `RoutingGraph` argument is satisfied by a
 METADATA graph (or a caller's native graph): the local-inertial path reads only its shape, dx, active mask and friction; it is
@@ -222,7 +226,8 @@ def build_pond_hydraulics(topology: PondTopology, params: ColumnParameters, *, b
                           control: HydraulicControl | None = None, graph: RoutingGraph | None = None) -> PondHydraulics:
     """Bind `topology` to the existing local-inertial solver of `backend`. `params` must be a `ColumnParameters` in the
     backend's namespace (NumPy for "numpy"/"numba", CuPy for "cuda") with `active_mask` equal to the topology's. `control` is
-    the existing `HydraulicControl` (default cfl_max 0.5); `limiter` must be "off". FRICTION: `control=None` selects the NEW pond
+    the existing `HydraulicControl` (default cfl_max 0.5); `limiter` is "off" (default, unchanged) or the opt-in validated
+    "donor" of the reused solver (anything else is refused by `HydraulicControl.validated`). FRICTION: `control=None` selects the NEW pond
     default `friction_treatment="implicit_quadratic"` (`POND_DEFAULT_FRICTION_TREATMENT`); an explicitly provided
     `HydraulicControl()` keeps its own field, i.e. "lagged" unless the caller sets otherwise (never silently replaced). A genuine constructor blocker (an
     unavailable backend, friction < 0.1) raises `PondHydraulicsError` or the solver's own error, never a fallback."""
@@ -234,8 +239,7 @@ def build_pond_hydraulics(topology: PondTopology, params: ColumnParameters, *, b
         control = control.validated()
     except ExperimentalHydrologyError as exc:
         raise PondHydraulicsError(str(exc)) from exc
-    if control.limiter != "off":
-        raise PondHydraulicsError("the donor limiter changes the dynamics and is not part of this stage; use limiter 'off'")
+    # limiter "off" (default) or the opt-in validated "donor": `validated()` above refused every other value, typed
     if not isinstance(params, ColumnParameters) or params.xp is not xp:
         raise PondHydraulicsError(f"params must be ColumnParameters in the {xp.__name__} namespace for backend {backend!r}")
     if tuple(params.shape) != topology.shape or not np.array_equal(_to_host(params.active_mask), topology.active):

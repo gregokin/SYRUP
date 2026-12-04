@@ -79,7 +79,10 @@ def test_construction_and_state_refusals(cpu):
     with pytest.raises(PondBedError, match="windowed"):
         make_event(bed, replace(ctx, window_max_journal_records=10), topo)
     with pytest.raises(PondEventError, match="donor limiter"):
-        make_event(bed, ctx, topo, control=PondEventControl(hydraulic=HydraulicControl(limiter="donor")))
+        # Dense donor is now the explicit compatibility opt-in. Windowed
+        # remains unqualified and must refuse before any bed/event mutation.
+        make_event(bed, ctx, topo, control=PondEventControl(
+            hydraulic=HydraulicControl(limiter="donor"), bed_storage="windowed"))
     with pytest.raises(PondEventError, match="vegetation"):
         make_event(bed, ctx, topo, vegetation_cover_fraction=np.full((3, 4), 1.5))
     event_a = make_event(bed, ctx, topo, schedule=constant_rainfall(0.0, 10.0, 50.0))

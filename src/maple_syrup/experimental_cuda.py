@@ -1156,8 +1156,13 @@ def _local_inertial_lateral(cp, sctx: CudaSurfaceContext, control: HydraulicCont
              bal_row, sc_row, hfx, hfy, fflag_x, fflag_y, phi, outv_row, packet, i32(1 if limiter else 0), f64(area), f64(dx),
              f64(dtdx_area), f64(dt_over_dx), f64(GRAVITY_M_S2), f64(control.cfl_max), f64(BALANCE_RTOL),
              f64(BALANCE_RTOL * (sctx.n_active + 2) * area)))
-    _resolve_packet(to_host(packet), "local_inertial", control, mask_input_bit=mask_input_bit)  # the ONE counted read
+    words = to_host(packet)  # the ONE counted read, reused for donor diagnostics
+    _resolve_packet(words, "local_inertial", control, mask_input_bit=mask_input_bit)
     view_f, view_i = packet.view(np.float64), packet.view(np.int64)
+    if limiter:
+        limited_cells, limited_volume = int(words.view(np.int64)[11]), float(words.view(np.float64)[12])
+    else:
+        limited_cells, limited_volume = view_i[11], view_f[12]
     grid = sctx.shape
     qx_state, qy_state = qx_new.reshape(ny, nx + 1), qy_new.reshape(ny + 1, nx)
     return SurfaceStep(
@@ -1166,7 +1171,7 @@ def _local_inertial_lateral(cp, sctx: CudaSurfaceContext, control: HydraulicCont
         velocity_m_s=speed.reshape(grid), face_volume_m3={"x": dtdx_area * qx_state, "y": dtdx_area * qy_state},
         used_flux_m2_s={"x": qx_state, "y": qy_state}, export_m3=view_f[4], outlet_discharge_m3_s=view_f[7],
         storage_change_m3=view_f[3], budget_residual_m3=view_f[5], max_cfl=view_f[1],
-        max_cell_balance_residual_m=view_f[2], limited_cells=view_i[11], limited_volume_m3=view_f[12],
+        max_cell_balance_residual_m=view_f[2], limited_cells=limited_cells, limited_volume_m3=limited_volume,
         cfl_kind=CFL_NAMES["local_inertial"],
         face_flow_depth_m={"x": hfx.reshape(ny, nx + 1), "y": hfy.reshape(ny + 1, nx)})
 

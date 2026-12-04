@@ -123,6 +123,8 @@ class FloatingPondVertical:
     _root_facts: Any = None
     _active_ref: Any = None
     _boundary_bed: Any = None
+    _donor_bound = False  # True once `bind_shape` admitted AND published the opt-in donor-limiter surface requirement (class default: every constructor path starts unbound)
+    surface_host_bytes = 0  # CUDA + donor only: the separately admitted host side of the donor router step (0 = the historical `host_op_bytes` only)
 
     def __init__(self, owner: Any, *, available_bytes_fn: Callable[[], int], preferential: Any = None, reserve_bytes: int = 0, batch_cells: int = nfs.DEFAULT_BATCH_CELLS,
                  memory_budget_bytes: Any = None, host_memory_budget_bytes: Any = None, host_reserve_bytes: Any = 0, host_available_bytes_fn: Callable[[], int] | None = None):
@@ -267,12 +269,19 @@ class FloatingPondVertical:
         self.construction_bytes = need
         return need
 
-    def _read_and_admit(self, need: int, what: str) -> None:
+    def _read_and_admit(self, need: int, what: str, host_need: int | None = None) -> None:
+        """`host_need` (CUDA only; None = the historical declared hot-operation host side `host_op_bytes`) is the HOST-pool requirement of this admission; a CPU vertical has ONE pool and refuses a separate host bound."""
         if self.backend == "cuda":
             from maple_syrup import floating_pond_cuda as fpc_
 
-            fpc_.admit(self, need, what)  # current device first; device and host pools separately
+            if host_need is None and self.surface_host_bytes:
+                # Keep the accepted donor host bound on warm step/exchange
+                # admissions as well as the initial shape admission.
+                host_need = int(self.host_op_bytes) + int(self.surface_host_bytes)
+            fpc_.admit(self, need, what, host_bytes=host_need)  # current device first; device and host pools separately
             return
+        if host_need is not None:
+            raise FloatingPondError("a separate host requirement applies only to the cuda backend (a CPU vertical admits one pool)")
         avail = self.available_bytes_fn()
         if isinstance(avail, (bool, np.bool_)) or not isinstance(avail, (int, np.integer)) or int(avail) < 0:
             raise FloatingPondError(f"the available-bytes reader must return a non-Boolean integer >= 0, got {avail!r}")
@@ -404,18 +413,47 @@ class FloatingPondVertical:
         successor = HydraulicState(hyd.t_s, depth, soil, hyd.qx_m2_s, hyd.qy_m2_s, hyd.next_dt_cap_s)
         return successor, {**receipt, "surface_return_m": surf.reshape(ny, nx), "bottom_export_m": exp_.reshape(ny, nx)}
 
-    def bind_shape(self, shape: tuple[int, int]) -> None:
-        """Bind the `(ny, nx)` grid of the owner's flat cells (called by the `PondEvent` constructor; a second, different shape is refused)."""
+    def bind_shape(self, shape: tuple[int, int], hydraulic: Any = None) -> None:
+        """Bind the `(ny, nx)` grid of the owner's flat cells and the surface limiter of the event's ACTUAL hydraulic control (called by the `PondEvent` constructor; a second, different shape is refused). `hydraulic` is the event's
+        `HydraulicControl` (None = the historical limiter-"off" binding).
+          * limiter "off" (default): exactly the historical behaviour and numbers -- the first bind reads/admits the NumPy/off local-inertial step bound; an already bound grid re-reads nothing (and never shrinks a donor reservation);
+          * limiter "donor" (opt-in): the surface step is modelled with the vertical's ACTUAL backend and the donor limiter (native `estimate_surface_memory`), with the historical off bound and any earlier reservation as a FLOOR;
+            a CUDA vertical additionally admits, in its SEPARATE host pool, the router's lateral-packet host copy and step objects (the estimator's own constants) on top of `host_op_bytes`. The donor requirement is read/admitted
+            even on a grid already bound with "off" (no early return under the old reservation); a repeated donor bind re-reads nothing.
+        ATOMIC: nothing is published before the admission (device and host pools separately on CUDA) has passed, so an ordinary refusal leaves `shape`, the limiter binding and every byte field exactly as they were and the same
+        call can simply be retried."""
         shape = (int(shape[0]), int(shape[1]))
         if shape[0] * shape[1] != self.n_cells or (self.shape is not None and self.shape != shape):
             raise FloatingPondError(f"the grid {shape} does not match the owner's {self.n_cells} cells (or another grid is already bound)")
-        if self.shape is None:
-            from maple_syrup.surface_routing import estimate_surface_memory
+        if hydraulic is not None and not isinstance(hydraulic, HydraulicControl):
+            raise FloatingPondError(f"hydraulic must be the event's HydraulicControl (or None), got {type(hydraulic).__name__}")
+        limiter = "off" if hydraulic is None else hydraulic.limiter
+        if limiter not in ("off", "donor"):
+            raise FloatingPondError(f"the surface limiter must be 'off' or 'donor', got {limiter!r}")
+        donor = limiter == "donor"
+        if self.shape is not None and (not donor or self._donor_bound):
+            return  # historical: a bound grid with limiter off re-reads nothing; the donor requirement was already admitted and published
+        from maple_syrup.surface_routing import estimate_surface_memory
 
-            sm = estimate_surface_memory("local_inertial", shape, backend="numpy", limiter="off", reserve_bytes=0)
-            self._read_and_admit(self.retained_bytes + 3 * self.payload_bytes + self.stage_step_bytes + sm.step_allocation_bytes + self.reserve_bytes, "the floating Pond step with the surface result")
-            self.surface_step_bytes = int(sm.step_allocation_bytes)
-            self.step_bytes = self.stage_step_bytes + self.surface_step_bytes + self.reserve_bytes
+        sm = estimate_surface_memory("local_inertial", shape, backend="numpy", limiter="off", reserve_bytes=0)
+        surface_bytes, host_extra, host_need = int(sm.step_allocation_bytes), 0, None
+        if donor:
+            # the ACTUAL backend and the selected limiter; the historical NumPy/off bound above and any earlier reservation stay a floor (never a smaller admission than before)
+            est = estimate_surface_memory("local_inertial", shape, backend=self.backend, limiter=limiter, reserve_bytes=0)
+            surface_bytes = max(surface_bytes, int(est.step_allocation_bytes), int(self.surface_step_bytes))
+            if self.backend == "cuda":
+                # SEPARATE host pool of the CUDA donor router step: the lateral packet's host copy plus the step's Python-level objects (the constants the native estimator itself uses for its per-step host side)
+                from maple_syrup.surface_routing import STEP_OBJECT_BYTES, SURFACE_PACKET_BYTES
+
+                host_extra = int(SURFACE_PACKET_BYTES + STEP_OBJECT_BYTES)
+                host_need = int(self.host_op_bytes) + host_extra
+        self._read_and_admit(self.retained_bytes + 3 * self.payload_bytes + self.stage_step_bytes + surface_bytes + self.reserve_bytes, "the floating Pond step with the surface result", host_need)
+        # published only after the admission passed (plain assignments: nothing below can refuse)
+        self.surface_step_bytes = surface_bytes
+        self.step_bytes = self.stage_step_bytes + self.surface_step_bytes + self.reserve_bytes
+        if donor:
+            self.surface_host_bytes = host_extra
+            self._donor_bound = True
         self.shape = shape
 
     def check_initial(self, bed: Any, context: Any, t_s: float) -> None:
