@@ -93,12 +93,13 @@ def windowed_counterpart(dense, ctx, store_dir, *, xp=np, window=WINDOW, **ctx_o
     return bed, replace(ctx, **ctx_options)
 
 
-def control_for(be, *, windowed, deep_publication="step", high_water=None, max_dt_s=0.2):
+def control_for(be, *, windowed, deep_publication="step", high_water=None, max_dt_s=0.2, hydraulic=None):
     from maple_syrup.experimental_storm import ExperimentalControl
     from maple_syrup.pond_event import PondEventControl
 
+    kw = {} if hydraulic is None else {"hydraulic": hydraulic}
     return PondEventControl(
-        backend=be.hydraulics, time=ExperimentalControl(max_dt_s=max_dt_s, min_dt_s=1.0 / 1024.0, max_retries=12,
+        **kw, backend=be.hydraulics, time=ExperimentalControl(max_dt_s=max_dt_s, min_dt_s=1.0 / 1024.0, max_retries=12,
                                                         max_steps=50_000),
         bed_storage="windowed" if windowed else "dense", deep_publication=deep_publication,
         deep_publication_high_water_records=high_water)

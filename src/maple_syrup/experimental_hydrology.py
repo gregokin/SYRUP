@@ -59,8 +59,8 @@ legacy outlet cells (`graph.outlet`, direction from `graph.aspect`) are open, wi
 `q_out = k_b h_donor^(3/2) >= 0`, `k_b = sqrt(8 g S_b / f_donor)`, `S_b = (z_cell - z_ring)/dx > 0` (the bed normal drop
 to the ring cell; no imposed external inflow). That boundary closure differs from the interior hydraulics and from the legacy
 edge rule (which copies a neighbouring slope); an outlet draining into an interior inactive cell is UNSUPPORTED and refused.
-Negative depth after the update REJECTS the step (limiter "off", the default) -- depth is never clipped.
-Optional `limiter="donor"` (documented dynamics change, off by default, activity counted and reported): each cell's total
+Negative depth after the update REJECTS the step with limiter "off" (the explicit-off choice; the local-inertial DEFAULT is now the donor limiter, see `DEFAULT_LIMITER`) -- depth is never clipped.
+`limiter="donor"` (documented dynamics change, the local-inertial default since the publication integration, activity counted and reported): each cell's total
 outflow is limited to its available water `h_c dx^2` by one factor `phi_cell = min(1, avail/out) (1 - 16 eps)`, applied to
 every face leaving that cell (the donor), once, so both ends of a face still see the same flux; the limited flux is what
 is stored as the new momentum state. The removed volume and the number of limited cells are reported.
@@ -88,6 +88,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import dataclasses
 from dataclasses import dataclass
 from types import ModuleType
 from typing import Any, Callable
@@ -155,6 +156,11 @@ __all__ = [
     "check_state_time",
     "donor_cells_by_cell",
     "local_inertial_face_flux",
+    "DampedHydraulicControl",
+    "damped_control",
+    "control_momentum_weight",
+    "check_momentum_weight",
+    "centred_face_momentum",
     "local_inertial_surface_core",
     "open_faces_from_graph",
     "resolve_flags",
@@ -165,6 +171,17 @@ __all__ = [
 
 METHODS = ("explicit", "local_inertial")
 LIMITERS = ("off", "donor")
+
+
+class _DefaultLimiter(str):
+    """The OMITTED-limiter default: a `str` equal to "donor" (so every consumer, digest and repr sees "donor") that is distinguishable by IDENTITY (`is DEFAULT_LIMITER`) from an explicit "donor". The
+    local-inertial method resolves it to the donor limiter (the documented default); the explicit kinematic method has no momentum and is positive by its CFL bound, so `_check_control` resolves an OMITTED
+    limiter to "off" there, while an EXPLICIT donor request on the explicit method is still refused."""
+
+    __slots__ = ()
+
+
+DEFAULT_LIMITER = _DefaultLimiter("donor")
 FRICTION_TREATMENTS = ("lagged", "implicit_quadratic")
 DEFAULT_CFL_MAX = 0.5
 _EPS = float(np.finfo(np.float64).eps)
@@ -213,8 +230,9 @@ class HydraulicControl:
     local-inertial method; the explicit method refuses "implicit_quadratic"."""
 
     cfl_max: float = DEFAULT_CFL_MAX
-    limiter: str = "off"
+    limiter: str = DEFAULT_LIMITER  # method-aware default: "donor" for local inertia (the explicit method resolves an OMITTED limiter to "off"); pass "off" for the historical undamped-positivity-by-rejection behaviour
     friction_treatment: str = "lagged"
+    momentum_weight = 1.0  # NOT a field (no annotation): the plain control is undamped; see `DampedHydraulicControl`
 
     def validated(self) -> HydraulicControl:
         cfl = _real(self.cfl_max, "cfl_max")
@@ -229,7 +247,93 @@ class HydraulicControl:
         if not isinstance(self.friction_treatment, str) or self.friction_treatment not in FRICTION_TREATMENTS:
             raise ExperimentalHydrologyError(
                 f"friction_treatment must be one of {FRICTION_TREATMENTS}, got {self.friction_treatment!r}")
+        control_momentum_weight(self)  # strict admission of the weight (plain control: must be the unrecorded constant 1.0)
         return self
+
+
+# Opt-in q-centred numerical momentum damping (de Almeida et al. 2012, WRR 48, W05528, Section 3.3 "q-centred" old-time momentum; no equation number cited. Weights/placement
+# independently checked by Root against that section's discussion and the Deltares Wflow local-inertial documentation; Darcy-Weisbach friction and
+# the own-q substitution at non-interior neighbours are SYRUP adaptations, not taken from the paper).
+MOMENTUM_WEIGHT_MIN = 0.7
+MOMENTUM_WEIGHT_MAX = 1.0
+
+
+@dataclass(frozen=True)
+class DampedHydraulicControl(HydraulicControl):
+    """`HydraulicControl` plus the opt-in q-centred momentum weight `momentum_weight` (theta, LAST field). A SEPARATE subclass
+    on purpose: the historical checkpoint codec hashes the dataclass fields of the control, so a new field on
+    `HydraulicControl` itself would silently change every undamped event's options digest. The undamped control stays the
+    plain `HydraulicControl` (class attribute `momentum_weight = 1.0`, NOT a dataclass field: not in repr, eq or digests), so
+    all historical identities are unchanged, while a damped control has a different class name and the theta in its repr and
+    canonical digest and can never be mistaken for it. `damped_control(theta, ...)` returns the plain control for theta == 1.
+
+    theta in [0.7, 1] (strict real, finite, bool refused). theta == 1 selects the ORIGINAL face arithmetic, not a formula
+    multiplied by 1 (see `local_inertial_face_flux`)."""
+
+    momentum_weight: float = 1.0
+
+    def validated(self) -> HydraulicControl:
+        super().validated()
+        check_momentum_weight(self.momentum_weight)
+        return self
+
+
+def check_momentum_weight(value: Any) -> float:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise ExperimentalHydrologyError(f"momentum_weight must be a real number, got {value!r}")
+    theta = float(value)
+    if not (math.isfinite(theta) and MOMENTUM_WEIGHT_MIN <= theta <= MOMENTUM_WEIGHT_MAX):
+        raise ExperimentalHydrologyError(
+            f"momentum_weight must be finite and lie in [{MOMENTUM_WEIGHT_MIN}, {MOMENTUM_WEIGHT_MAX}], got {value!r}")
+    return theta
+
+
+def damped_control(momentum_weight: float, *, cfl_max: float = DEFAULT_CFL_MAX, limiter: str = DEFAULT_LIMITER,
+                   friction_treatment: str = "lagged") -> HydraulicControl:
+    """Validated control with q-centred weight `momentum_weight`; exactly 1.0 returns the plain historical `HydraulicControl`."""
+    theta = check_momentum_weight(momentum_weight)
+    if theta == 1.0:  # the plain control; its `validated()` refuses a forged class/instance override instead of hiding it
+        return HydraulicControl(cfl_max=cfl_max, limiter=limiter, friction_treatment=friction_treatment).validated()
+    return DampedHydraulicControl(cfl_max=cfl_max, limiter=limiter, friction_treatment=friction_treatment,
+                                  momentum_weight=theta).validated()
+
+
+def control_momentum_weight(control: HydraulicControl) -> float:
+    """The strictly admitted weight of ANY control (the single admission path used by `validated`, the factory, routers, the NumPy
+    core, the compiled/CUDA seals and the layered binding).
+
+    * A control whose class RECORDS `momentum_weight` as a dataclass field (`DampedHydraulicControl` or a genuine subclass of it)
+      is validated by `check_momentum_weight` (real, finite, 0.7..1, bool/str refused): the weight is then in its repr and canonical
+      digest.
+    * Any other control (the plain `HydraulicControl` or a legacy/foreign subclass with no recorded field) is undamped by definition: it
+      is accepted ONLY if it carries no instance override and the weight it would inherit is exactly the original class constant
+      `HydraulicControl.momentum_weight` (a float 1.0 defined on `HydraulicControl` itself). An instance `object.__setattr__`, a
+      class-attribute override on it or on a non-field subclass, or a changed base constant would alter the physics while repr/eq/canonical
+      digests stay those of the undamped control, so it is refused before any numerical work."""
+    cls = type(control)
+    if "momentum_weight" in _field_names(cls):
+        return check_momentum_weight(control.momentum_weight)
+    if "momentum_weight" in getattr(control, "__dict__", {}):
+        raise ExperimentalHydrologyError(
+            "a control without a recorded momentum_weight field carries an unrecorded instance momentum_weight; refused "
+            "(non-default damping must be a DampedHydraulicControl so that its weight is part of its identity)")
+    owner = next((k for k in cls.__mro__ if "momentum_weight" in k.__dict__), None)
+    constant = HydraulicControl.__dict__.get("momentum_weight")
+    if owner is not HydraulicControl or type(constant) is not float or constant != 1.0:
+        raise ExperimentalHydrologyError(
+            "a control without a recorded momentum_weight field inherits an overridden momentum_weight class attribute; refused "
+            "(non-default damping must be a DampedHydraulicControl so that its weight is part of its identity)")
+    return 1.0
+
+
+def _field_names(cls: type) -> frozenset:
+    names = _FIELD_NAMES.get(cls)
+    if names is None:
+        names = _FIELD_NAMES[cls] = frozenset(f.name for f in dataclasses.fields(cls)) if dataclasses.is_dataclass(cls) else frozenset()
+    return names
+
+
+_FIELD_NAMES: dict = {}
 
 
 @dataclass(frozen=True, eq=False)
@@ -317,7 +421,7 @@ def stage_face_diagnostics(step: Any) -> dict[str, Any]:
     if step.face_flow_depth_m is None:
         raise ExperimentalHydrologyError("this step carries no face flow depths")
     out: dict[str, Any] = {"face_flow_depth_m": {}, "face_velocity_m_s": {}, "face_froude": {},
-                           "stage": "post rain/infiltration, before this step's continuity update; flux = the new face flux"}
+                           "stage": getattr(step, "stage_note", None) or "post rain/infiltration, before this step's continuity update; flux = the new face flux"}
     for key, depth in step.face_flow_depth_m.items():
         flux = step.used_flux_m2_s[key]
         xp = array_namespace(depth, flux)
@@ -370,12 +474,17 @@ def resolve_flags(method: str, flags: int, scalar_nonfinite: tuple[bool, ...], r
 def _check_control(method: str, control: HydraulicControl | None) -> HydraulicControl:
     """The validated control with the two method restrictions (same messages as the historical constructors)."""
     control = (HydraulicControl() if control is None else control).validated()
+    if method == "explicit" and control.limiter is DEFAULT_LIMITER:  # the OMITTED limiter resolves to "off" for the explicit method; an explicit "donor" is refused below
+        control = dataclasses.replace(control, limiter="off")
     if method == "explicit" and control.limiter != "off":
         raise ExperimentalHydrologyError("the donor limiter belongs to the local-inertial method; the explicit "
                                          "method is positive by its CFL bound")
     if method == "explicit" and control.friction_treatment != "lagged":
         raise ExperimentalHydrologyError("friction_treatment belongs to the local-inertial method; the explicit "
                                          "kinematic wave has no momentum friction")
+    if method == "explicit" and control_momentum_weight(control) != 1.0:
+        raise ExperimentalHydrologyError("momentum_weight belongs to the local-inertial method; the explicit kinematic "
+                                         "wave has no momentum to damp")
     return control
 
 
@@ -656,20 +765,49 @@ def implicit_quadratic_friction_flux(q_star: np.ndarray, h_face: np.ndarray, fri
         return np.where(q_star == 0.0, q_star, q)
 
 
+def centred_face_momentum(q_old: np.ndarray, ftype: np.ndarray, theta: float, axis: int) -> np.ndarray:
+    """q-centred old momentum `theta q_i + ((1 - theta)/2) (q_{i-1} + q_{i+1})` along the face's own axis (`axis` 1 for the
+    x faces `(ny, nx+1)`, 0 for the y faces `(ny+1, nx)`); the stencil never crosses rows/columns (no wrap). Reads only the
+    accepted OLD array and returns a new one. Only interior (type 1) faces are altered. A neighbour that is NOT an interior
+    face (closed type 0, outlet type 2, or off the array) contributes the face's OWN q: momentum is never imported through a
+    barrier or from the outlet's boundary law, and a uniform field stays uniform to rounding at walls (a zero-gradient
+    rather than a zero-momentum wall). A dry neighbour (q = 0) is a genuine interior face and does contribute zero."""
+    half = (1.0 - theta) / 2.0
+    moved_q = np.moveaxis(q_old, axis, 0)
+    moved_t = np.moveaxis(ftype, axis, 0)
+    lower_q, upper_q = np.array(moved_q), np.array(moved_q)
+    lower_q[1:] = moved_q[:-1]
+    upper_q[:-1] = moved_q[1:]
+    lower_ok = np.zeros(moved_t.shape, dtype=bool)
+    upper_ok = np.zeros(moved_t.shape, dtype=bool)
+    lower_ok[1:] = moved_t[:-1] == 1
+    upper_ok[:-1] = moved_t[1:] == 1
+    own = np.array(moved_q)
+    lower_q = np.where(lower_ok, lower_q, own)
+    upper_q = np.where(upper_ok, upper_q, own)
+    centred = (theta * own) + (half * (lower_q + upper_q))
+    centred = np.where(moved_t == 1, centred, own)
+    return np.moveaxis(centred, 0, axis)
+
+
 def local_inertial_face_flux(ftype: np.ndarray, zmax: np.ndarray, fric: np.ndarray, kb: np.ndarray, sign: np.ndarray,
                              q_old: np.ndarray, h_a: np.ndarray, h_b: np.ndarray, eta_a: np.ndarray, eta_b: np.ndarray,
-                             dt: float, dx: float, friction_treatment: str = "lagged") -> tuple[np.ndarray, np.ndarray]:
+                             dt: float, dx: float, friction_treatment: str = "lagged",
+                             q_centred: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """New signed unit flux and face depth on a set of faces (A = west/south side, B = east/north side).
     type 1: the Darcy-Weisbach local-inertial update (`friction_treatment` "lagged": semi-implicit with the OLD flux in the
     friction, the original arithmetic unchanged; "implicit_quadratic": friction at the NEW flux, see
-    `implicit_quadratic_friction_flux`); type 2: the normal-flow outlet; type 0: zero."""
+    `implicit_quadratic_friction_flux`); type 2: the normal-flow outlet; type 0: zero.
+    `q_centred` (default None = the original arithmetic, untouched) is the q-centred old momentum of `centred_face_momentum`:
+    it replaces `q_old` ONLY in the pressure/inertia numerator; the lagged friction keeps the face's own `|q_old|`
+    (the q-centred scheme of de Almeida et al. 2012 Sec. 3.3 / Wflow keep the face's own |q_i| in the friction denominator)."""
     if friction_treatment not in FRICTION_TREATMENTS:
         raise ExperimentalHydrologyError(f"friction_treatment must be one of {FRICTION_TREATMENTS}, got {friction_treatment!r}")
     with np.errstate(all="ignore"):
         top = np.where(eta_a > eta_b, eta_a, eta_b)
         hf1 = np.maximum(top - zmax, 0.0)
         grad = (eta_b - eta_a) / dx
-        numerator = q_old - (((GRAVITY_M_S2 * hf1) * dt) * grad)
+        numerator = (q_old if q_centred is None else q_centred) - (((GRAVITY_M_S2 * hf1) * dt) * grad)
         if friction_treatment == "lagged":
             friction = np.where(q_old != 0.0, ((dt * (fric / 8.0)) * np.abs(q_old)) / (hf1 * hf1), 0.0)
             q1 = np.where(hf1 > 0.0, numerator / (1.0 + friction), 0.0)
@@ -771,12 +909,17 @@ def local_inertial_surface_core(g: LocalInertialGeometry, control: HydraulicCont
     if np.any((g.fx_type == 2) & (qx_old * g.fx_sign < 0.0)) or np.any((g.fy_type == 2) & (qy_old * g.fy_sign < 0.0)):
         flags |= LOCAL_BITS["open_inflow"]
     eta = g.z + hc
+    theta = control_momentum_weight(control)
+    cx = cy = None
+    if theta != 1.0:  # theta == 1 keeps the original arithmetic: no stencil, no extra arrays
+        cx = centred_face_momentum(qx_old, g.fx_type, theta, 1)
+        cy = centred_face_momentum(qy_old, g.fy_type, theta, 0)
     qx, hfx = local_inertial_face_flux(
         g.fx_type, g.fx_zmax, g.fx_fric, g.fx_kb, g.fx_sign, qx_old, _zero_pad_cols(hc, True), _zero_pad_cols(hc, False),
-        _zero_pad_cols(eta, True), _zero_pad_cols(eta, False), dt, dx, control.friction_treatment)
+        _zero_pad_cols(eta, True), _zero_pad_cols(eta, False), dt, dx, control.friction_treatment, cx)
     qy, hfy = local_inertial_face_flux(
         g.fy_type, g.fy_zmax, g.fy_fric, g.fy_kb, g.fy_sign, qy_old, _zero_pad_rows(hc, True), _zero_pad_rows(hc, False),
-        _zero_pad_rows(eta, True), _zero_pad_rows(eta, False), dt, dx, control.friction_treatment)
+        _zero_pad_rows(eta, True), _zero_pad_rows(eta, False), dt, dx, control.friction_treatment, cy)
     limited_cells, limited_volume = 0, 0.0
     with np.errstate(all="ignore"):
         if control.limiter == "donor":
@@ -949,7 +1092,8 @@ class CpuSurfaceRouter:
     def describe(self) -> dict[str, Any]:
         return {"operation": "surface-only lateral stage", "method": self.method, "implementation": self.implementation,
                 "control": {"cfl_max": self.control.cfl_max, "limiter": self.control.limiter,
-                            "friction_treatment": self.control.friction_treatment},
+                            "friction_treatment": self.control.friction_treatment,
+                            "momentum_weight": control_momentum_weight(self.control)},
                 "cfl_kind": CFL_NAMES[self.method], "shape": list(self.shape), "dx_m": self.dx_m,
                 "geometry": None if self.geometry is None else self.geometry.summary(),
                 "graph_input_sha256": str(self.graph.input_sha256), "memory": self.memory.as_dict(),
@@ -1047,7 +1191,8 @@ class CpuHydraulicSolver:
     def describe(self) -> dict[str, Any]:
         return {"method": self.method, "implementation": self.implementation,
                 "control": {"cfl_max": self.control.cfl_max, "limiter": self.control.limiter,
-                            "friction_treatment": self.control.friction_treatment},
+                            "friction_treatment": self.control.friction_treatment,
+                            "momentum_weight": control_momentum_weight(self.control)},
                 "cfl_kind": CFL_NAMES[self.method], "geometry": None if self.geometry is None else self.geometry.summary(),
                 "transfer_scope": TRANSFER_SCOPE, "qualification": QUALIFICATION_STATUS}
 

@@ -55,7 +55,7 @@ def test_kernel_source_is_ieee_strict_and_uses_no_libm_transcendental():
     for needed in ("__dadd_rn", "__dmul_rn", "__dsqrt_rn", "__ddiv_rn", "fmax_nan", "isfinite("):
         assert needed in src
     names = re.findall(r'extern "C" __global__ void (\w+)', src)
-    assert names == [*ec._KERNELS["explicit"], *ec._KERNELS["local_inertial"]] and len(names) == 10
+    assert names == [*ec._KERNELS["explicit"], *ec._KERNELS["local_inertial"]] and len(names) == 12  # 10 + the two opt-in q-centred face kernels (momentum damping)
     assert src.count("__syncthreads()") == 3 * 4  # only the four block-reduction helpers (three barriers each)
 
 

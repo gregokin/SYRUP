@@ -65,7 +65,7 @@ from maple_syrup import matrix_infiltration as mi
 from maple_syrup import preferential_infiltration as pi
 from maple_syrup import subsurface as ss
 from maple_syrup.conservation import volume_roundoff_bound_m3
-from maple_syrup.experimental_hydrology import CpuSurfaceRouter, HydraulicControl
+from maple_syrup.experimental_hydrology import CpuSurfaceRouter, HydraulicControl, control_momentum_weight
 from maple_syrup.pond_network import PondTopology
 from maple_syrup.routing import BALANCE_RTOL, RoutingGraph
 from maple_syrup.sediment_bed import BedContext, BedState, current_routing_surface_m, with_water
@@ -600,7 +600,12 @@ def _check_router_binding(router: Any, backend: str, graph: RoutingGraph, topolo
 def _control_values(control: Any) -> tuple:
     if not isinstance(control, HydraulicControl):
         raise LayeredStormError("the router's control is not a HydraulicControl; refused")
-    return (float(control.cfl_max), str(control.limiter), str(control.friction_treatment))
+    base = (float(control.cfl_max), str(control.limiter), str(control.friction_treatment))
+    try:  # the strict validated helper (real, finite, 0.7..1, no bool/str coercion)
+        theta = control_momentum_weight(control)
+    except ExperimentalHydrologyError as exc:
+        raise LayeredStormError(f"the router's momentum_weight is invalid ({exc}); refused") from None
+    return base if theta == 1.0 else (*base, theta)  # the undamped tuple (and its operator identity) is unchanged
 
 
 def _check_router_bound(op: Any) -> None:
@@ -614,7 +619,7 @@ def _check_router_bound(op: Any) -> None:
     if getattr(router, "implementation", None) != op.backend or router.method != SURFACE_METHOD:
         raise LayeredStormError("the operator's router changed implementation or method; refused")
     if _control_values(router.control) != op._control_values:
-        raise LayeredStormError("the router's control (cfl_max, limiter, friction_treatment) differs from the values sealed in "
+        raise LayeredStormError("the router's control (cfl_max, limiter, friction_treatment, momentum_weight) differs from the values sealed in "
                                 "the operator identity; a changed hydraulic control needs a new operator; refused")
     if tuple(router.shape) != tuple(op.shape) or float(router.dx_m) != op.dx_m:
         raise LayeredStormError("the router's shape/dx no longer match the operator; refused")

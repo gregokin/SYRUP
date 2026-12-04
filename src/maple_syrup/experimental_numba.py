@@ -102,6 +102,7 @@ from maple_syrup.experimental_hydrology import (
     HydraulicState,
     HydraulicStep,
     LocalInertialGeometry,
+    control_momentum_weight,
     donor_cells_by_cell,
     resolve_flags,
 )
@@ -251,11 +252,13 @@ def _build_kernels(numba: Any) -> SimpleNamespace:
     @jit
     def local_kernel(ny, nx, hc, z, active, fx_type, fx_zmax, fx_fric, fx_kb, fx_sign, fy_type, fy_zmax, fy_fric, fy_kb,
                      fy_sign, qx_old, qy_old, dt, dx, dt_over_dx, dtdx_area, area, rtol, donor_limiter, implicit_friction,
-                     qx, qy, hfx, hfy, h_new, speed, fvx, fvy, ox, oy, scratch, maxima, counts):
+                     centred, theta, half, qx, qy, hfx, hfy, h_new, speed, fvx, fvy, ox, oy, scratch, maxima, counts):
         """Local inertia on flat arrays: x faces (ny, nx+1), y faces (ny+1, nx), cells (ny, nx), all row-major. `scratch`
         rows: 0 h_new - h_c, 1 balance scale, 2 limiter phi, 3 limited-volume operand. maxima: balance residual, max h_f on the
         x faces, max h_f on the y faces. counts[0] = limited cells. `implicit_friction` selects the opt-in implicit
-        quadratic face friction (False: the original lagged arithmetic, untouched)."""
+        quadratic face friction (False: the original lagged arithmetic, untouched). `centred` (False = the original numerator,
+        untouched) selects the opt-in q-centred old momentum `theta q + half (q_minus + q_plus)` along the face axis; a
+        neighbour that is not an interior (type 1) face contributes the face's own q (see `centred_face_momentum`)."""
         flags = np.int64(0)
         nxf = nx + 1
         max_hfx = -np.inf
@@ -292,7 +295,13 @@ def _build_kernels(numba: Any) -> SimpleNamespace:
                         xx = top - fx_zmax[f]
                         hf1 = xx if (xx >= 0.0 or xx != xx) else 0.0  # noqa: PLR0124  (np.maximum(x, 0.0))
                         grad = (eta_b - eta_a) / dx
-                        numerator = qo - (((grav * hf1) * dt) * grad)
+                        if centred:
+                            qm = qx_old[f - 1] if (j > 0 and fx_type[f - 1] == 1) else qo
+                            qp = qx_old[f + 1] if (j < nx and fx_type[f + 1] == 1) else qo
+                            qb = (theta * qo) + (half * (qm + qp))
+                        else:
+                            qb = qo
+                        numerator = qb - (((grav * hf1) * dt) * grad)
                         if qo != 0.0:
                             fr = ((dt * (fx_fric[f] / 8.0)) * abs(qo)) / (hf1 * hf1)
                         else:
@@ -346,7 +355,13 @@ def _build_kernels(numba: Any) -> SimpleNamespace:
                         xx = top - fy_zmax[g]
                         hf1 = xx if (xx >= 0.0 or xx != xx) else 0.0  # noqa: PLR0124
                         grad = (eta_b - eta_a) / dx
-                        numerator = qo - (((grav * hf1) * dt) * grad)
+                        if centred:
+                            qm = qy_old[g - nx] if (i > 0 and fy_type[g - nx] == 1) else qo
+                            qp = qy_old[g + nx] if (i < ny and fy_type[g + nx] == 1) else qo
+                            qb = (theta * qo) + (half * (qm + qp))
+                        else:
+                            qb = qo
+                        numerator = qb - (((grav * hf1) * dt) * grad)
                         if qo != 0.0:
                             fr = ((dt * (fy_fric[g] / 8.0)) * abs(qo)) / (hf1 * hf1)
                         else:
@@ -492,6 +507,8 @@ def kernel_provenance() -> dict[str, Any]:
         "kernels": ["explicit_kernel", "local_kernel"],
         "friction_treatments": "local_kernel branches per launch on `implicit_friction` (lagged = original arithmetic; "
                                "implicit_quadratic = device-style `implicit_flux`, + - * / and sqrt only)",
+        "momentum_weight": "local_kernel branches per launch on `centred` (theta != 1: q-centred old momentum in the pressure "
+                           "numerator only; theta == 1 runs the original arithmetic)",
         "column": "hydrology_numba.prepared_column_step on a HydrologyContext prepared once (no infiltration formula here)",
         "hydrology_numba_sha256": hashlib.sha256(here.with_name("hydrology_numba.py").read_bytes()).hexdigest(),
         "numba_options": {"fastmath": False, "parallel": False, "nogil": True, "boundscheck": False,
@@ -657,6 +674,7 @@ class NumbaSurfaceRouter(CpuSurfaceRouter):
     def _current_seal(self) -> tuple:
         ctx, ctl = self._context, self.control
         return (ctx.method, ctx.shape, ctx.dx_m, ctx.n_cells, ctx.n_active, ctl.cfl_max, ctl.limiter, ctl.friction_treatment,
+                control_momentum_weight(ctl), type(ctl),
                 id(ctx))
 
     def _guard(self, method: str) -> tuple[NumbaExperimentalContext, float, str]:
@@ -677,6 +695,9 @@ class NumbaSurfaceRouter(CpuSurfaceRouter):
             raise ExperimentalHydrologyError("the static array set differs from the sealed one; refusing")
         for fingerprint in ctx.fingerprints:
             _check_array(fingerprint[0], ctx.arrays.get(fingerprint[0]), fingerprint, read_only=True)
+        if ctx.method == "explicit" and control_momentum_weight(self.control) != 1.0:
+            raise ExperimentalHydrologyError("momentum_weight belongs to the local-inertial method; refusing before any "
+                                             "compiled call")
         if ctx.method == "explicit" and self.control.friction_treatment != "lagged":
             raise ExperimentalHydrologyError("friction_treatment belongs to the local-inertial method; refusing before any "
                                              "compiled call")
@@ -756,11 +777,14 @@ class NumbaSurfaceRouter(CpuSurfaceRouter):
         counts = np.zeros(1, dtype=np.int64)
         donor = limiter == "donor"
         implicit = self.control.friction_treatment == "implicit_quadratic"  # sealed: `_guard` checked the seal just above
+        theta = control_momentum_weight(self.control)  # sealed as well
+        centred = theta != 1.0
+        half = (1.0 - theta) / 2.0
         a = ctx.array
         flags = int(_kernels().local(
             ny, nx, hc, a("z"), a("active"), a("fx_type"), a("fx_zmax"), a("fx_fric"), a("fx_kb"), a("fx_sign"), a("fy_type"),
             a("fy_zmax"), a("fy_fric"), a("fy_kb"), a("fy_sign"), qx_old, qy_old, dt, dx, dt_over_dx, dtdx_area, area,
-            BALANCE_RTOL, donor, implicit, qx, qy, hfx, hfy, h_new, speed, fvx, fvy, ox, oy, scratch, maxima, counts))
+            BALANCE_RTOL, donor, implicit, centred, theta, half, qx, qy, hfx, hfy, h_new, speed, fvx, fvy, ox, oy, scratch, maxima, counts))
         limited_cells, limited_volume = 0, 0.0
         with np.errstate(all="ignore"):
             if donor:
@@ -838,6 +862,7 @@ class NumbaHydraulicSolver(CpuHydraulicSolver):
         ctx, hyd = self._context, self._hydrology
         ctl = self.control
         return (ctx.method, ctx.shape, ctx.dx_m, ctx.n_cells, ctx.n_active, ctl.cfl_max, ctl.limiter, ctl.friction_treatment,
+                control_momentum_weight(ctl), type(ctl),
                 id(ctx), id(hyd), hyd.shape, hyd.n_cells, hyd.dx_m, hyd.model_code)
 
     def _guard(self, method: str) -> tuple[NumbaExperimentalContext, hn.HydrologyContext, float, str]:
@@ -869,6 +894,9 @@ class NumbaHydraulicSolver(CpuHydraulicSolver):
         if (hyd.active.shape != (n,) or hyd.conveyance.shape != (n,) or hyd.column_static.shape != (n, 6)
                 or hyd.n_cells != n or hyd.shape != ctx.shape):
             raise ExperimentalHydrologyError("the column context's arrays do not match the lateral context; refusing")
+        if ctx.method == "explicit" and control_momentum_weight(self.control) != 1.0:
+            raise ExperimentalHydrologyError("momentum_weight belongs to the local-inertial method; refusing before any "
+                                             "compiled call")
         if ctx.method == "explicit" and self.control.friction_treatment != "lagged":
             raise ExperimentalHydrologyError("friction_treatment belongs to the local-inertial method; refusing before any "
                                              "compiled call")

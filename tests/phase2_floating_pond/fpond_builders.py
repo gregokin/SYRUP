@@ -60,6 +60,13 @@ def make(*, surface=None, depth=0.0, backend="numpy", bottom="open", saturation=
     return ev, state, bed, ctx, vert, owner
 
 
+def _off():
+    """EXPLICIT donor-limiter off for the dense/windowed twin fixtures: native Windowed + floating + donor (the local-inertial default) is refused as unqualified, and the twins must share one hydraulic identity."""
+    from maple_syrup.experimental_hydrology import HydraulicControl
+
+    return HydraulicControl(limiter="off")
+
+
 def _windowed_helpers():
     p = Path(__file__).resolve().parents[1] / "pond_windowed" / "windowed_helpers.py"
     import sys
@@ -93,7 +100,7 @@ def make_pair(tmp_path, *, surface=None, depth=0.003, backend="numpy", bottom="o
         cfg = config(backend=backend, bottom=bottom, **cfg_kw)
         owner = nfs.initialize_native_floating_soil(native_bed(bed, c), cfg, initial_relative_saturation=saturation, available_bytes_fn=AVAIL)
         vert = fp.FloatingPondVertical(owner, available_bytes_fn=AVAIL)
-        ctl = wh.control_for(be, windowed=windowed, max_dt_s=max_dt_s, deep_publication=deep_publication)
+        ctl = wh.control_for(be, windowed=windowed, max_dt_s=max_dt_s, deep_publication=deep_publication, hydraulic=_off())
         sp = splash_parameters(np.linspace(0.4, 3.0, NC), xp=np) if splash else None
         ev = PondEvent(c, None, plot1_sediment_parameters(xp=np), constant_rainfall(0.0, end_s, rain_mm_h), topo, control=ctl, policy=policy, splash=sp, floating_vertical=vert)
         out.append((ev, ev.initial_state(bed, vert.initial_soil_water()), vert, owner, bed, c))

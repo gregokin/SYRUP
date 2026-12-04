@@ -36,6 +36,9 @@ def main():
     meta = json.loads((HERE / 'current_methods_metadata.json').read_text(encoding='utf-8'))
     rec = json.loads((HERE / 'current_methods_build.json').read_text(encoding='utf-8'))
     docx = HERE / meta['document']['docx']
+    archived = HERE / 'SYRUP_Model_Structure_and_Physics_current_methods_20261130.docx'
+    if archived.is_file():  # since 2026-12-03 the unsuffixed file is the newer edition; this verifier checks the preserved 2026-11-30 copy
+        docx = archived
 
     # 1. build record and inputs
     check('docx sha256 equals build record', sha(docx) == rec['output']['sha256'])

@@ -191,7 +191,7 @@ def _plan(admission: Any, config: Any, g: dict, host_available_bytes_fn: Any, de
     tg = lc.topology_graph_terms(ny, nx, len(config.outlets))
     graph_dev = int(tg["graph_retained_outputs"])
     topo_host_retained = int(tg["retained_bytes"])  # the full CPU bound: conservative for the host (the graph is counted on the host too)
-    control = HydraulicControl()
+    control = HydraulicControl(limiter="off")  # EXPLICIT off: the qualified fixed-bed layered-storm workflow keeps its historical positivity-by-rejection numerics (the local-inertial default is now the donor limiter)
     own = ls.estimate_layered_memory(L, (ny, nx), backend="cuda", limiter=control.limiter, reserve_bytes=0, extra_reserve_bytes=extra, n_species=S,
                                      diffusion_mode=config.layers.diffusion_mode, native_bed=True, n_classes=K, native_reserve_bytes=native)
     evap = se.estimate_evaporation_memory(N, backend="cuda", reserve_bytes=0, extra_reserve_bytes=0)
@@ -464,7 +464,7 @@ def prepare_layered_cuda_case(prep: Any, config: Any, *, caller_host_reserve_byt
         del rate
         matrix = mi.prepare_matrix(column, conductivity_m_s=dflat(config.matrix[0]), suction_m=dflat(config.matrix[1]), vegetation_factor=dflat(config.matrix[2]))
         evaporation = se.prepare_evaporation(column, config.partition)
-        router = build_surface_router("local_inertial", graph, backend="cuda", geometry=topo.geometry, control=HydraulicControl(), reserve_bytes=0,
+        router = build_surface_router("local_inertial", graph, backend="cuda", geometry=topo.geometry, control=HydraulicControl(limiter="off"), reserve_bytes=0,
                                       available_bytes_fn=net_device)
         cover = dfull(config.cover)
         lop = wl.prepare_lifecycle(column, preferential, matrix, router, graph, topo, evaporation, cover, bed=bed, context=ctx, native_reserve_bytes=native,

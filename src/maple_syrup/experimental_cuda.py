@@ -68,6 +68,7 @@ from maple_syrup.experimental_hydrology import (
     LocalInertialGeometry,
     _check_control,
     advance_time,
+    control_momentum_weight,
     check_dt_cap,
     check_state_time,
     compose_hydraulic_step,
@@ -111,7 +112,8 @@ REDUCE_THREADS = 256
 PACKET_WORDS = 16
 _KERNELS = {
     "explicit": ("maple_syrup_exp_face", "maple_syrup_exp_cell", "maple_syrup_exp_reduce"),
-    "local_inertial": ("maple_syrup_li_face_x", "maple_syrup_li_face_y", "maple_syrup_li_phi", "maple_syrup_li_scale_x",
+    "local_inertial": ("maple_syrup_li_face_x", "maple_syrup_li_face_y", "maple_syrup_li_face_x_centred",
+                       "maple_syrup_li_face_y_centred", "maple_syrup_li_phi", "maple_syrup_li_scale_x",
                        "maple_syrup_li_scale_y", "maple_syrup_li_cell", "maple_syrup_li_reduce"),
 }
 _ALL_KERNELS = _KERNELS["explicit"] + _KERNELS["local_inertial"]
@@ -343,7 +345,7 @@ __device__ __forceinline__ double implicit_quadratic_flux(const double qs, const
 __device__ __forceinline__ void li_face(
     const int type, const long long A, const long long B, const int sign, const double zmax, const double fric,
     const double kb, const double q_old, const double* z, const double* h, const double dt, const double dx,
-    const double g, const int implicit_friction, double* q_out, double* hf_out, unsigned char* flag_out)
+    const double g, const int implicit_friction, const double q_num, double* q_out, double* hf_out, unsigned char* flag_out)
 {
     unsigned char flag = 0;
     if (!isfinite(q_old)) flag |= 1;
@@ -358,7 +360,7 @@ __device__ __forceinline__ void li_face(
         hf = hf1;
         if (hf1 > 0.0) {
             const double grad = __ddiv_rn(__dsub_rn(etaB, etaA), dx);
-            const double num = __dsub_rn(q_old, __dmul_rn(__dmul_rn(__dmul_rn(g, hf1), dt), grad));
+            const double num = __dsub_rn(q_num, __dmul_rn(__dmul_rn(__dmul_rn(g, hf1), dt), grad));
             if (implicit_friction != 0) {
                 q = implicit_quadratic_flux(num, hf1, fric, dt);
             } else {
@@ -392,7 +394,7 @@ extern "C" __global__ void maple_syrup_li_face_x(
     const long long j = f - i * (nx + 1);
     const long long A = j >= 1 ? i * nx + (j - 1) : -1;
     const long long B = j < nx ? i * nx + j : -1;
-    li_face((int)ftype[f], A, B, (int)fsign[f], zmax[f], fric[f], kb[f], q_old[f], z, h_c, dt, dx, g, implicit_friction,
+    li_face((int)ftype[f], A, B, (int)fsign[f], zmax[f], fric[f], kb[f], q_old[f], z, h_c, dt, dx, g, implicit_friction, q_old[f],
             &q_new[f], &hf_row[f], &fflag[f]);
 }
 
@@ -408,7 +410,51 @@ extern "C" __global__ void maple_syrup_li_face_y(
     const long long j = f - i * nx;
     const long long A = i >= 1 ? (i - 1) * nx + j : -1;
     const long long B = i < ny ? i * nx + j : -1;
-    li_face((int)ftype[f], A, B, (int)fsign[f], zmax[f], fric[f], kb[f], q_old[f], z, h_c, dt, dx, g, implicit_friction,
+    li_face((int)ftype[f], A, B, (int)fsign[f], zmax[f], fric[f], kb[f], q_old[f], z, h_c, dt, dx, g, implicit_friction, q_old[f],
+            &q_new[f], &hf_row[f], &fflag[f]);
+}
+
+// OPT-IN q-centred momentum (de Almeida et al. 2012): the OLD momentum in the pressure numerator is
+// theta q_i + half (q_{i-1} + q_{i+1}) along the face axis, half = (1 - theta)/2 from the host. Neighbours that are not interior
+// (type 1) faces, or are off the array, contribute the face's own q. Same li_face otherwise (friction keeps |q_old|). Reads
+// only the old array; separate kernels so the default launches are the unchanged ones.
+extern "C" __global__ void maple_syrup_li_face_x_centred(
+    const long long ny, const long long nx, const double* z, const double* h_c, const signed char* ftype,
+    const double* zmax, const double* fric, const double* kb, const signed char* fsign, const double* q_old,
+    double* q_new, double* hf_row, unsigned char* fflag, const double dt, const double dx, const double g,
+    const int implicit_friction, const double theta, const double half)
+{
+    const long long f = (long long)blockIdx.x * (long long)blockDim.x + (long long)threadIdx.x;
+    if (f >= ny * (nx + 1)) return;
+    const long long i = f / (nx + 1);
+    const long long j = f - i * (nx + 1);
+    const long long A = j >= 1 ? i * nx + (j - 1) : -1;
+    const long long B = j < nx ? i * nx + j : -1;
+    const double qo = q_old[f];
+    const double qm = (j >= 1 && ftype[f - 1] == 1) ? q_old[f - 1] : qo;
+    const double qp = (j < nx && ftype[f + 1] == 1) ? q_old[f + 1] : qo;
+    const double qb = __dadd_rn(__dmul_rn(theta, qo), __dmul_rn(half, __dadd_rn(qm, qp)));
+    li_face((int)ftype[f], A, B, (int)fsign[f], zmax[f], fric[f], kb[f], qo, z, h_c, dt, dx, g, implicit_friction, qb,
+            &q_new[f], &hf_row[f], &fflag[f]);
+}
+
+extern "C" __global__ void maple_syrup_li_face_y_centred(
+    const long long ny, const long long nx, const double* z, const double* h_c, const signed char* ftype,
+    const double* zmax, const double* fric, const double* kb, const signed char* fsign, const double* q_old,
+    double* q_new, double* hf_row, unsigned char* fflag, const double dt, const double dx, const double g,
+    const int implicit_friction, const double theta, const double half)
+{
+    const long long f = (long long)blockIdx.x * (long long)blockDim.x + (long long)threadIdx.x;
+    if (f >= (ny + 1) * nx) return;
+    const long long i = f / nx;
+    const long long j = f - i * nx;
+    const long long A = i >= 1 ? (i - 1) * nx + j : -1;
+    const long long B = i < ny ? i * nx + j : -1;
+    const double qo = q_old[f];
+    const double qm = (i >= 1 && ftype[f - nx] == 1) ? q_old[f - nx] : qo;
+    const double qp = (i < ny && ftype[f + nx] == 1) ? q_old[f + nx] : qo;
+    const double qb = __dadd_rn(__dmul_rn(theta, qo), __dmul_rn(half, __dadd_rn(qm, qp)));
+    li_face((int)ftype[f], A, B, (int)fsign[f], zmax[f], fric[f], kb[f], qo, z, h_c, dt, dx, g, implicit_friction, qb,
             &q_new[f], &hf_row[f], &fflag[f]);
 }
 
@@ -1134,12 +1180,22 @@ def _local_inertial_lateral(cp, sctx: CudaSurfaceContext, control: HydraulicCont
     f64, i64, i32 = np.float64, np.int64, np.int32
     limiter = control.limiter == "donor"
     implicit = control.friction_treatment == "implicit_quadratic"  # `control` comes from the caller's guard (sealed value)
-    _launch("maple_syrup_li_face_x", _blocks(nxf), ELEMENT_THREADS,
-            (i64(ny), i64(nx), z, h_c, a("fx_type"), a("fx_zmax"), a("fx_fric"), a("fx_kb"), a("fx_sign"), qx_old, qx_new,
-             hfx, fflag_x, f64(dt), f64(dx), f64(GRAVITY_M_S2), i32(1 if implicit else 0)))
-    _launch("maple_syrup_li_face_y", _blocks(nyf), ELEMENT_THREADS,
-            (i64(ny), i64(nx), z, h_c, a("fy_type"), a("fy_zmax"), a("fy_fric"), a("fy_kb"), a("fy_sign"), qy_old, qy_new,
-             hfy, fflag_y, f64(dt), f64(dx), f64(GRAVITY_M_S2), i32(1 if implicit else 0)))
+    theta = control_momentum_weight(control)  # sealed (re-validated by the caller's guard)
+    if theta == 1.0:  # the original kernels, untouched
+        _launch("maple_syrup_li_face_x", _blocks(nxf), ELEMENT_THREADS,
+                (i64(ny), i64(nx), z, h_c, a("fx_type"), a("fx_zmax"), a("fx_fric"), a("fx_kb"), a("fx_sign"), qx_old, qx_new,
+                 hfx, fflag_x, f64(dt), f64(dx), f64(GRAVITY_M_S2), i32(1 if implicit else 0)))
+        _launch("maple_syrup_li_face_y", _blocks(nyf), ELEMENT_THREADS,
+                (i64(ny), i64(nx), z, h_c, a("fy_type"), a("fy_zmax"), a("fy_fric"), a("fy_kb"), a("fy_sign"), qy_old, qy_new,
+                 hfy, fflag_y, f64(dt), f64(dx), f64(GRAVITY_M_S2), i32(1 if implicit else 0)))
+    else:
+        half = (1.0 - theta) / 2.0
+        _launch("maple_syrup_li_face_x_centred", _blocks(nxf), ELEMENT_THREADS,
+                (i64(ny), i64(nx), z, h_c, a("fx_type"), a("fx_zmax"), a("fx_fric"), a("fx_kb"), a("fx_sign"), qx_old, qx_new,
+                 hfx, fflag_x, f64(dt), f64(dx), f64(GRAVITY_M_S2), i32(1 if implicit else 0), f64(theta), f64(half)))
+        _launch("maple_syrup_li_face_y_centred", _blocks(nyf), ELEMENT_THREADS,
+                (i64(ny), i64(nx), z, h_c, a("fy_type"), a("fy_zmax"), a("fy_fric"), a("fy_kb"), a("fy_sign"), qy_old, qy_new,
+                 hfy, fflag_y, f64(dt), f64(dx), f64(GRAVITY_M_S2), i32(1 if implicit else 0), f64(theta), f64(half)))
     if limiter:
         _launch("maple_syrup_li_phi", _blocks(n), ELEMENT_THREADS,
                 (i64(ny), i64(nx), qx_new, qy_new, h_c, phi, outv_row, f64(dtdx_area), f64(area), f64(LIMITER_SAFETY)))
@@ -1152,8 +1208,13 @@ def _local_inertial_lateral(cp, sctx: CudaSurfaceContext, control: HydraulicCont
              bal_row, sc_row, hfx, hfy, fflag_x, fflag_y, phi, outv_row, packet, i32(1 if limiter else 0), f64(area), f64(dx),
              f64(dtdx_area), f64(dt_over_dx), f64(GRAVITY_M_S2), f64(control.cfl_max), f64(BALANCE_RTOL),
              f64(BALANCE_RTOL * (sctx.n_active + 2) * area)))
-    _resolve_packet(to_host(packet), "local_inertial", control, mask_input_bit=mask_input_bit)  # the ONE counted read
+    words = to_host(packet)  # the ONE counted read
+    _resolve_packet(words, "local_inertial", control, mask_input_bit=mask_input_bit)
     view_f, view_i = packet.view(np.float64), packet.view(np.int64)
+    if limiter:  # donor diagnostics as HOST numbers from the packet already downloaded above (words 11 and 12): no new device read; the limiter-off step keeps its device views unchanged
+        limited_cells, limited_volume = int(words.view(np.int64)[11]), float(words.view(np.float64)[12])
+    else:
+        limited_cells, limited_volume = view_i[11], view_f[12]
     grid = sctx.shape
     qx_state, qy_state = qx_new.reshape(ny, nx + 1), qy_new.reshape(ny + 1, nx)
     return SurfaceStep(
@@ -1162,7 +1223,7 @@ def _local_inertial_lateral(cp, sctx: CudaSurfaceContext, control: HydraulicCont
         velocity_m_s=speed.reshape(grid), face_volume_m3={"x": dtdx_area * qx_state, "y": dtdx_area * qy_state},
         used_flux_m2_s={"x": qx_state, "y": qy_state}, export_m3=view_f[4], outlet_discharge_m3_s=view_f[7],
         storage_change_m3=view_f[3], budget_residual_m3=view_f[5], max_cfl=view_f[1],
-        max_cell_balance_residual_m=view_f[2], limited_cells=view_i[11], limited_volume_m3=view_f[12],
+        max_cell_balance_residual_m=view_f[2], limited_cells=limited_cells, limited_volume_m3=limited_volume,
         cfl_kind=CFL_NAMES["local_inertial"],
         face_flow_depth_m={"x": hfx.reshape(ny, nx + 1), "y": hfy.reshape(ny + 1, nx)})
 
@@ -1209,7 +1270,8 @@ class CudaSurfaceRouter:
 
     @staticmethod
     def _current_seal(ctx: Any, control: Any) -> tuple:
-        return (ctx.method, ctx.shape, ctx.dx_m, control.cfl_max, control.limiter, control.friction_treatment, id(ctx))
+        return (ctx.method, ctx.shape, ctx.dx_m, control.cfl_max, control.limiter, control.friction_treatment,
+                control_momentum_weight(control), type(control), id(ctx))
 
     @property
     def xp(self):
@@ -1255,6 +1317,8 @@ class CudaSurfaceRouter:
                                              "sealed at construction; refusing before any launch")
         if ctx.method == "explicit" and control.limiter != "off":
             raise ExperimentalHydrologyError("the donor limiter belongs to the local-inertial method")
+        if ctx.method == "explicit" and control_momentum_weight(control) != 1.0:
+            raise ExperimentalHydrologyError("momentum_weight belongs to the local-inertial method")
         if ctx.method == "explicit" and control.friction_treatment != "lagged":
             raise ExperimentalHydrologyError("friction_treatment belongs to the local-inertial method")
         return cp, ctx, control
@@ -1290,7 +1354,8 @@ class CudaSurfaceRouter:
     def describe(self) -> dict[str, Any]:
         return {"operation": "surface-only lateral stage", "method": self.method, "implementation": self.implementation,
                 "control": {"cfl_max": self.control.cfl_max, "limiter": self.control.limiter,
-                            "friction_treatment": self.control.friction_treatment},
+                            "friction_treatment": self.control.friction_treatment,
+                            "momentum_weight": control_momentum_weight(self.control)},
                 "cfl_kind": CFL_NAMES[self.method], "context": self.context.summary(), "memory": self._memory.as_dict(),
                 "kernels": kernel_provenance(), "transfer_scope": TRANSFER_SCOPE, "qualification": QUALIFICATION_STATUS,
                 "host_reads_per_step": "one counted lateral packet (the input depth is validated inside it)"}
@@ -1353,7 +1418,8 @@ class CudaHydraulicSolver:
 
     @staticmethod
     def _current_seal(ctx: Any, control: Any) -> tuple:
-        return (ctx.method, ctx.shape, ctx.dx_m, control.cfl_max, control.limiter, control.friction_treatment, id(ctx))
+        return (ctx.method, ctx.shape, ctx.dx_m, control.cfl_max, control.limiter, control.friction_treatment,
+                control_momentum_weight(control), type(control), id(ctx))
 
     @property
     def xp(self):
@@ -1399,6 +1465,8 @@ class CudaHydraulicSolver:
                                              "sealed at construction; refusing before any launch")
         if ctx.method == "explicit" and control.limiter != "off":
             raise ExperimentalHydrologyError("the donor limiter belongs to the local-inertial method")
+        if ctx.method == "explicit" and control_momentum_weight(control) != 1.0:
+            raise ExperimentalHydrologyError("momentum_weight belongs to the local-inertial method")
         if ctx.method == "explicit" and control.friction_treatment != "lagged":
             raise ExperimentalHydrologyError("friction_treatment belongs to the local-inertial method")
         return cp, ctx, control
@@ -1430,7 +1498,8 @@ class CudaHydraulicSolver:
     def describe(self) -> dict[str, Any]:
         return {"method": self.method, "implementation": self.implementation,
                 "control": {"cfl_max": self.control.cfl_max, "limiter": self.control.limiter,
-                            "friction_treatment": self.control.friction_treatment},
+                            "friction_treatment": self.control.friction_treatment,
+                            "momentum_weight": control_momentum_weight(self.control)},
                 "cfl_kind": CFL_NAMES[self.method], "context": self.context.summary(),
                 "kernels": kernel_provenance(), "transfer_scope": TRANSFER_SCOPE, "qualification": QUALIFICATION_STATUS}
 

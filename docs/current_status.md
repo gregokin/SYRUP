@@ -2,6 +2,13 @@
 
 *MAPLE–SYRUP: Sediment Yield, Runoff, and Underground Plumbing.* This is the short authoritative status page. It summarizes what is implemented, what the present defaults are, what the later studies did and did not establish, and what remains open. Dated design pages, phase plans and qualification records elsewhere in `docs/` keep their original wording as **history**; where one of them disagrees with this page about the present state, this page and the records it links to govern. No model source, receipt, pin or study datum was changed to produce this page.
 
+## 0. Pond options publication — 2026-12-03 (supersedes the older Pond-limiter wording)
+
+* The donor limiter is the **default** of the local-inertial Pond control (explicit `"off"` remains; the explicit method resolves an omitted limiter to `off`; Method 5 and implicit pressure keep their own positivity (Method 5 has no limiter, friction or weight option; implicit pressure has single-valued limiter and friction options and no weight); damping weight default 1.0). Native Windowed + floating + donor is refused with an explicit-off message. See [pond_hydraulics_options.md](pond_hydraulics_options.md).
+* `maple-syrup-pond --config run.yaml` runs the real `PondEvent` (local-inertial/damped, Method 5, implicit pressure; numpy/numba/cuda selection) on a verified Plot 1-schema case with the bucket column and Dense bed. Floating/layered soil and Windowed storage stay Python-API features (documented interface gap).
+* Identity of this publication: SYRUP package 189 files `32ffbdb3…` (corrected source; the predecessor delivery was `e43440dc…`), MAPLE `fbc504bb…/412`, integration parent (BASE) `2beee2a3…`; the package digest is the exact code identity and the publication is the Git commit that contains this documentation. Independently verified by Root on the corrected source: `tests/pond_cli` on the CPU 68 passed, 1 skipped; `tests/pond_cli_cuda` on physical GPU0 3 passed; the native four-face donor control passed on CPU and GPU. This is bounded evidence, not a full-suite-green claim. Public results of the options: [pond_comparison_results.md](pond_comparison_results.md). Details, honest non-passes and not-run items: [pond_publication_qualification.md](pond_publication_qualification.md).
+* The section 1 identity table below is the 2026-11-30 record and is **historical** for the Pond work.
+
 ## 1. Source identity
 
 | Item | Value |
@@ -44,7 +51,7 @@ The Phase 3 plan has been followed by dry-window calibration and by 160-day JORN
 
 ## 5. Small closed-pond completion case
 
-Documented in the methods manual (Section 17); in short: the original communicating 3×5 closed basin failed to certify quiet within the recorded test windows; a one-wet-cell variant passed. The cause is unresolved. See the [pond follow-up](subsurface_hydrology/pond_completion_followup.md) and that section for the distinct first-quiet and post-settlement cases. The changed passing fixture is a test-scope correction, not a fix to the communicating case.
+The historical local-inertial result is documented in the methods manual (Section 17): the original communicating 3×5 closed basin failed to certify quiet within the recorded test windows; a one-wet-cell variant passed. That passing fixture did not fix the communicating case. The separately qualified implicit-pressure option now completes the four original Dense pond controls at 159.75, 279.75, 169.75 and 125 seconds with the original gates, on the earlier 188-file source. This is a bounded alternative-solver result, not universal completion or Windowed qualification. See [the comparison summary](pond_comparison_results.md), Section 17.5, and the [historical follow-up](subsurface_hydrology/pond_completion_followup.md).
 
 ## 6. Open items
 

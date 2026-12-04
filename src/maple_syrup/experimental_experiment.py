@@ -3,7 +3,7 @@
     python -m maple_syrup.experimental_experiment --case-dir outputs/plot1 --output-dir outputs/exp_explicit \\
         --solver explicit --backend numpy --max-dt-s 1 --end-s 5400 --allow-maple-source-change
     python -m maple_syrup.experimental_experiment --case-dir outputs/plot1 --output-dir outputs/exp_li_gpu \\
-        --solver local_inertial --backend cupy --max-dt-s 1 --limiter off
+        --solver local_inertial --backend cupy --max-dt-s 1 --limiter donor
 
 `--solver explicit|local_inertial` selects the candidate (`experimental_hydrology` documents the equations, CFL/positivity
 bounds, the Darcy normal-flow outlet boundary of the local-inertial run and the optional donor limiter); `--backend numpy` runs
@@ -193,7 +193,7 @@ def run_plot1_experiment(
     end_s: float | None = None,
     report_every_s: float = 60.0,
     cfl_max: float = DEFAULT_CFL_MAX,
-    limiter: str = "off",
+    limiter: str | None = None,  # method-aware default: "donor" for local_inertial, "off" for explicit; an explicit "donor" with the explicit solver is refused
     min_dt_s: float = 1.0 / 1024.0,
     max_retries: int = 10,
     max_steps: int = 10_000_000,
@@ -218,6 +218,8 @@ def run_plot1_experiment(
         raise StormError(f"backend must be 'numpy' or 'cupy', got {backend!r}")
     requested = {"backend": backend, "implementation": implementation}  # what the caller asked for (None = defaulted)
     backend, implementation = resolve_implementation(backend, implementation)
+    if limiter is None:
+        limiter = "donor" if solver == "local_inertial" else "off"  # resolved BEFORE any mutation and recorded in the summary numerics
     if limiter not in LIMITERS:
         raise StormError(f"limiter must be one of {LIMITERS}, got {limiter!r}")
     max_dt = _positive(max_dt_s, "max_dt_s")
@@ -557,8 +559,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--end-s", type=float, default=None, help="default: the legacy stormlength (5400 s for Plot 1)")
     parser.add_argument("--report-every-s", type=float, default=60.0)
     parser.add_argument("--cfl-max", type=float, default=DEFAULT_CFL_MAX, help="CFL bound in (0, 0.5]")
-    parser.add_argument("--limiter", default="off", choices=LIMITERS,
-                        help="'donor' = documented conservative positivity limiter (local inertia only); default off")
+    parser.add_argument("--limiter", default=None, choices=LIMITERS,
+                        help="'donor' = documented conservative positivity limiter (local inertia only). Omitted: donor for --solver local_inertial, off for --solver explicit; "
+                             "'--limiter off' keeps the historical positivity-by-rejection behaviour; '--limiter donor' with --solver explicit is refused")
     parser.add_argument("--snapshot-times-s", default=None, help="comma-separated times for synchronous snapshot maps")
     parser.add_argument("--min-dt-s", type=float, default=1.0 / 1024.0)
     parser.add_argument("--max-retries", type=int, default=10)

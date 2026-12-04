@@ -7,6 +7,7 @@ from pathlib import Path
 import fpond_builders as fb
 import numpy as np
 
+from maple_syrup.experimental_hydrology import HydraulicControl
 from maple_syrup import floating_pond as fp
 from maple_syrup import floating_preferential_infiltration as fpi
 from maple_syrup import native_floating_soil as nfs
@@ -39,7 +40,7 @@ def build(workdir: Path, *, backend: str = "numpy", windowed: bool = False, pref
                                                  available_bytes_fn=AVAIL)
     vert = fp.FloatingPondVertical(owner, available_bytes_fn=AVAIL, preferential=pref)
     be = type("B", (), {"hydraulics": backend, "xp": np})()
-    ctl = wh.control_for(be, windowed=windowed, max_dt_s=0.2)
+    ctl = wh.control_for(be, windowed=windowed, max_dt_s=0.2, hydraulic=HydraulicControl(limiter="off"))  # explicit off: Windowed+floating+donor is refused; dense twin shares the identity
     ev = PondEvent(c, None, plot1_sediment_parameters(xp=np), constant_rainfall(0.0, 1000.0, 300.0), topo, control=ctl, splash=splash_parameters(np.linspace(0.4, 3.0, fb.NC), xp=np), floating_vertical=vert)
     return ev, ev.initial_state(bed, vert.initial_soil_water()), vert
 

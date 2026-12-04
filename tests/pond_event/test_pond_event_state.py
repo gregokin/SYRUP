@@ -78,8 +78,11 @@ def test_construction_and_state_refusals(cpu):
         make_event(bed, replace(ctx, record_exchange_history=True), topo)
     with pytest.raises(PondBedError, match="windowed"):
         make_event(bed, replace(ctx, window_max_journal_records=10), topo)
-    with pytest.raises(PondEventError, match="donor limiter"):
-        make_event(bed, ctx, topo, control=PondEventControl(hydraulic=HydraulicControl(limiter="donor")))
+    assert make_event(bed, ctx, topo, control=PondEventControl(hydraulic=HydraulicControl(limiter="donor"))).control.hydraulic.limiter == "donor"  # opt-in donor now admitted (default off)
+    from maple_syrup.experimental_hydrology import ExperimentalHydrologyError
+
+    with pytest.raises(ExperimentalHydrologyError, match="limiter"):
+        make_event(bed, ctx, topo, control=PondEventControl(hydraulic=HydraulicControl(limiter="clip")))
     with pytest.raises(PondEventError, match="vegetation"):
         make_event(bed, ctx, topo, vegetation_cover_fraction=np.full((3, 4), 1.5))
     event_a = make_event(bed, ctx, topo, schedule=constant_rainfall(0.0, 10.0, 50.0))

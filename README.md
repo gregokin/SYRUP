@@ -34,6 +34,15 @@ CUDA storms are now available through an explicit backend choice; see
 [GPU hydrology results](docs/phase4s/performance.md). An explicit CUDA safeguarded Newton root solver for the same
 equation is available with independently verified complete-storm [GPU Newton results](docs/gpu_newton/results.md). Conservative GPU sediment is implemented and small-case qualified; large-domain qualification remains in progress. See the [conservative water usage and status](docs/conservative_water_usage.md).
 
+## Native Pond event from a parameter file (2026-12-03)
+
+```bash
+maple-syrup-pond --config cases/pond_cli_examples/local_inertial_donor_default.yaml --check
+maple-syrup-pond --config cases/pond_cli_examples/local_inertial_donor_default.yaml
+```
+
+One strict YAML file selects the Pond hydraulics (local inertial with the **default donor limiter** and optional damping weight, Method 5, implicit pressure), the backend (numpy/numba/cuda, never downgraded), timing, completion mode, checkpoints and outputs. It runs the actual `PondEvent` on a verified Plot 1-schema case (bucket column, Dense bed). Reference, defaults, support matrix, limits and citations: [docs/pond_hydraulics_options.md](docs/pond_hydraulics_options.md); verification and identity: [docs/pond_publication_qualification.md](docs/pond_publication_qualification.md). Nine runnable examples (every solver, CPU/GPU selection, donor default/off, damping, completion with checkpoints) are in `cases/pond_cli_examples/`. This command is separate from `maple-syrup-legacy` and the directed-solver event/windowed runners.
+
 ## Default run workflow (Phase 7f)
 
 Runs default to the Python/Numba replay of the MAHLERAN **legacy** sediment

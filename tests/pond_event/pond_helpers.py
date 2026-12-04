@@ -45,7 +45,7 @@ def backend_namespace(name):
     return SimpleNamespace(name=name, hydraulics="cuda", xp=backend.cupy_module())
 
 
-def make_bed(elevation, *, depth=0.0, mobile=None, xp=np, spec=None):
+def make_bed(elevation, *, depth=0.0, mobile=None, xp=np, spec=None, n_voxels=None):
     """Actual MAPLE `(BedState, BedContext)` on the surface `elevation (ny, nx)` (< 0.30 m), uniform default mixture."""
     from maple.core.backend import to_device, to_device_tree
     from maple.core.parameters.avalanching import AvalanchingSpec
@@ -63,7 +63,7 @@ def make_bed(elevation, *, depth=0.0, mobile=None, xp=np, spec=None):
 
     elevation = np.asarray(elevation, dtype=np.float64)
     ny, nx = elevation.shape
-    p = build_minimal_state(ny=ny, nx=nx, dx_m=DX, dy_m=DX)
+    p = build_minimal_state(ny=ny, nx=nx, dx_m=DX, dy_m=DX, **({} if n_voxels is None else {"n_voxels": int(n_voxels)}))  # `n_voxels` only for grids wider than the default 0.30 m probe column
     g = p.geometry
     fractions = np.asarray(DEFAULT_CLASS_FRACTIONS)
     request = (elevation * g.bulk_density_kg_m3 * g.dx_m * g.dy_m)[:, :, None] * fractions[None, None, :]

@@ -1,0 +1,18 @@
+# Native Pond run (maple-syrup-pond). Paths resolve against THIS file's directory; output.dir must not exist.
+# Run:  maple-syrup-pond --config local_inertial_damped_numba.yaml      (add --check to validate only)
+schema: maple_syrup.pond_run/1
+case:
+  kind: verified_plot1
+  dir: ../../outputs/pond_donor_limiter_20261201/case   # a case produced and verified by maple-syrup-plot1-import
+  avalanching: disabled                                  # required: the Pond event needs MAPLE avalanching off
+# q-centred momentum damping (0.7..1.0) with the default donor limiter, compiled CPU backend
+solver:
+  kind: local_inertial
+  momentum_weight: 0.9
+backend: numba
+time: {max_dt_s: 0.5}
+event:
+  end_s: 120.0
+output:
+  dir: ../../outputs/pond_cli_examples_runs/local_inertial_damped_numba
+  report_every_s: 30.0

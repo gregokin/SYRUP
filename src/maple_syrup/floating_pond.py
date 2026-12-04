@@ -21,8 +21,13 @@ the actual local surface depth once and the bottom export leaves once (both ente
 rain steps through the ordinary surface stage and the ordinary quiet monitor sees the new depth change (a fresh hold). The Green-Ampt history is SHARED bit for bit through the view (nothing reset, rescaled, copied or hashed).
 Properties are held during the event; the between-event texture refresh stays the cold `native_floating_soil` transaction.
 
-Limits (honest). CPU (NumPy/Numba) Dense bed only: a windowed bed (its pending-journal depth semantics belong to the separate base investigation) and CUDA are refused with a typed error, never downgraded; the GPU definitions
-live in `tests/phase2_floating_pond/test_gpu_definitions.py` and are unrun. `PondEvent.finalize` (the dry reset) is refused for a floating vertical; the continuing retained route is the only one. No restart/daily/output contract.
+Limits (honest). The vertical serves NumPy/Numba (host) AND CUDA owners with the genuine local-inertial router (`CudaSurfaceRouter` on the device); Dense and native Windowed beds are both served on that default path (the CUDA
+definitions live in `floating_pond_cuda` and `tests/phase2_floating_pond/test_gpu_definitions.py`; hardware qualification is recorded elsewhere, never here). Stage A of the layered-scheme task adds the two typed experimental
+surface algorithms (`pond_implicit_pressure`, `pond_method5`) on the Dense vertical (CPU numpy/numba, and CUDA since Stage B: `pond_implicit_cuda`, `pond_method5_cuda`): each consumes the SAME composed column stage (`surface_step(ColumnStep, state, dt)`), so the
+vertical runs once and nothing is a bucket; windowed storage with those two controls stays explicitly refused (never downgraded); the CUDA vertical and the event control must share one backend. `PondEvent.finalize` (the dry reset) is refused for a floating vertical; the continuing retained route is the only one.
+Method 5 specifics: after every `after_exchange` that returned surface water (ordinary and terminal) `PondEvent` calls `_FloatingSolver.reconcile_depth_source`, which re-derives the algebraic q = k h^{3/2} of ONLY the cells
+whose depth the capacity return changed (unchanged geometry: not a reroute, no water/history/clock change); a genuine net reroute still rebases the whole state. Method-5 wet-interevent evaporation (`step_day`) is refused before
+any stage runs (the surface-E sink is not composed into the directed run-on discharge). `bind_shape(shape, hydraulic)` is atomic and kind-aware (admission first, then publication; the conservative maximum over the kinds bound).
 """
 from __future__ import annotations
 
@@ -51,6 +56,11 @@ from maple_syrup.pond_hydraulics import (
     PondHydraulicsError,
     metadata_routing_graph,
 )
+from maple_syrup.pond_implicit_pressure import (
+    build_implicit_pressure_surface,
+    is_implicit_pressure_control,
+)
+from maple_syrup.pond_method5 import build_method5_surface, is_method5_control
 from maple_syrup.pond_network import PondTopology
 from maple_syrup.surface_routing import check_state_time
 
@@ -60,6 +70,51 @@ SUPPORTED_BACKENDS = ("numpy", "numba", "cuda")
 
 class FloatingPondError(RuntimeError):
     """Typed refusal of the floating Pond vertical (never a silent downgrade)."""
+
+
+def surface_kind(control: Any) -> str | None:
+    """"method5" / "implicit" for the two typed experimental surface algorithms, None for the genuine local-inertial `HydraulicControl` (the unchanged historical path)."""
+    if is_method5_control(control):
+        return "method5"
+    if is_implicit_pressure_control(control):
+        return "implicit"
+    return None
+
+
+def estimate_cuda_surface_bytes(kind: str, shape: tuple[int, int]) -> tuple[int, int]:
+    """`(device_bytes, host_staging_bytes)` of the CUDA surface-only solver of `kind` (declared models of `pond_implicit_cuda` / `pond_method5_cuda`; statics counted TWICE for the reroute overlap)."""
+    if kind == "implicit":
+        from maple_syrup import pond_implicit_cuda as pic
+
+        m = pic.static_model_bytes(shape)
+        return 2 * m["device_static_bytes"] + pic.step_model_bytes(shape), m["host_staging_peak_bytes"]
+    if kind == "method5":
+        from maple_syrup import pond_method5_cuda as pmc
+
+        m = pmc.model_bytes(shape)
+        return 2 * m["device_static_bytes"] + m["device_step_bytes"], m["host_staging_peak_bytes"]
+    raise FloatingPondError(f"unknown surface kind {kind!r}")
+
+
+_ALT_FIXED_BYTES = 65536  # O(1) Python/NumPy object headers of the ~100 small arrays and dataclasses of one step (independent of the grid)
+
+
+def estimate_alt_surface_bytes(kind: str, shape: tuple[int, int]) -> dict:
+    """Documented CONSERVATIVE host upper-bound model (metadata only, O(cells)) of the surface-only solver of the two experimental schemes, checked against a traced actual peak in the tests.
+    `static_bytes`: the solver's index/face tables and (method 5) the D4 routing graph, alive TWICE while a net reroute builds the successor beside the old solver; `step_bytes`: the transient arrays of one
+    surface step (implicit: per-face and per-cell work vectors, the red/black kernel's outputs and the accepted-state candidate; method 5: the run-on classification, route and the typed step)."""
+    ny, nx = int(shape[0]), int(shape[1])
+    n = ny * nx
+    nf = ny * (nx + 1) + (ny + 1) * nx
+    if kind == "implicit":
+        static = (4 * n + 4 * n + 2 * nf + 5 * nf) * 8 + 8 * n * 8 + _ALT_FIXED_BYTES  # faces, neighbors, a/b, face type/friction/kb/sign, geometry maps
+        step = (18 * nf + 30 * n) * 8 + _ALT_FIXED_BYTES
+    elif kind == "method5":
+        static = 64 * n * 8 + _ALT_FIXED_BYTES  # the legacy D4 graph (about 20 per-cell arrays and its ring) and the placement tables
+        step = 64 * n * 8 + _ALT_FIXED_BYTES
+    else:
+        raise FloatingPondError(f"unknown surface kind {kind!r}")
+    return {"static_bytes": int(static), "step_bytes": int(step), "peak_bytes": int(2 * static + step)}
 
 
 @dataclass(frozen=True, eq=False)
@@ -119,6 +174,7 @@ class FloatingPondVertical:
     """The explicit floating vertical stage (see the module docstring). `owner` is the CURRENT native floating owner (`native_floating_soil.NativeFloatingSoil`, numpy/numba); `preferential` an optional
     `FloatingPreferentialOperator` prepared on `owner.column`; `available_bytes_fn` is REQUIRED (no unlimited reader) and is read before every composed admission."""
 
+    surface_kind: str | None = None  # None = the genuine local-inertial router; "method5" / "implicit" = the typed experimental surface algorithm (set by `bind_shape`)
     _opened = False  # EB3: True after `detach_initial` (the accepted event open): no initial payload API and no owner
     _root_facts: Any = None
     _active_ref: Any = None
@@ -267,11 +323,11 @@ class FloatingPondVertical:
         self.construction_bytes = need
         return need
 
-    def _read_and_admit(self, need: int, what: str) -> None:
+    def _read_and_admit(self, need: int, what: str, host_need: int | None = None) -> None:
         if self.backend == "cuda":
             from maple_syrup import floating_pond_cuda as fpc_
 
-            fpc_.admit(self, need, what)  # current device first; device and host pools separately
+            fpc_.admit(self, need, what, host_bytes=host_need)  # current device first; device and host pools separately
             return
         avail = self.available_bytes_fn()
         if isinstance(avail, (bool, np.bool_)) or not isinstance(avail, (int, np.integer)) or int(avail) < 0:
@@ -326,8 +382,9 @@ class FloatingPondVertical:
             raise FloatingPondError("the topology's active mask differs from the owner's active-mask pattern")
         self.shape = (int(topology.shape[0]), int(topology.shape[1]))
         solver = _FloatingSolver(self, topology, control)
-        graph = metadata_routing_graph(topology, np)
-        return PondHydraulics(topology=topology, solver=solver, backend=self.backend, params=None, control=control, graph=graph, graph_kind="metadata")
+        graph = solver.surface.graph if solver.kind == "method5" else metadata_routing_graph(topology, np)
+        return PondHydraulics(topology=topology, solver=solver, backend=self.backend, params=None, control=control, graph=graph,
+                              graph_kind={"method5": "method5", "implicit": "implicit_pressure"}.get(solver.kind, "metadata"))
 
     # -- hot touched-column depth ----------------------------------------------------------------------------------------
     def after_exchange(self, bed: Any, context: Any, hyd: HydraulicState, touched: np.ndarray, active: np.ndarray) -> tuple[HydraulicState, dict]:
@@ -404,18 +461,53 @@ class FloatingPondVertical:
         successor = HydraulicState(hyd.t_s, depth, soil, hyd.qx_m2_s, hyd.qy_m2_s, hyd.next_dt_cap_s)
         return successor, {**receipt, "surface_return_m": surf.reshape(ny, nx), "bottom_export_m": exp_.reshape(ny, nx)}
 
-    def bind_shape(self, shape: tuple[int, int]) -> None:
-        """Bind the `(ny, nx)` grid of the owner's flat cells (called by the `PondEvent` constructor; a second, different shape is refused)."""
+    def bind_shape(self, shape: tuple[int, int], hydraulic: Any = None) -> None:
+        """Bind the `(ny, nx)` grid of the owner's flat cells AND the hydraulic kind of the surface algorithm (called by the `PondEvent` constructor). ATOMIC: the true composed model of the requested kind is
+        admitted FIRST; only after the reader accepted it are `shape`, `surface_kind`, `surface_step_bytes` and `step_bytes` published, so a refusal leaves the vertical exactly as it was (no premature kind or shape).
+          * the same shape and the same kind again is a no-op (nothing is re-read);
+          * a different SHAPE is refused;
+          * a different KIND on an already bound vertical is readmitted and published with the CONSERVATIVE surface model, the maximum of the models of every kind bound so far (the one vertical may serve several
+            events, e.g. the daily bridge's factory), never a smaller one. `hydraulic` is the event's control: the genuine local-inertial `HydraulicControl` (or None) uses the router estimate; the two typed
+            experimental controls (method 5, implicit pressure; CPU only) use `estimate_alt_surface_bytes`; a CUDA vertical refuses them (Stage B)."""
         shape = (int(shape[0]), int(shape[1]))
         if shape[0] * shape[1] != self.n_cells or (self.shape is not None and self.shape != shape):
             raise FloatingPondError(f"the grid {shape} does not match the owner's {self.n_cells} cells (or another grid is already bound)")
-        if self.shape is None:
+        kind = surface_kind(hydraulic)
+        limiter = getattr(hydraulic, "limiter", "off") if kind is None else "off"
+        if limiter not in ("off", "donor"):
+            raise FloatingPondError(f"the surface limiter must be 'off' or 'donor', got {limiter!r}")
+        label = kind or ("router" if limiter == "off" else "router:donor")  # the plain label is unchanged for limiter off (same bound-kinds dictionary as before)
+        bound = self.__dict__.get("_bound_kinds", {})
+        if self.shape == shape and label in bound:
+            return  # same shape, same kind: nothing to read or publish
+        kind_host = 0
+        if kind is not None and self.backend == "cuda":
+            kind_bytes, kind_host = estimate_cuda_surface_bytes(kind, shape)
+        elif kind is not None:
+            kind_bytes = estimate_alt_surface_bytes(kind, shape)["peak_bytes"]
+        else:
             from maple_syrup.surface_routing import estimate_surface_memory
 
-            sm = estimate_surface_memory("local_inertial", shape, backend="numpy", limiter="off", reserve_bytes=0)
-            self._read_and_admit(self.retained_bytes + 3 * self.payload_bytes + self.stage_step_bytes + sm.step_allocation_bytes + self.reserve_bytes, "the floating Pond step with the surface result")
-            self.surface_step_bytes = int(sm.step_allocation_bytes)
-            self.step_bytes = self.stage_step_bytes + self.surface_step_bytes + self.reserve_bytes
+            kind_bytes = int(estimate_surface_memory("local_inertial", shape, backend="numpy", limiter="off", reserve_bytes=0).step_allocation_bytes)
+            if limiter != "off":
+                # the donor limiter is modelled with the vertical's ACTUAL backend and the requested limiter; the historical NumPy/off bound is kept as a floor, so the admission is never smaller than
+                # before and the limiter-off number is bit-identical to the unchanged one (the limiter's phi/outflow rows are inside the shared per-face/per-cell scratch bounds of every backend)
+                est = estimate_surface_memory("local_inertial", shape, backend=self.backend, limiter=limiter, reserve_bytes=0)
+                kind_bytes = max(kind_bytes, int(est.step_allocation_bytes))
+                if self.backend == "cuda":
+                    # SEPARATE host pool of the CUDA donor router step: the 128 B lateral packet's host copy plus the step's Python-level objects (the same constants the estimator itself uses)
+                    from maple_syrup.surface_routing import STEP_OBJECT_BYTES, SURFACE_PACKET_BYTES
+
+                    kind_host = max(kind_host, int(SURFACE_PACKET_BYTES + STEP_OBJECT_BYTES))
+        sm_bytes = max([kind_bytes, *bound.values()])
+        host_need = None if self.backend != "cuda" else self.host_op_bytes + max([kind_host, *self.__dict__.get("_bound_host", {}).values()])
+        self._read_and_admit(self.retained_bytes + 3 * self.payload_bytes + self.stage_step_bytes + sm_bytes + self.reserve_bytes, "the floating Pond step with the surface result", host_need)
+        # published only after the admission passed
+        self._bound_kinds = {**bound, label: kind_bytes}
+        self._bound_host = {**self.__dict__.get("_bound_host", {}), label: kind_host}
+        self.surface_kind = kind
+        self.surface_step_bytes = int(sm_bytes)
+        self.step_bytes = self.stage_step_bytes + self.surface_step_bytes + self.reserve_bytes
         self.shape = shape
 
     def check_initial(self, bed: Any, context: Any, t_s: float) -> None:
@@ -617,6 +709,24 @@ class _FloatingSolver:
         self.topology, self.control = topology, control
         self.shape = tuple(topology.shape)
         self.method = "local_inertial"
+        self.kind = surface_kind(control)
+        if self.kind is not None:  # the typed experimental surface algorithms: CPU, surface-only solvers fed by the vertical's own column stage (no router, no bucket)
+            if vertical.backend == "cuda":
+                if self.kind == "method5":
+                    from maple_syrup.pond_method5_cuda import build_method5_cuda_surface
+
+                    self.surface = build_method5_cuda_surface(topology, control, **vertical.quota)
+                else:
+                    from maple_syrup.pond_implicit_cuda import build_implicit_pressure_cuda_surface
+
+                    self.surface = build_implicit_pressure_cuda_surface(topology, control, **vertical.quota)
+            elif self.kind == "method5":
+                self.surface = build_method5_surface(topology, backend=vertical.backend, control=control)
+            else:
+                self.surface = build_implicit_pressure_surface(topology, backend=vertical.backend, control=control)
+            self.geometry = topology.geometry
+            self.method = self.surface.method if self.kind == "implicit" else "method5"
+            return
         graph = metadata_routing_graph(topology, self.xp)
         if vertical.backend == "cuda":
             from maple_syrup.experimental_cuda import CudaSurfaceRouter
@@ -654,12 +764,19 @@ class _FloatingSolver:
             raise FloatingPondError(f"the event initial clock {t_s!r} differs from the owner's physical clock {v._initial.state.t_s!r}; refused (nothing is snapped or advanced)")
         soil = v._derived(v._initial.state)
         v._register(soil, v._initial)
-        state = HydraulicState(check_state_time(t_s, "t_s"), xp.array(depth_m, copy=True), soil, xp.zeros((ny, nx + 1)), xp.zeros((ny + 1, nx)))
+        if self.kind == "method5":  # the algebraic q = k h^{3/2} of the actual depth on the D4 out-faces (zero for a dry start); the soil array is the derived registered one
+            from dataclasses import replace as _replace
+
+            state = _replace(self.surface.initial_state(xp.array(depth_m, copy=True), soil, t_s=t_s), soil_water_m=soil)
+        else:
+            state = HydraulicState(check_state_time(t_s, "t_s"), xp.array(depth_m, copy=True), soil, xp.zeros((ny, nx + 1)), xp.zeros((ny + 1, nx)))
         self.validate_state(state)
         return state
 
     def validate_state(self, state: HydraulicState) -> None:
-        if self.vertical.backend == "cuda":
+        if self.kind is not None:
+            self.surface.validate_state(state)  # the typed scheme's own state contract (method 5: q only on the D4 out-faces and consistent with k h^{3/2}; implicit: the local-inertial face state)
+        elif self.vertical.backend == "cuda":
             from maple_syrup.experimental_hydrology import surface_state_of
 
             self.surface.validate_state(surface_state_of(state))  # current device, fingerprints, shapes, dtypes and the face arrays of the genuine router
@@ -670,6 +787,9 @@ class _FloatingSolver:
             raise FloatingPondError("soil_water_m is not the derived layer sum of the floating inventory it was issued for")
 
     def describe(self) -> dict[str, Any]:
+        if self.kind is not None:
+            return {"component": COMPONENT_TAG, "method": self.method, "implementation": self.surface.implementation, "vertical": "floating layers (matrix + optional preferential + gravity) -> typed surface algorithm",
+                    "identity": self.vertical.identity, "surface": self.surface.describe()}
         return {"component": COMPONENT_TAG, "method": "local_inertial", "implementation": self.surface.implementation, "vertical": "floating layers (matrix + optional preferential + gravity)",
                 "identity": self.vertical.identity, "surface": self.surface.describe()}
 
@@ -680,6 +800,10 @@ class _FloatingSolver:
         """ONE wet-INTERevent fragment (rain 0): the SAME accepted stage order as `step` (preferential -> matrix(H0, zero rain) -> evaporation staging on the REMAINING pool (surface E + post-cap soil share) -> ONE FSL gravity/diffusion
         step with that share -> the saturation return rejoins the post-E pool -> the accepted surface router). `evaporation` is a `floating_evaporation` operator of this vertical's column. Returns the composed hydraulic step; the
         fragment's E/drainage terms are left in `self.last_day` (host scalars/arrays) ONLY for an accepted step. Pure: a router rejection (`HydraulicStepRejected`) registers nothing."""
+        if self.kind == "method5":
+            # the wet-interevent E removes SURFACE water that is not infiltration: Method 5's run-on classification of the carried discharge (`hpre = h - (intake - rain)`) and its route check
+            # `old_flow_depth <= depth_start` would then be inconsistent. That source/sink composition is NOT implemented, so the combination is refused BEFORE any stage runs (nothing mutated)
+            raise FloatingPondError("method-5 wet-interevent evaporation is unsupported: the surface-E sink is not composed into the directed run-on discharge (refused before mutation)")
         ny, nx = self.shape
         zero = self.vertical._zero_pet  # the vertical's OWN read-only exact-(N,) float64 zero row of this backend (no per-fragment allocation); the rain row is only READ by `_step` (pool = rain dt + h0, the matrix onset descriptor)
         return self._step(zero.reshape(ny, nx), state, dt_s, (evaporation, pet_terrain_m_s, cover))
@@ -715,6 +839,24 @@ class _FloatingSolver:
             e = fe_.stage_floating_evaporation(day[0], pet_terrain_m_s=day[1], cover=day[2], surface_water_m=m.surface_pool_m, dt_s=dt, **kw)
             c = fsl.floating_step(payload.column, m.state, dt, added_water_m=v._zero_added, **kw, **e.native_step_kwargs())
             post = e.surface_water_after_m + c.surface_return_m
+        soil = c.state.water_m.sum(axis=0).reshape(ny, nx)
+        column = ColumnStep(dt, post.reshape(ny, nx), soil, (rain * dt).reshape(ny, nx), (pref_in + m.intake_m).reshape(ny, nx), c.surface_return_m.reshape(ny, nx), c.drainage_m.reshape(ny, nx))
+        if self.kind is not None:  # typed experimental surface algorithm on the vertical's composed column stage (same fluxes, no second vertical update); a rejection raises BEFORE any registration
+            typed = self.surface.surface_step(column, state, dt)
+            if typed.state.t_s != t0 + dt:
+                raise FloatingPondError(f"clock mismatch: surface end {typed.state.t_s!r}, required {t0 + dt!r}")
+            from dataclasses import replace as _replace
+
+            result = _replace(typed, column=column, state=_replace(typed.state, soil_water_m=soil))
+            v._register(soil, _Payload(payload.column, payload.matrix_op, m.history, payload.pref_op, c.state, payload.depth_m))
+            v.stats.steps += 1
+            if day is not None:
+                if v.backend == "cuda":  # scalar terms only (no per-fragment (N,) device-to-host array), as the router path
+                    self.last_day = {"surface_evaporation_m3": float(e.ledger.evaporation_m3), "soil_budget": c.budget, "export_m3": float(typed.export_m3)}
+                else:
+                    self.last_day = {"surface_evaporation_m": np.asarray(e.surface_evaporation_m), "soil_budget": c.budget, "drainage_m": np.asarray(c.drainage_m), "export_m3": float(typed.export_m3),
+                                     "surface_return_m": np.asarray(c.surface_return_m)}
+            return result
         if v.backend == "cuda":
             from maple_syrup.experimental_hydrology import SurfaceState
 
@@ -723,8 +865,6 @@ class _FloatingSolver:
                 raise FloatingPondError(f"clock mismatch: surface end {surface.state.t_s!r}, required {t0 + dt!r}")
         else:
             surface = self.surface._lateral(post.reshape(ny, nx), state.qx_m2_s, state.qy_m2_s, dt, t0 + dt, check_depth=True)
-        soil = c.state.water_m.sum(axis=0).reshape(ny, nx)
-        column = ColumnStep(dt, post.reshape(ny, nx), soil, (rain * dt).reshape(ny, nx), (pref_in + m.intake_m).reshape(ny, nx), c.surface_return_m.reshape(ny, nx), c.drainage_m.reshape(ny, nx))
         v._register(soil, _Payload(payload.column, payload.matrix_op, m.history, payload.pref_op, c.state, payload.depth_m))
         v.stats.steps += 1
         if day is not None:  # only an ACCEPTED fragment leaves its terms (the router rejection above raised before this point)
@@ -734,6 +874,25 @@ class _FloatingSolver:
                 self.last_day = {"surface_evaporation_m": np.asarray(e.surface_evaporation_m), "soil_budget": c.budget, "drainage_m": np.asarray(c.drainage_m), "export_m3": float(surface.export_m3),
                                  "surface_return_m": np.asarray(c.surface_return_m)}
         return compose_hydraulic_step(surface, column)
+
+    def reconcile_depth_source(self, state: HydraulicState, surface_return_m: Any) -> HydraulicState:
+        """Method 5 only (every other scheme: the same state object). The vertical's capacity return changed the actual depth of the cells with `surface_return_m > 0` on UNCHANGED geometry; the carried algebraic
+        discharge of exactly those cells is re-derived (`Method5PondSolver.reconcile_depth_source`). Called by `PondEvent` after every `after_exchange` that returned surface water (ordinary and terminal)."""
+        if self.kind != "method5" or surface_return_m is None:
+            return state
+        if self.vertical.backend == "cuda":
+            return self.surface.reconcile_depth_source(state, surface_return_m > 0.0)  # device bool map, no host read
+        return self.surface.reconcile_depth_source(state, np.asarray(surface_return_m) > 0.0)
+
+    def rebase_state(self, state: HydraulicState) -> HydraulicState:
+        """Method 5 only: re-derive q = k h^{3/2} from the CURRENT depth on THIS solver's (new) D4 graph after a genuine net geometry change (depth, soil water -- the SAME registered derived array --, time and cap untouched)."""
+        if self.kind != "method5":
+            raise FloatingPondError("only the method-5 surface option rebases its carried discharge")
+        out = self.surface.rebase_state(state)
+        if out.soil_water_m is not state.soil_water_m:
+            raise FloatingPondError("the rebased state must keep the registered derived soil-water array (water authority)")
+        self.validate_state(out)
+        return out
 
     def rebuilt(self, topology: PondTopology) -> _FloatingSolver:
         return _FloatingSolver(self.vertical, topology, self.control)

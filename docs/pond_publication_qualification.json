@@ -1,0 +1,206 @@
+{
+ "author_cpu_run_corrected_source": {
+  "note": "different selection from Root 68/1; author ran no GPU",
+  "result": "74 passed, 5 skipped",
+  "selection": "tests/pond_cli tests/pond_cli_cuda tests/hydraulic_candidates/test_experimental_cli.py"
+ },
+ "author_tests_tree": {
+  "files": 864,
+  "scope": "tests/ only",
+  "sha256": "a997feb41a2f9a70f7485c0e77b5c8910b404628dc2015e816730cddd2b12451"
+ },
+ "correction1": {
+  "discrepancy_reported": "The prompt calls max_retries=0 a valid native control; the actual ExperimentalControl requires max_retries >= 1 (refused natively). The CLI follows the native range and a test records it; it was not widened.",
+  "items": [
+   "output/checkpoint paths inside the case, recipe, MAHLERAN input or the ACTUAL imported SYRUP/MAPLE source trees refused before anything is created (parse time and again with the verified roots)",
+   "source digests recorded before preparation compared with those after preparation and at the end; mismatch or unreadable source = failure with truthful FAILED.json, exit 4",
+   "checkpoint physical identity = canonical typed values with defaults filled + actual forcing + verified case hashes + sources; omitted and spelled-out defaults are one identity",
+   "rainfall section (case | constant | legacy_file) through the actual constructors; zero intensity allowed; actual forcing bound",
+   "positive finalize and retain_water completion on a dry genuine case with the original quiet gates; max_end_s below the horizon refused before output; equality never evolves at an equal time",
+   "final / last_accepted / complete checkpoints saved at the actual last accepted clock; restart from that clock tested",
+   "final_arrays now also qx/qy, mobile mass by cell and class, active-layer class mass",
+   "GPU tests rewritten at the existing contracts per field; subsequently independently run by Root (3 passed)",
+   "docs: Method 5 defaults 1.0/40/1e-11 published; implicit-pressure wording corrected"
+  ]
+ },
+ "cpu_checks_on_earlier_source": [
+  {
+   "cmd": "sweep2 tests/phase2_floating_checkpoint",
+   "result": "41 passed in 130 s",
+   "source": "729762a9.../188 (before pond_experiment.py was added; the suites do not touch it)"
+  },
+  {
+   "cmd": "sweep1 (per-directory)",
+   "result": "pond_windowed 31, pond_windowed_checkpoint 107, pond_checkpoint 107, pond_transport 27, splash_spill 59 passed",
+   "source": "earlier 188-file state"
+  }
+ ],
+ "cpu_checks_on_final_source": [
+  {
+   "cmd": "tests/pond_cli tests/pond_cli_cuda tests/hydraulic_candidates/test_experimental_cli.py",
+   "result": "74 passed, 5 skipped",
+   "source": "32ffbdb3.../189"
+  }
+ ],
+ "date_utc": "2026-12-03",
+ "honest_non_passes": [
+  "not a full-suite-green claim",
+  "phase2_floating_event_lifecycle: 9 failures in the author first sweep; fixture fixed; confirming re-run interrupted, not recorded as passing",
+  "phase2_pond_retained_completion: 2 known source-identity setup failures",
+  "hydraulic_candidates: one assertion expecting the old default, fixed",
+  "ten known stale CPU failures and two known GPU thin-lake failures inherited"
+ ],
+ "inherited_candidate": {
+  "counts": {
+   "benchmarks": 4,
+   "docs": 8,
+   "src": 14,
+   "tests": 51
+  },
+  "edited_in_main_after_copy": [
+   "src/maple_syrup/experimental_hydrology.py",
+   "src/maple_syrup/pond_event.py",
+   "tests/phase2_floating_pond_schemes/sbuild.py",
+   "tests/pond/test_hydraulics.py",
+   "tests/pond_donor_limiter/test_identity_and_refusals.py",
+   "tests/pond_friction/test_implicit_friction.py",
+   "tests/pond_momentum_damping/test_momentum_damping_admission.py",
+   "tests/pond_momentum_damping/test_momentum_damping_layered.py"
+  ],
+  "inherited_gpu_and_cpu_evidence": "agent_handoffs/tasks/pond_gpu_layered_20261203/Final_report.md (c3/c4 capsules on source 47b8b5a7.../188). That evidence applies to THAT source; it is not a GPU claim for the final 189-file source.",
+  "manifest": "agent_handoffs/tasks/pond_publication_20261203/inherited_copy_manifest.json",
+  "total": 77
+ },
+ "limits": [
+  "CLI = verified Plot 1-schema case, bucket column, Dense bed",
+  "GPU evidence limited to one physical GPU, the CLI tests and the native four-face control",
+  "donor default with floating+Windowed refused (explicit off required)",
+  "historical records keep their source-specific scope"
+ ],
+ "new_user_facing": {
+  "cli": "maple-syrup-pond (src/maple_syrup/pond_experiment.py, pyproject script + pyyaml dependency)",
+  "docs": [
+   "docs/pond_hydraulics_options.md",
+   "docs/pond_publication_qualification.md"
+  ],
+  "examples": "cases/pond_cli_examples/*.yaml (9)",
+  "tests": [
+   "tests/pond_cli (40)",
+   "tests/pond_cli_cuda (3, skipped without POND_CLI_GPU_RELEASE=1)"
+  ]
+ },
+ "not_run": [
+  "a completion after a REAL 5400 s storm through the CLI",
+  "large-domain or performance GPU runs",
+  "full inherited suites"
+ ],
+ "paired_maple": {
+  "files": 412,
+  "sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e"
+ },
+ "predecessor_delivery": {
+  "checks": [
+   {
+    "cmd": "run_main.py cli_run3 -- tests/pond_cli -q -p no:randomly",
+    "maple": "fbc504bb.../412",
+    "pins_stable": true,
+    "result": "40 passed in 112 s",
+    "source": "e43440dc.../189"
+   },
+   {
+    "cmd": "run_main.py ctl3 -- tests/hydraulic_candidates/test_experimental_cli.py",
+    "pins_stable": true,
+    "result": "5 passed, 2 skipped"
+   },
+   {
+    "cmd": "run_main.py ctl4 -- tests/pond_donor_limiter/test_identity_and_refusals.py",
+    "pins_stable": true,
+    "result": "2 passed"
+   },
+   {
+    "cmd": "run_main.py cli_gpu_skip -- tests/pond_cli_cuda",
+    "pins_stable": true,
+    "result": "3 skipped (no GPU release)"
+   }
+  ],
+  "note": "Evidence of the FIRST delivery on source e43440dc.../189 (tests tree 08e53ef4.../863). It is predecessor evidence and is NOT proof of the corrected source.",
+  "production_package_sha256": "e43440dca39e0e9954c46fa0d6a36c58a8c78d057523315eecd7682891ebe95c",
+  "root_independent_on_predecessor": [
+   {
+    "id": "R1_cli_cpu",
+    "result": "40 passed",
+    "seconds": 124.1
+   },
+   {
+    "id": "R1_schemes_cpu",
+    "note": "the floating-pond scheme suite WAS re-run by Root",
+    "result": "112 passed",
+    "seconds": 136.81
+   },
+   {
+    "id": "R1_donor_cpu",
+    "result": "22 passed",
+    "seconds": 15.19
+   }
+  ],
+  "tests_tree_sha256": "08e53ef4705e88b2dd97ec54d7f962e15dde85f7ce4d300c9e67cc5a30f7e3ba"
+ },
+ "production_package": {
+  "files": 189,
+  "lineage": "188 files 47b8b5a7... (candidate c4) + pond_experiment.py + default-donor edits + correction 1 edits to pond_experiment.py",
+  "path": "src/maple_syrup",
+  "sha256": "32ffbdb3ee52ecf59e4bc2df86efa27cef51fb6cba48c7204b3e76687212d68b"
+ },
+ "public_results_summary": "docs/pond_comparison_results.md",
+ "publication_base_commit": "2beee2a31f7b599f4dc673d3e7d4d30f79ccd022",
+ "publication_base_note": "integration parent commit",
+ "publication_identity_note": "Published by the Git commit that contains this documentation; the identities below are the exact code identity. BASE is the integration parent.",
+ "root_independent_verification": {
+  "capsule": "c1-review-32ffbdb3ee52 (frozen, read-only)",
+  "maple": "fbc504bb.../412",
+  "pins_changed": false,
+  "runs": [
+   {
+    "id": "C1_cli_cpu",
+    "result": "68 passed, 1 skipped",
+    "scope": "tests/pond_cli, CPU",
+    "seconds": 206.17
+   },
+   {
+    "compares": "all six final arrays per field at the existing contracts plus native audits on both backends",
+    "id": "C1_cli_gpu",
+    "result": "3 passed",
+    "scope": "tests/pond_cli_cuda on physical GPU0 (GTX 1080 Ti, checked free)",
+    "seconds": 87.79
+   },
+   {
+    "id": "C1_native_donor_cpu",
+    "result": "PASS",
+    "scope": "native active four-face donor control (limiter off rejects; donor passes; sediment; layered; continuation 0.25 s)"
+   },
+   {
+    "id": "C1_native_donor_gpu",
+    "result": "PASS",
+    "scope": "same control on GPU0"
+   },
+   {
+    "id": "C1_schemes_donor_cpu",
+    "result": "148 passed, 3 skipped",
+    "scope": "tests/phase2_floating_pond_schemes tests/pond_donor_limiter on CPU",
+    "seconds": 181.93
+   },
+   {
+    "id": "root_package_console",
+    "result": "PASS; no MAPLE environment package replacement",
+    "scope": "isolated --target package installation; actual maple-syrup-pond --check and native 2 s run; donor default, exact source identities, water/class audits"
+   }
+  ]
+ },
+ "root_tests_tree": {
+  "files": 866,
+  "scope": "tests plus Root conftest.py and pyproject.toml (different declared scope)",
+  "sha256": "78b399db81f86c090c7e0a766d8fa978560c98c217616c2250c15978b4dd2f91"
+ },
+ "schema": "maple_syrup.pond_publication_qualification/1",
+ "status": "CORRECTED_SOURCE_INDEPENDENTLY_VERIFIED_BY_ROOT_CPU_AND_GPU0_BOUNDED_NOT_FULL_SUITE"
+}
