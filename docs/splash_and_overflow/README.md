@@ -1,5 +1,7 @@
 # Direct splash and depression overflow
 
+> **Current status (2026-12-03).** The Pond event is now reachable from a parameter file (`maple-syrup-pond --config run.yaml`, bucket column, Dense bed, verified Plot 1-schema case) and its local-inertial control defaults to the donor limiter. The legacy benchmark/method-5/no-splash defaults described below are unchanged. The text below is the dated record of the original task and is kept as **history**; read [docs/pond_hydraulics_options.md](../pond_hydraulics_options.md) and [docs/pond_publication_qualification.md](../pond_publication_qualification.md) for the present options, defaults, support matrix and the `maple-syrup-pond --config run.yaml` command. Nothing below was re-run for the new default or the final source unless the qualification page says so.
+
 This opt-in water event adds direct rainfall splash and hydraulic filling/overflow of real flats and depressions over **MAPLE's actual evolving sediment bed**. Select `maple_syrup.pond_event.PondEvent` explicitly. Existing method-5 events, legacy replay, command-line defaults and their checkpoints retain their previous behavior.
 
 The new event couples rainfall/infiltration, local-inertial face flows, MAHLERAN-derived wet detachment and splash, grain-specific sediment speed/distance, native supply-limited pickup, deposition, and boundary export. It supports NumPy, Numba hydraulics, and CUDA hydraulics/splash with CuPy-resident sediment exchange. No wind physics is copied; wind scheduling belongs to MASY.

@@ -1,0 +1,45 @@
+{
+ "schema": "syrup.current_methods_build/2",
+ "edition": "current-methods",
+ "prepared_date": "2026-12-03",
+ "documented_code": {
+  "publication_base_commit": "2beee2a31f7b599f4dc673d3e7d4d30f79ccd022",
+  "production_package_sha256": "32ffbdb3ee52ecf59e4bc2df86efa27cef51fb6cba48c7204b3e76687212d68b",
+  "production_package_file_count": 189
+ },
+ "inputs": {
+  "markdown_source": "model_structure_and_physics_20261203.md",
+  "markdown_sha256": "458771b8adc04aa9eeee3deabced1ba7163346f549760577f15f691e8216669e",
+  "metadata_file": "current_methods_metadata_20261203.json",
+  "metadata_sha256": "e7baaf8fe4935fa193922fcf9a597981dcf9f283223b880bbe5499de231c98c7",
+  "frozen_renderer": "build_manuals.py",
+  "frozen_renderer_sha256": "8e0b53c354c30c4e0f95c5e03d66c9b182cd6db16b8631e3087421512172cdef",
+  "frozen_release_metadata": "release_metadata.json",
+  "frozen_release_metadata_sha256": "b0f43510b48d15ead5a44a91f56363aa9a5503b2173038319d10e03ac2c1ef02",
+  "builder": "build_current_methods_20261203.py",
+  "builder_sha256": "2ab049d386b31f4ab50febfb4cc0020ab8d0055ab34403595afa142429be9e2e"
+ },
+ "tools": {
+  "python": "3.12.3",
+  "python_docx": "1.2.0"
+ },
+ "output": {
+  "file": "SYRUP_Model_Structure_and_Physics.docx",
+  "bytes": 202554,
+  "sha256": "45e0425933088301f8ca043fe5a36cdd81bb70164bd1a753cce67a396ec03a12",
+  "paragraphs": 477,
+  "tables": 15,
+  "headings": 72
+ },
+ "not_written": [
+  "current_methods_build.json",
+  "current_methods_metadata.json",
+  "release_metadata.json",
+  "document_build.json",
+  "documentation_verification.json",
+  "archive_manifest.json",
+  "SYRUP_CLI_User_Guide.docx",
+  "SYRUP_Manuals_and_Examples.zip"
+ ],
+ "limits": "Static package, XML, relationship, token and source checks only (verify_current_methods.py); no paginated Office rendering is available and none is claimed."
+}

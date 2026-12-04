@@ -55,6 +55,7 @@ from typing import Any
 import yaml
 
 from maple_syrup import dependency_bundle
+from maple_syrup import native_maple_terrain_20261203 as _updated_terrain
 from maple_syrup import native_maple_terrain_20261123 as _terrain  # pure descriptor (no imports): the terrain names are module constants
 from maple_syrup.provenance import source_tree_digest
 
@@ -76,7 +77,11 @@ TERRAIN_PROFILE_NAME = _terrain.PROFILE_NAME
 TERRAIN_CUDA_PROFILE_NAME = _terrain.CUDA_PROFILE_NAME
 _SOURCE_PROFILES = {PROFILE_NAME: False, CUDA_SOURCE_PROFILE_NAME: True, CURRENT_PROFILE_NAME: False, CURRENT_CUDA_PROFILE_NAME: True,
                     TERRAIN_PROFILE_NAME: False, TERRAIN_CUDA_PROFILE_NAME: True}  # literal name -> device-runtime capability
-_TERRAIN_PROFILES = frozenset({TERRAIN_PROFILE_NAME, TERRAIN_CUDA_PROFILE_NAME})
+UPDATED_TERRAIN_PROFILE_NAME = _updated_terrain.PROFILE_NAME
+UPDATED_TERRAIN_CUDA_PROFILE_NAME = _updated_terrain.CUDA_PROFILE_NAME
+_SOURCE_PROFILES.update({UPDATED_TERRAIN_PROFILE_NAME: False, UPDATED_TERRAIN_CUDA_PROFILE_NAME: True})
+_TERRAIN_PROFILES = frozenset({TERRAIN_PROFILE_NAME, TERRAIN_CUDA_PROFILE_NAME,
+    UPDATED_TERRAIN_PROFILE_NAME, UPDATED_TERRAIN_CUDA_PROFILE_NAME})
 
 
 def _is_terrain(profile: Any) -> bool:
@@ -341,7 +346,9 @@ def _profile_pins(profile: str):
     """Exact descriptor selected by the sealed profile name; old defaults stay9f."""
     if type(profile) is not str or profile not in _SOURCE_PROFILES:
         raise NativeCaseProfileError(f"unknown native source profile {profile!r}")
-    if profile in _TERRAIN_PROFILES:
+    if profile in (UPDATED_TERRAIN_PROFILE_NAME, UPDATED_TERRAIN_CUDA_PROFILE_NAME):
+        return _updated_terrain.PINS
+    if profile in (TERRAIN_PROFILE_NAME, TERRAIN_CUDA_PROFILE_NAME):
         return _terrain.PINS
     if profile in (CURRENT_PROFILE_NAME, CURRENT_CUDA_PROFILE_NAME):
         from maple_syrup import native_maple_1dca as current

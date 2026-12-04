@@ -159,9 +159,16 @@ def _array(cp, dev, a, what):
         raise WindHandoffError(f'{what} must be a resident C-contiguous array on the current native device')
 
 
+def _terrain_source_profile(source):
+    dcs.check_dense_cuda_source_hot(source)
+    if source.profile not in (dcs.PROFILE_NATIVE_TERRAIN_20261123, dcs.PROFILE_NATIVE_TERRAIN_20261203):
+        raise dcs.DenseCudaSourceError("an explicitly qualified terrain source association is required")
+    return source.profile
+
+
 def _terrain_pairing(cp, dev, bed_context, expected, terrain_source, ny, nx):
     """The ONLY admitted terrain pairing: a bed context carrying a fixed base / domain footprint requires the genuine sealed
-    `dense_cuda_source.DenseCudaSource` of `PROFILE_NATIVE_TERRAIN_20261123` (hot identity guard: no hash, no read), its identity must equal the
+    `dense_cuda_source.DenseCudaSource` of the separately qualified 20261123 or 20261203 terrain profile (hot guard: no hash/read), its identity must equal the
     sealed/expected one, and the owners must be resident arrays of this device that pass the native structural validators. A
     terrain-free context refuses a `terrain_source`. Returns the terrain identity (None without terrain)."""
     tid = sb.terrain_identity(bed_context)
@@ -172,9 +179,9 @@ def _terrain_pairing(cp, dev, bed_context, expected, terrain_source, ny, nx):
             raise WindHandoffError('terrain_source given for a bed context without a fixed base / domain footprint')
         return None
     try:
-        dcs.check_dense_cuda_source_hot(terrain_source, dcs.PROFILE_NATIVE_TERRAIN_20261123)
+        _terrain_source_profile(terrain_source)
     except dcs.DenseCudaSourceError as exc:
-        raise WindHandoffError(f'terrain pairing refused (the explicit native_terrain_20261123 terrain source association is required): {exc}') from None
+        raise WindHandoffError(f'terrain pairing refused (an explicit native_terrain_20261123 or native_terrain_20261203 source association is required): {exc}') from None
     from maple.core.types.domain import validate_domain_state
     from maple.core.types.fixed_base import validate_fixed_base_state
     try:
@@ -359,7 +366,7 @@ def start_wind_boundary(owner,bed,event_factory,*,bed_context,limits,available_b
         raise WindHandoffError('genuine static context, factory and admitted batch required')
     before_publish=wh._callback(before_publish,'before_publish')
     ny,nx=int(bed_context.geometry.ny),int(bed_context.geometry.nx); K=len(bed_context.grain_classes.classes); N=ny*nx
-    # Terrain: explicit pairing with the native_terrain_20261123 source association (refused for a terrain-free context); metadata/structural only.
+    # Terrain: explicit pairing with a separately qualified terrain association (refused for a terrain-free context); metadata/structural only.
     tid=_terrain_pairing(cp,dev,bed_context,sb.terrain_identity(bed_context),terrain_source,ny,nx)
     V=_bed_meta(cp,dev,bed,ny,nx,K)
     if N>limits.max_cells or V>limits.max_voxels or K>limits.max_classes or owner.column.n_cells!=N:
@@ -506,7 +513,7 @@ def stage_wind_handoff(lineage,parent,final,child,*,context,occurrence_id,start_
         vegetation=None if v is None else dict(generation=v.generation,recipe_id=v.recipe_id,binding_sha256=v.binding_sha256,held_factor_sha256_before=factor_sha,held_factor_sha256_after=factor_sha,covers='unchanged'),
         plan=dict(cold_scan_device_bytes=d0,cold_scan_host_bytes=h0,candidate_device_bytes=d1,candidate_host_bytes=h1,batch_cells=B,pool_bytes=meta['pool_bytes'],pool_slots=meta['slots'],n_cells=N,n_layers=L,dirty_comparison='resident_tiled_byte_comparison',integrity='native_bounded_cold_sha256_at_stage_and_adopt'),
         transfers_before_integrity={f.name:int(getattr(delta,f.name)) for f in fields(delta)},limits=limits.as_record(),scope='Dense CUDA; no hydrology/E/T during wind, no reroute, no reset; native selected capacity reconcile only',
-        terrain=tid,terrain_source=None if tid is None else dict(profile=dcs.PROFILE_NATIVE_TERRAIN_20261123,package_sha256=terrain_source.package_sha256))
+        terrain=tid,terrain_source=None if tid is None else dict(profile=terrain_source.profile,package_sha256=terrain_source.package_sha256))
     text=wh._json(rec)
     if len(text.encode())>limits.max_receipt_bytes: raise WindHandoffLimitError('wind scalar receipt exceeds explicit cap')
     d=col._maps['soil_depth']
@@ -529,14 +536,22 @@ def adopt_wind_handoff(lineage,parent,candidate,*,available_bytes_fn=None,reserv
     parts=cell['parts']; quota=_QUOTAS.get(candidate)
     if type(parts) is not _Parts or quota is None or _INTEGRITY.get(candidate) is None: raise WindHandoffError('candidate has no authentic staging receipt')
     limits=quota[1]
-    # Terrain pairing at adoption: the same explicit native_terrain_20261123 source association the staging was paired with (hot guard), or none.
+    if type(candidate.receipt_json) is not str or len(candidate.receipt_json.encode())>limits.max_receipt_bytes: raise WindHandoffError('candidate scalar receipt changed shape')
+    # Terrain pairing at adoption: the same separately qualified association used by staging (hot guard), or none.
     if quota[3] is None:
         if terrain_source is not None: raise WindHandoffError('terrain_source given for a terrain-free staged handoff')
     else:
-        try: dcs.check_dense_cuda_source_hot(terrain_source,dcs.PROFILE_NATIVE_TERRAIN_20261123)
+        try:
+            selected_profile = _terrain_source_profile(terrain_source)
         except dcs.DenseCudaSourceError as exc: raise WindHandoffError(f'terrain pairing refused at adoption: {exc}') from None
-    if type(candidate.receipt_json) is not str or len(candidate.receipt_json.encode())>limits.max_receipt_bytes: raise WindHandoffError('candidate scalar receipt changed shape')
     fcu.admit(cp,dev,0,fcu.HASH_CHUNK_BYTES+limits.max_receipt_bytes,q,'CUDA wind adoption integrity')
+    if quota[3] is not None:
+        try:
+            expected_source = json.loads(candidate.receipt_json)["terrain_source"]
+        except (ValueError, KeyError, TypeError):
+            raise WindHandoffError('candidate scalar receipt has malformed terrain source metadata') from None
+        if expected_source != dict(profile=selected_profile, package_sha256=terrain_source.package_sha256):
+            raise WindHandoffError('terrain pairing refused at adoption: terrain source differs from the staged association')
     callback=wh._callback(before_publish,'before_publish')
     if callback is not None: callback(); lc._expect(lineage,parent,lc.Boundary)
     if cell['consumed'] or cell['parts'] is not parts: raise WindHandoffError('candidate changed during callback')
@@ -581,7 +596,7 @@ def check_wind_context_cuda(context,boundary,*,terrain_source=None):
     """METADATA-ONLY proof that a LIVE genuine `WindContext` is the context of this bare Dense CUDA boundary; returns
     `context.record()`. Order: genuine boundary/root -> the CURRENT device gate -> genuine minted context of this device ->
     the ORIGINAL cold witness (root and provenance) and config identity -> the grid -> the explicit terrain pairing
-    (`_terrain_pairing`: sealed identity, the native_terrain_20261123 source association, resident owners, native structural
+    (`_terrain_pairing`: sealed identity, the separately qualified terrain source association, resident owners, native structural
     validators) -> the native descriptor of the boundary's CURRENT bed under the context's static case (grid, geometry, ordered
     classes, mass resolution, active-mask pattern; the sealed host mask, no transfer). Nothing is minted, read back or changed."""
     root,active=_bare_cuda_boundary(boundary,'check_wind_context_cuda')
@@ -609,7 +624,7 @@ def restore_wind_context_cuda(boundary,bed_context,expected_record,*,terrain_sou
     ORDER: genuine bare CUDA boundary -> the CURRENT device gate FIRST -> the explicit two-pool quota (real readers, positive
     budgets) -> the closed record vocabulary (`CONTEXT_SCHEMA`, dense, cuda, this device; optional `terrain`) -> the static
     context and grid -> the terrain identity of the supplied context must equal the record's (canonical JSON) and the explicit
-    `_terrain_pairing` (the native_terrain_20261123 source association, resident owners, native structural validators) -> bed
+    `_terrain_pairing` (the separately qualified terrain source association, resident owners, native structural validators) -> bed
     leaf metadata -> ONE admitted bounded mask comparison (the sealed host mask vs the column's device mask; with a footprint,
     one N-byte download: no hydraulically active cell on NoData) -> native bed/config/device checks -> the native descriptor is
     recomputed and the complete record (descriptor, ORIGINAL cold witness of the boundary root, config identity, shape, classes,

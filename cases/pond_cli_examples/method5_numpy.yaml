@@ -1,0 +1,18 @@
+# Native Pond run (maple-syrup-pond). Paths resolve against THIS file's directory; output.dir must not exist.
+# Run:  maple-syrup-pond --config method5_numpy.yaml      (add --check to validate only)
+schema: maple_syrup.pond_run/1
+case:
+  kind: verified_plot1
+  dir: ../../outputs/pond_donor_limiter_20261201/case   # a case produced and verified by maple-syrup-plot1-import
+  avalanching: disabled                                  # required: the Pond event needs MAPLE avalanching off
+# typed Method 5 (directed D4): own positivity; only courant_max / bisection_iterations / root_tolerance_m exist
+solver:
+  kind: method5
+  courant_max: 0.5
+backend: numpy
+time: {max_dt_s: 0.5}
+event:
+  end_s: 120.0
+output:
+  dir: ../../outputs/pond_cli_examples_runs/method5_numpy
+  report_every_s: 30.0

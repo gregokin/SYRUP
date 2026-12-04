@@ -18,12 +18,10 @@ PHYSICS (inherited, see `experimental_hydrology`). Local-inertial, advection dro
 (NOT Manning), gravity-wave CFL `dt sqrt(2 g h_face,max) / dx <= cfl_max (<= 0.5)`, negative depth with limiter "off" is a
 REJECTION (never clipped), no minimum slope, no depth clipping, no widened tolerance. This is an explicit ALTERNATIVE to the
 accepted method-5 / option-6 routing, NOT a numerical identity with it, and its velocity qualification is unchanged
-(`QUALIFICATION_STATUS`): face Froude numbers are reported, never clipped. The existing validated DONOR limiter of the reused
-solvers is an OPT-IN numerical alternative (`HydraulicControl(limiter="donor")`; the default stays "off" and is unchanged): a
-documented dynamics change in which the solver scales the outgoing faces of a cell whose outflow volume would exceed its
-available water by one factor and uses that SAME limited flux as the stored momentum, in both cells' continuity, as the ledger
-face volume and as the outlet discharge; no depth is clipped and nothing of it is implemented here (the wrapper only passes
-the validated control through).
+(`QUALIFICATION_STATUS`): face Froude numbers are reported, never clipped. The existing validated DONOR limiter is an OPT-IN
+numerical alternative (`HydraulicControl(limiter="donor")`, default "donor"; see docs/pond_hydraulics_options.md): it scales every outgoing face
+of a cell whose outflow volume would exceed its post-rain/infiltration water by one factor, the SAME limited flux is the stored
+momentum, both cells' continuity, the ledger face volume, the outlet discharge and the sediment transport flux; no depth is clipped.
 
 ADAPTATIONS FROM THE LOCAL-INERTIAL ASSUMPTIONS (all of them). (1) The solver's `RoutingGraph` argument is satisfied by a
 METADATA graph (or a caller's native graph): the local-inertial path reads only its shape, dx, active mask and friction; it is
@@ -94,6 +92,7 @@ from maple_syrup.experimental_hydrology import (
     HydraulicState,
     HydraulicStep,
     HydraulicStepRejected,
+    control_momentum_weight,
     advance_time,
     check_dt_cap,
     check_state_time,
@@ -217,29 +216,47 @@ class PondHydraulics:
 
     def describe(self) -> dict[str, Any]:
         return {"backend": self.backend, "graph_kind": self.graph_kind, "solver": self.solver.describe(),
-                "friction_treatment": self.control.friction_treatment,
+                "friction_treatment": getattr(self.control, "friction_treatment", None),  # None for the method-5 control (no such setting exists)
+                "momentum_weight": control_momentum_weight(self.control) if isinstance(self.control, HydraulicControl) else None,
                 "topology": self.topology.summary(), "slope_note": SLOPE_NOTE,
                 "scope": "hydraulics/topology only; no sediment, restart or full-Chastre claim"}
 
 
 def build_pond_hydraulics(topology: PondTopology, params: ColumnParameters, *, backend: str = "numpy",
-                          control: HydraulicControl | None = None, graph: RoutingGraph | None = None) -> PondHydraulics:
+                          control: HydraulicControl | None = None, graph: RoutingGraph | None = None, quota: dict | None = None) -> PondHydraulics:
     """Bind `topology` to the existing local-inertial solver of `backend`. `params` must be a `ColumnParameters` in the
     backend's namespace (NumPy for "numpy"/"numba", CuPy for "cuda") with `active_mask` equal to the topology's. `control` is
-    the existing `HydraulicControl` (default cfl_max 0.5); `limiter` is "off" (default, unchanged) or the opt-in validated
-    "donor" of the reused solver (anything else is refused by `HydraulicControl.validated`). FRICTION: `control=None` selects the NEW pond
+    the existing `HydraulicControl` (default cfl_max 0.5); `limiter` "off" (default) or the opt-in validated "donor". FRICTION: `control=None` selects the NEW pond
     default `friction_treatment="implicit_quadratic"` (`POND_DEFAULT_FRICTION_TREATMENT`); an explicitly provided
     `HydraulicControl()` keeps its own field, i.e. "lagged" unless the caller sets otherwise (never silently replaced). A genuine constructor blocker (an
     unavailable backend, friction < 0.1) raises `PondHydraulicsError` or the solver's own error, never a fallback."""
     if not isinstance(topology, PondTopology):
         raise PondHydraulicsError(f"topology must be a PondTopology, got {type(topology).__name__}")
+    from maple_syrup.pond_method5 import Method5HydraulicControl, build_method5_pond  # lazy: pond_method5 imports this module
+
+    if isinstance(control, Method5HydraulicControl):  # the typed opt-in literal method-5 scheme (its own graph from the held topology; see pond_method5)
+        if graph is not None:
+            raise PondHydraulicsError("the method-5 hydraulics build their own D4 graph from the held topology; a caller graph is refused")
+        if backend == "cuda":  # the bucket column on the device + the existing CUDA route (Stage B); CuPy ColumnParameters and a current device are required, no fallback
+            from maple_syrup.pond_method5_cuda import build_method5_cuda_pond
+
+            return build_method5_cuda_pond(topology, params, control=control, **(quota or {}))
+        return build_method5_pond(topology, params, backend=backend, control=control)
+    from maple_syrup.pond_implicit_pressure import ImplicitPressureHydraulicControl, build_implicit_pressure_pond
+    if isinstance(control, ImplicitPressureHydraulicControl):
+        if graph is not None:
+            raise PondHydraulicsError("implicit pressure builds metadata from its held topology; caller graph refused")
+        if backend == "cuda":  # the bucket column on the device + the real-kernel implicit solve (Stage B)
+            from maple_syrup.pond_implicit_cuda import build_implicit_pressure_cuda_pond
+
+            return build_implicit_pressure_cuda_pond(topology, params, control=control, **(quota or {}))
+        return build_implicit_pressure_pond(topology, params, backend=backend, control=control)
     xp = _namespace(backend)
     control = HydraulicControl(friction_treatment=POND_DEFAULT_FRICTION_TREATMENT) if control is None else control
     try:
         control = control.validated()
     except ExperimentalHydrologyError as exc:
         raise PondHydraulicsError(str(exc)) from exc
-    # limiter "off" (default) or the opt-in validated "donor": `validated()` above refused every other value, typed
     if not isinstance(params, ColumnParameters) or params.xp is not xp:
         raise PondHydraulicsError(f"params must be ColumnParameters in the {xp.__name__} namespace for backend {backend!r}")
     if tuple(params.shape) != topology.shape or not np.array_equal(_to_host(params.active_mask), topology.active):
@@ -266,7 +283,9 @@ def build_pond_hydraulics(topology: PondTopology, params: ColumnParameters, *, b
 
 def rebind_pond(pond: PondHydraulics, new_topology: PondTopology, state: HydraulicState) -> tuple[PondHydraulics, HydraulicState]:
     """Adopt a refreshed topology of the SAME identity. Returns `(new pond, state)` where `state` is the very same object after
-    being validated against the new faces (carried `qx, qy`, depth, soil water, `next_dt_cap_s`). Pure: `pond` is unchanged."""
+    being validated against the new faces (carried `qx, qy`, depth, soil water, `next_dt_cap_s`). Pure: `pond` is unchanged.
+    EXCEPTION (the literal method-5 scheme, `graph_kind == "method5"`): the returned state is the REBASED one (a NEW object with `q = k_new h^1.5`
+    on the new out-faces; depth, soil water, time and cap are the carried values), because the old flux is not valid on the new graph."""
     if not isinstance(pond, PondHydraulics):
         raise PondHydraulicsError("pond must be a PondHydraulics")
     if new_topology.identity_sha256 != pond.topology.identity_sha256:
@@ -275,10 +294,20 @@ def rebind_pond(pond: PondHydraulics, new_topology: PondTopology, state: Hydraul
         from maple_syrup.floating_pond import rebuild_floating_pond
 
         new = rebuild_floating_pond(pond, new_topology)
+        if pond.graph_kind == "method5" and not np.array_equal(pond.topology.source_z_full, new_topology.source_z_full):
+            return new, new.solver.rebase_state(state)  # as the bucket method 5: the carried q sat on the OLD out-faces; re-derived from the actual depth on the new graph, nothing else touched
         new.solver.validate_state(state)
         return new, state
     new = build_pond_hydraulics(new_topology, pond.params, backend=pond.backend, control=pond.control,
                                 graph=pond.graph if pond.graph_kind == "caller" else None)
+    # Identical held source is not a hydraulic refresh: preserve the carried
+    # state object and root-roundoff discharge exactly, even on a public rebind.
+    if pond.graph_kind == "method5" and not np.array_equal(pond.topology.source_z_full, new_topology.source_z_full):
+        # method 5: the carried q sits on the OLD graph's out-faces and is meaningless on the new one; the public rebind therefore RE-DERIVES q = k_new h^1.5
+        # from the carried depth (water, soil, time and next_dt_cap untouched) and returns the REBASED state, fully validated. Same contract as
+        # `PondEvent._after_refresh`; a state restored from a checkpoint is never repaired (only validated).
+        state = new.solver.rebase_state(state)
+        return new, state
     new.solver.validate_state(state)
     return new, state
 

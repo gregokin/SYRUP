@@ -1,0 +1,32 @@
+{
+  "schema": "syrup.diagnostic_fixture.v1",
+  "name": "masy_water2_donor_limiter",
+  "created_utc": "2026-12-03T23:43:39.354463+00:00",
+  "purpose": "Saved second-water-event recession trial: limiter off/on with actual vertical stage, plus separate genuine native GPU PondEvent active-donor controls.",
+  "inspection_only": true,
+  "native_checkpoint": false,
+  "original_model_directory": "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/final_water_from_wind2_01_LOCAL_ONLY/model",
+  "original_runtime_lock": "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/native_runtime_02/code/triplet_lock.json",
+  "input_manifest": "/home/okin/SYRUP/agent_handoffs/tasks/pond_gpu_layered_20261203/donor_fixture/original_inputs_manifest.json",
+  "snapshot_sha256": "851088897daf3ba41f0ffef74a615051a3541a4fff97a6795a922d272d54718f",
+  "saved_array_count": 96,
+  "recorded_failure": {
+    "global_time_s": 18429.146874999387,
+    "event_elapsed_s": 1305.546874999396,
+    "trial_dt_s": 0.00156249999827196,
+    "minimum_dt_s": 0.0009765625,
+    "rain_rate_mm_h": 0.0
+  },
+  "qualification_status": "ACCEPTED_BOUNDED_COMPONENT_AND_SEPARATE_NATIVE_DENSE_CPU_CUDA_CONTROLS",
+  "source_boundary": {
+    "original_maple": "f4e4dc694dff1bbf126ddbb69a8cd0bc089d8006ebb5f4ed2ce1ac30e8e5b8bc",
+    "original_syrup": "42815baa941ce14d82334ed1c38efbec26076a1dd978e761ae5b2d723bbaabee",
+    "qualification_maple": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e",
+    "native_original_event_continuation_qualified": false,
+    "qualification_syrup": "47b8b5a735cbebebad481bcb2cb9b51cacc4aebd0d2c69fa2e24a36ddcba573b"
+  },
+  "acceptance_receipt": "/home/okin/SYRUP/agent_handoffs/tasks/pond_gpu_layered_20261203/acceptance.json",
+  "acceptance_sha256": "dac5a8f8d9ca314d3f99657be1bf1dec961e55d46d8b65faf202e7e2950b0345",
+  "results_report": "/home/okin/SYRUP/outputs/pond_gpu_layered_20261203/RESULTS.md",
+  "runtime_adopted_into_main": false
+}

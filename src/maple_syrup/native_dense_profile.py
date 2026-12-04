@@ -68,9 +68,11 @@ PROFILE_NAME = "native_maple_9f_dense_cpu_v1"
 CURRENT_PROFILE_NAME = "native_maple_1dca_dense_cpu_v1"
 #: Separately named TERRAIN Dense CPU profile (committed c4b9343; see the module notes). Never a default.
 TERRAIN_PROFILE_NAME = "native_maple_terrain_20261123_dense_cpu_v1"
-_CPU_ADMISSIONS = (ncp.PROFILE_NAME, ncp.CURRENT_PROFILE_NAME, ncp.TERRAIN_PROFILE_NAME)
+UPDATED_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261203_dense_cpu_v1"
+_CPU_ADMISSIONS = (ncp.PROFILE_NAME, ncp.CURRENT_PROFILE_NAME, ncp.TERRAIN_PROFILE_NAME, ncp.UPDATED_TERRAIN_PROFILE_NAME)
 _DENSE_PROFILE_BY_ADMISSION = {ncp.PROFILE_NAME: PROFILE_NAME, ncp.CURRENT_PROFILE_NAME: CURRENT_PROFILE_NAME,
-                               ncp.TERRAIN_PROFILE_NAME: TERRAIN_PROFILE_NAME}
+                               ncp.TERRAIN_PROFILE_NAME: TERRAIN_PROFILE_NAME,
+                               ncp.UPDATED_TERRAIN_PROFILE_NAME: UPDATED_TERRAIN_PROFILE_NAME}
 #: Allocation-count constants of the MODEL (each justified where it is used, in `dense_terms` / `source_audit_terms`).
 _READ_CHUNK = 1 << 20  # dependency_bundle._CHUNK and provenance._READ_CHUNK_BYTES (os.read buffer, both 1 MiB)
 _JSON_OBJECT_BYTES_PER_TEXT_BYTE = 16  # source-specific MODEL coefficient for the CLOSED real manifests (see source_audit_terms); not a universal JSON bound
@@ -396,7 +398,7 @@ def _scope(admission, backend, limits, reserve, available_bytes_fn):
 
 
 def _is_terrain_admission(payload) -> bool:
-    return payload["profile_name"] in (ncp.TERRAIN_PROFILE_NAME, ncp.TERRAIN_CUDA_PROFILE_NAME)
+    return ncp._is_terrain(payload["profile_name"])
 
 
 def _terrain_metadata(compiled, limits) -> tuple[int, bool, bool]:

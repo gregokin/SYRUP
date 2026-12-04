@@ -92,7 +92,8 @@ def test_control_default_is_lagged_and_the_old_positional_form_is_unchanged():
     assert HydraulicControl().friction_treatment == "lagged"
     old = HydraulicControl(0.25, "donor")  # the original two-field positional constructor
     assert (old.cfl_max, old.limiter, old.friction_treatment) == (0.25, "donor", "lagged")
-    assert HydraulicControl().validated() == HydraulicControl(0.5, "off", "lagged")
+    assert HydraulicControl().validated() == HydraulicControl(0.5, "donor", "lagged")  # the local-inertial default limiter is now donor (publication integration); explicit off below
+    assert HydraulicControl(0.5, "off").validated().limiter == "off"
     assert IMPLICIT.validated() is IMPLICIT
 
 
@@ -133,8 +134,7 @@ def test_pond_default_is_implicit_only_when_no_control_is_given():
     assert make_pond(topology, control=IMPLICIT).control.friction_treatment == "implicit_quadratic"
     assert make_pond(topology, control=HydraulicControl(0.25)).control.friction_treatment == "lagged"
     assert make_pond(topology, control=None).solver.control.friction_treatment == "implicit_quadratic"
-    with pytest.raises(PondHydraulicsError, match="donor"):  # the donor-limiter-OFF pond requirement is unchanged
-        make_pond(topology, control=HydraulicControl(limiter="donor", friction_treatment="implicit_quadratic"))
+    assert make_pond(topology, control=HydraulicControl(limiter="donor", friction_treatment="implicit_quadratic")).control.limiter == "donor"  # opt-in donor admitted; default stays off
 
 
 def test_rebind_keeps_the_selected_treatment():
@@ -528,7 +528,7 @@ def test_cuda_source_has_the_new_argument_in_both_face_kernels_and_stays_ieee_st
         assert header.rstrip().endswith("const int implicit_friction)"), kernel
     assert src.count("implicit_quadratic_flux(") == 2  # definition + the single call in li_face
     assert "hypot" not in src and "__dsqrt_rn(fabs(qs))" in src
-    assert len(ec._KERNELS["local_inertial"]) == 7  # no kernel was added: only an argument and a device function
+    assert len(ec._KERNELS["local_inertial"]) == 9  # 7 + the two opt-in q-centred momentum-damping face kernels (this pin was missed in correction01); the original two face kernels keep their exact signature (asserted above)
 
 
 @pytest.mark.parametrize("q_old", [1e300, -1e300, 0.0])

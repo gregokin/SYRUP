@@ -233,7 +233,7 @@ def recover_accepted_boundary_cuda(owner, bed, event_factory, *, routing, qx_m2_
                context=dict(descriptor_sha256=descriptor, source_witness=held.source_witness, config_sha256=owner.config.sha256, shape=[ny, nx], n_classes=K, representation='dense', backend='cuda', device_id=int(dev)),
                plan=dict(device_bytes=int(planned_d), host_bytes=int(planned_h), batch_cells=int(B), n_cells=int(N), n_voxels=int(V)),
                limits=limits.as_record(), terrain=tid,
-               terrain_source=None if tid is None else dict(profile=dcs.PROFILE_NATIVE_TERRAIN_20261123, package_sha256=terrain_source.package_sha256),
+               terrain_source=None if tid is None else dict(profile=terrain_source.profile, package_sha256=terrain_source.package_sha256),
                scope='Dense CUDA initial physical legacy recovery; no physical time, commit, reroute, reset or prefix accounting; not a checkpoint restore')
     text = wh._json(rec)
     if len(text.encode()) > limits.max_receipt_bytes:

@@ -929,7 +929,7 @@ def plan_layered_setup(prep: Any, config: LayeredCaseConfig, *, caller_reserve_b
     excluded = int(bed.voxel_column.mass_kg.nbytes) + int(bed.active_layer.mass_kg.nbytes)
     texture = st.estimate_texture_memory(representation="dense", backend=config.backend, output_namespace="numpy", n_cells=N, n_active=n_active, n_layers=L,
                                          n_classes=K, n_voxels=V, batch_cells=batch, reserve_bytes=0, input_bytes_excluded=excluded)
-    control = HydraulicControl()
+    control = HydraulicControl(limiter="off")  # EXPLICIT off: the qualified fixed-bed layered-storm workflow keeps its historical positivity-by-rejection numerics (the local-inertial default is now the donor limiter)
     owners = ls.estimate_layered_memory(L, (ny, nx), backend=config.backend, limiter=control.limiter, reserve_bytes=0, extra_reserve_bytes=extra, n_species=S,
                                         diffusion_mode=config.layers.diffusion_mode, native_bed=True, n_classes=K, native_reserve_bytes=exchange)
     evap = se.estimate_evaporation_memory(N, backend=config.backend, reserve_bytes=0, extra_reserve_bytes=0)
@@ -1088,7 +1088,7 @@ def prepare_layered_case(prep: Any, config: LayeredCaseConfig, *, caller_reserve
                                                species_contributions=contributions if species else None)
         matrix = mi.prepare_matrix(column, conductivity_m_s=cond, suction_m=psi, vegetation_factor=veg)
         evaporation = se.prepare_evaporation(column, config.partition)
-        router = build_surface_router("local_inertial", graph, backend=config.backend, geometry=topo.geometry, control=HydraulicControl(), reserve_bytes=0,
+        router = build_surface_router("local_inertial", graph, backend=config.backend, geometry=topo.geometry, control=HydraulicControl(limiter="off"), reserve_bytes=0,
                                       available_bytes_fn=net_avail)
         exchange = int(dict(prep.memory)["exchange_original_plus_candidate_bytes"])
         lop = wl.prepare_lifecycle(column, preferential, matrix, router, graph, topo, evaporation, cover, bed=bed, context=ctx, native_reserve_bytes=exchange,

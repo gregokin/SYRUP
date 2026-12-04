@@ -1,0 +1,26 @@
+{
+ "schema": "syrup.pond_guide_build/1",
+ "prepared_date": "2026-12-03",
+ "inputs": {
+  "markdown_source": "pond_parameter_file_guide.md",
+  "markdown_sha256": "f4c522af9c7c0a3487822428973c698bbf478e2c1c9319e57911b872e3022207",
+  "metadata_file": "current_methods_metadata_20261203.json",
+  "metadata_sha256": "e7baaf8fe4935fa193922fcf9a597981dcf9f283223b880bbe5499de231c98c7",
+  "frozen_renderer_sha256": "8e0b53c354c30c4e0f95c5e03d66c9b182cd6db16b8631e3087421512172cdef",
+  "builder": "build_pond_guide_20261203.py",
+  "builder_sha256": "cb8f837702209f8f738005118c6746e3cb4d3af85b9ded5b1afbedb69aacb150"
+ },
+ "tools": {
+  "python": "3.12.3",
+  "python_docx": "1.2.0"
+ },
+ "output": {
+  "file": "SYRUP_Pond_Parameter_File_Guide.docx",
+  "bytes": 45845,
+  "sha256": "088721af435de409f3e8c19dcd2fa16082b268e1244c924abaa769ebf9dd1eb6",
+  "paragraphs": 79,
+  "tables": 4,
+  "headings": 15
+ },
+ "limits": "Static package/XML/link/placeholder checks only (verify_current_methods_20261203.py); no paginated Office rendering is available and none is claimed."
+}

@@ -1,5 +1,7 @@
 # Windowed bed support for the coupled pond event
 
+> **Current status (2026-12-03).** Native Windowed storage with a floating vertical and the (new default) donor limiter is refused with a typed error naming `HydraulicControl(limiter="off")`; Windowed without the limiter is unchanged. The text below is the dated record of the original task and is kept as **history**; read [docs/pond_hydraulics_options.md](../pond_hydraulics_options.md) and [docs/pond_publication_qualification.md](../pond_publication_qualification.md) for the present options, defaults, support matrix and the `maple-syrup-pond --config run.yaml` command. Nothing below was re-run for the new default or the final source unless the qualification page says so.
+
 The pond/splash event now accepts MAPLE's actual resident-window voxel bed. Select it explicitly with
 `PondEventControl(bed_storage="windowed", ...)`; dense remains the default. The legacy benchmark and method-5 event defaults
 are unchanged. This connects water, wet sediment exchange, dry splash, hydraulic topography refresh and checkpoint/complete

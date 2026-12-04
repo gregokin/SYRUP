@@ -37,7 +37,7 @@ def test_short_plot1_run_on_the_numpy_reference_writes_the_documented_outputs(pl
     assert abs(budget["soil_residual_m3"]) <= budget["bound_m3"] and "volume_roundoff_bound_m3" in budget["bound_rule"]
     assert summary["maple_state"]["unchanged"] is True and summary["provenance"]["source_stability"]["stable"] is True
     assert summary["hydraulics"]["method"] == solver and summary["backend"]["backend"] == "numpy"
-    assert summary["numerics"]["cfl_max"] == 0.5 and summary["numerics"]["limiter"] == "off"
+    assert summary["numerics"]["cfl_max"] == 0.5 and summary["numerics"]["limiter"] == ("donor" if solver == "local_inertial" else "off")
     assert "Darcy" in summary["boundary"] and "no sediment" in summary["status"]
     assert summary["time"]["snapshot_times_s"] == [30.0, 45.0]
     final = np.load(out / ee.FINAL_NAME)

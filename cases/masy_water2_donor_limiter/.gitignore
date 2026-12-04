@@ -1,0 +1,5 @@
+inputs/
+artifacts/
+outputs/
+runs/
+*.npz

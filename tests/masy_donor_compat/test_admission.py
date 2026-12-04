@@ -57,7 +57,7 @@ from maple_syrup.surface_routing import (  # noqa: E402
 
 SHAPE = (3, 4)
 DONOR = HydraulicControl(limiter="donor", friction_treatment="implicit_quadratic")  # the control of the named restart experiment
-OFF = HydraulicControl(friction_treatment="implicit_quadratic")
+OFF = HydraulicControl(limiter="off", friction_treatment="implicit_quadratic")
 DONOR_KEYS = {"limited_cells", "limited_volume_m3"}
 
 
@@ -117,10 +117,11 @@ def _published(v: FloatingPondVertical) -> tuple:
 
 
 # --- controls: defaults, Dense admission, Windowed refusal ---------------------------------------------------------------
-def test_historical_defaults_stay_limiter_off():
-    assert HydraulicControl().limiter == "off"
-    assert PondEventControl().hydraulic.limiter == "off"
-    assert PondEventControl().validated().hydraulic.limiter == "off"
+def test_current_defaults_are_donor_and_explicit_off_is_preserved():
+    assert HydraulicControl().limiter == "donor"
+    assert PondEventControl().hydraulic.limiter == "donor"
+    assert PondEventControl().validated().hydraulic.limiter == "donor"
+    assert PondEventControl(hydraulic=OFF).validated().hydraulic.limiter == "off"
     assert PondEventControl().bed_storage == "dense"
 
 
@@ -182,14 +183,15 @@ def test_build_pond_hydraulics_admits_validated_donor_and_refuses_an_unknown_lim
     pond = build_pond_hydraulics(topo, event.column, control=DONOR)
     assert pond.control.limiter == "donor" and pond.control.friction_treatment == "implicit_quadratic"
     assert pond.describe()["solver"]["control"]["limiter"] == "donor"
-    assert build_pond_hydraulics(topo, event.column).control.limiter == "off"  # control=None: the unchanged pond default
+    assert build_pond_hydraulics(topo, event.column).control.limiter == "donor"  # current native default
+    assert build_pond_hydraulics(topo, event.column, control=OFF).control.limiter == "off"
     with pytest.raises(PondHydraulicsError, match="limiter"):
         build_pond_hydraulics(topo, event.column, control=HydraulicControl(limiter="clip"))
 
 
 # --- Dense PondEvent: donor metrics only for explicit donor ---------------------------------------------------------------
 def test_dense_donor_event_steps_and_reports_donor_activity_only_when_selected(cpu):
-    off_event, off_state = wet_plane(cpu)
+    off_event, off_state = wet_plane(cpu, control=PondEventControl(hydraulic=OFF))
     donor_event, donor_state = wet_plane(cpu, control=PondEventControl(hydraulic=DONOR))
     assert donor_event._check_state(donor_state).pond.control.limiter == "donor"
     assert off_event._check_state(off_state).pond.control.limiter == "off"
@@ -218,7 +220,7 @@ def test_genuine_donor_cap_then_continuation_on_the_native_plane(cpu):
     Donor: the existing router caps the outflow; the event then CONTINUES from that accepted state. Nothing is mocked:
     acceptance, closure and completion state are whatever the genuine routers and the native MAPLE bed produce."""
     film = dict(depth=1.0e-4, rain_mm_h=0.0)
-    off_event, off_state = wet_plane(cpu, control=PondEventControl(hydraulic=HydraulicControl()), **film)
+    off_event, off_state = wet_plane(cpu, control=PondEventControl(hydraulic=HydraulicControl(limiter="off")), **film)
     before = arrays_of(off_state)
     with pytest.raises(HydraulicStepRejected):
         off_event.step(off_state, 0.0, 2.0)
@@ -247,7 +249,7 @@ def test_genuine_donor_cap_then_continuation_on_the_native_plane(cpu):
 
 
 # --- FloatingPondVertical.bind_shape: numbers, order, atomic retry ------------------------------------------------------
-@pytest.mark.parametrize("hydraulic", [None, HydraulicControl(), OFF])
+@pytest.mark.parametrize("hydraulic", [None, HydraulicControl(limiter="off"), OFF])
 def test_bind_off_reads_and_publishes_exactly_the_historical_bound(hydraulic):
     reader = Reader(0)
     v = _metadata_vertical(reader=reader)

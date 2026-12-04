@@ -57,9 +57,11 @@ CURRENT_PROFILE_NAME = "native_maple_1dca_dense_cuda_v1"
 #: footprint owners are placed on the device ONCE by `bed_from_case` (after the state and the fraction, in that order), counted in the
 #: transfer plan/counters, kept resident on the BedContext and included in the content fingerprint; no full-volume host shadow.
 TERRAIN_PROFILE_NAME = "native_maple_terrain_20261123_dense_cuda_v1"
+UPDATED_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261203_dense_cuda_v1"
 _CUDA_ADMISSIONS = {ncp.CUDA_SOURCE_PROFILE_NAME: (PROFILE_NAME, dcs.PROFILE_NATIVE9F),
                     ncp.CURRENT_CUDA_PROFILE_NAME: (CURRENT_PROFILE_NAME, dcs.PROFILE_NATIVE1DCA),
-                    ncp.TERRAIN_CUDA_PROFILE_NAME: (TERRAIN_PROFILE_NAME, dcs.PROFILE_NATIVE_TERRAIN_20261123)}
+                    ncp.TERRAIN_CUDA_PROFILE_NAME: (TERRAIN_PROFILE_NAME, dcs.PROFILE_NATIVE_TERRAIN_20261123),
+                    ncp.UPDATED_TERRAIN_CUDA_PROFILE_NAME: (UPDATED_TERRAIN_PROFILE_NAME, dcs.PROFILE_NATIVE_TERRAIN_20261203)}
 
 
 def _profiles(source_name):
@@ -222,7 +224,7 @@ def _plan(compiled, payload, meta, dev, hr, dr) -> NativeDenseCudaPlan:
     ny, nx = meta["shape"]
     N, V, K = ny * nx, meta["n_voxels"], meta["n_classes"]
     state = _host_shell(compiled)
-    terrain = _terrain_leaves(compiled) if payload["profile_name"] == ncp.TERRAIN_CUDA_PROFILE_NAME else ()
+    terrain = _terrain_leaves(compiled) if ncp._is_terrain(payload["profile_name"]) else ()
     leaves = _host_leaves_meta(state, (ny, nx, K), terrain)
     inv = _array_leaf_inventory(state)  # what to_device_tree(state) moves: alias-counted, metadata only
     n_state = int(inv["n_leaves"])

@@ -16,7 +16,7 @@ PUBLIC API (all methods pure: a state is never modified, an exception leaves eve
     .complete(state, max_end_s)                            -> PondDryHandoff    (evolve until quiet, else PondEventIncomplete)
 
 ACCEPTED COUPLED STEP, in order (everything is a local value until the end; nothing is published on any failure)
- 1. `step_once` of the pond hydraulics (donor limiter OFF by default; opt-in "donor", Dense bed only) at the CURRENT held topology: depth, soil, qx, qy.
+ 1. `step_once` of the pond hydraulics (donor limiter by default; explicit "off" retains the historical operator) at the CURRENT held topology: depth, soil, qx, qy.
  2. Wet laws on the POST-hydraulic depth `h1` and the erosion velocity (volume-weighted outward cell speed of the face
     velocities, `face_speed_diagnostics`) from the HOLDINGS at the start of the step. Dry splash demand (when `splash` is
     given) on cells with rain > 0 and `h1 == 0` exactly; the wet law owns every `h1 > 0` cell: no double pickup.
@@ -138,6 +138,8 @@ from maple_syrup.pond_hydraulics import (
     rebind_pond,
     step_once,
 )
+from maple_syrup.pond_method5 import is_method5_control
+from maple_syrup.pond_implicit_pressure import is_implicit_pressure_control
 from maple_syrup.pond_network import PondTopology, build_pond_topology, update_pond_topology
 from maple_syrup.pond_transport import (
     FaceNetwork,
@@ -196,6 +198,7 @@ SLOPE_CHOICES = ("friction", "topographic")
 SPLASH_IMPLEMENTATIONS = ("array", "cuda", "auto")
 BED_STORAGES = ("dense", "windowed")
 DEEP_PUBLICATIONS = ("step", "boundary")
+DONOR_FLOATING_BACKENDS = ("numpy", "numba", "cuda")  # the donor limiter with a floating vertical (CUDA lifted only after the limiter/backend-aware device+host admission and the actual GPU PondEvent evidence)
 _REJECTIONS_KEPT = 100
 
 
@@ -283,13 +286,18 @@ class PondEventControl:
             raise PondEventError(f"backend must be numpy, numba or cuda, got {self.backend!r}")
         self.time.validated()
         self.hydraulic.validated()
-        # limiter "off" (the unchanged default) or the opt-in VALIDATED donor limiter of the existing surface routers
-        # (`HydraulicControl.validated` above has already refused anything else). The donor opt-in is admitted for the
+        if is_method5_control(self.hydraulic) or is_implicit_pressure_control(self.hydraulic):  # experimental dense hydraulic options
+            if self.backend not in ("numpy", "numba", "cuda"):
+                raise PondEventError(f"these experimental hydraulics support numpy, numba and cuda (Stage B), got {self.backend!r}")
+            if self.bed_storage != "dense":
+                raise PondEventError("these experimental hydraulics support the dense bed only (windowed storage unqualified)")
+        # Local-inertial limiter "donor" (default) or explicit "off" has already been validated.
+        # The composed integration retains its separately qualified donor gate for the
         # Dense bed only: refused here, before any event, owner, binding or bed exists, for every other bed storage.
         # (an unknown `bed_storage` keeps its own refusal below.)
-        if self.hydraulic.limiter != "off" and self.bed_storage in BED_STORAGES and self.bed_storage != "dense":
+        if getattr(self.hydraulic, "limiter", "off") != "off" and self.bed_storage in BED_STORAGES and self.bed_storage != "dense":
             raise PondEventError(
-                f"the opt-in donor limiter (limiter {self.hydraulic.limiter!r}) is admitted for the Dense bed only; "
+                f"the donor limiter (limiter {self.hydraulic.limiter!r}, the local-inertial default) is admitted for the Dense bed only; "
                 f"bed_storage {self.bed_storage!r} with the donor limiter is not qualified (resident-window "
                 "representation, deep publication, admission, restart) and is refused; use limiter 'off' or "
                 "bed_storage 'dense'")
@@ -667,8 +675,24 @@ class PondEvent:
             raise PondEventError("column and sediment must be ColumnParameters / SedimentPhysicsParameters")
         self.control = (PondEventControl() if control is None else control).validated()
         self.policy = (PondCompletionPolicy() if policy is None else policy).validated()
+        if floating_vertical is not None and (is_method5_control(self.control.hydraulic) or is_implicit_pressure_control(self.control.hydraulic)):
+            # The typed experimental algorithms require Dense storage and a matching numpy/numba/CUDA
+            # floating vertical; refuse mixed backends before any owner mutation or admission.
+            if (floating_vertical.backend == "cuda") != (self.control.backend == "cuda"):
+                raise PondEventError("the floating vertical and the event control must share one backend for the method-5 / implicit-pressure options (CUDA is never downgraded or mixed)")
+        if floating_vertical is not None and getattr(self.control.hydraulic, "limiter", "off") != "off":
+            # the opt-in donor limiter lives in the genuine surface router only; the floating vertical's step-memory admission is limiter- and backend-aware (`bind_shape`). Refused, before any owner
+            # mutation or admission: the typed experimental surfaces (they have their own positivity treatment), any bed storage other than Dense, and any backend outside the qualified set.
+            if is_method5_control(self.control.hydraulic) or is_implicit_pressure_control(self.control.hydraulic):
+                raise PondEventError("the opt-in donor limiter is not supported with a floating vertical on a typed experimental surface (method 5 / implicit pressure)")
+            if self.control.bed_storage != "dense":
+                # explicit final Dense-only gate, BEFORE `bind_shape`: native Windowed + floating vertical + donor limiter has no qualification (representation, publication, admission, restart); the native Windowed
+                # support WITHOUT the limiter is untouched
+                raise PondEventError("the donor limiter (the local-inertial default) with a floating vertical is qualified for the Dense bed only; native Windowed storage + floating vertical + donor limiter is refused (not qualified). Choose the explicit historical alternative HydraulicControl(limiter=\"off\") (YAML: hydraulic.limiter: off) for native Windowed")
+            if floating_vertical.backend not in DONOR_FLOATING_BACKENDS:
+                raise PondEventError(f"the opt-in donor limiter with a floating vertical is qualified on {DONOR_FLOATING_BACKENDS} only; {floating_vertical.backend!r} awaits hardware qualification (refused, never downgraded)")
         if floating_vertical is not None and self.control.backend != floating_vertical.backend:
-            raise PondEventError("the floating vertical supports its own CPU backend only (CUDA is refused, never downgraded); the Dense and the native Windowed bed are both served")
+            raise PondEventError("the floating vertical and event control must use the same native backend (no downgrade or fallback)")
         xp = floating_vertical.xp if floating_vertical is not None else column.xp
         if sediment.xp is not xp or (self.control.backend == "cuda") != (xp.__name__ == "cupy"):
             raise PondEventError("column, sediment parameters and backend must share one namespace "
@@ -687,8 +711,6 @@ class PondEvent:
                                      "(exterior_face_elevation_m); pass splash=None")
         shape = topology.shape
         if floating_vertical is not None:
-            # the ACTUAL hydraulic control: the vertical's composed step admission is limiter- and backend-aware (limiter
-            # "off" reads/admits exactly the historical bound; Windowed + donor was already refused by `validated()`)
             floating_vertical.bind_shape(shape, self.control.hydraulic)
         if (context.geometry.ny, context.geometry.nx) != shape or context.geometry.dx_m != topology.dx_m:
             raise PondEventError("bed context geometry does not match the topology (shape, dx)")
@@ -747,6 +769,10 @@ class PondEvent:
             return cached
         if cached is not None and hydraulic is not None and cached.topology.identity_sha256 == topology.identity_sha256:
             pond, _ = rebind_pond(cached.pond, topology, hydraulic)
+            if is_method5_control(self.control.hydraulic):
+                # rebind_pond REBASES a method-5 state (returned object discarded here); a state handed to the runtime (checkpoint load / preflight) must
+                # be VALID on the new faces as given: it is validated, never repaired
+                pond.solver.validate_state(hydraulic)
             network = cached.network
         else:
             if self.vertical is not None:
@@ -1049,6 +1075,14 @@ class PondEvent:
         return bool(ok), {**m, "rainfall_finished": bool(state.t_s >= self.schedule.end_s),
                           "mobile_per_element_limit_kg": float(self._mobile_limit()), "quiet": state.quiet}
 
+    def _after_refresh(self, hydraulic: HydraulicState, rt: _Runtime) -> HydraulicState:
+        """Called ONLY when a net-elevation refresh actually rebuilt the geometry. Method 5: re-derive the algebraic `q = k_new h^{3/2}` on the new
+        D4 graph and re-place it on the new out-faces (depth, soil water, time untouched; see `pond_method5`); the result is validated by the solver.
+        Every other scheme: the very same state object (the historical behaviour)."""
+        if not is_method5_control(self.control.hydraulic):
+            return hydraulic
+        return rt.pond.solver.rebase_state(hydraulic)
+
     # -- geometry gate / commit -----------------------------------------------------------------------------
     def _commit_and_gate(self, bed: BedState, held: Any, rt: _Runtime, topology: PondTopology, datum: PondDatum,
                          hydraulic: HydraulicState, t_s: float, *, final: bool):
@@ -1083,7 +1117,9 @@ class PondEvent:
                                           allow_closed_components=topology.n_closed_components > 0,
                                           exterior_face_elevation_m=topology.exterior_face_elevation_m)
             new_topology = replace(rebuilt, generation=topology.generation + 1)
-        new_rt = self._runtime(new_topology, hydraulic)
+        # method 5: the carried state is placed on the OLD out-faces, so it must NOT be validated against the new faces here; the callers rebase it
+        # (`_after_refresh`) and the rebased state is fully validated. Every other scheme keeps the historical validation of the carried state.
+        new_rt = self._runtime(new_topology, None if is_method5_control(self.control.hydraulic) else hydraulic)
         record.update({"refreshed": True, "generation": new_topology.generation})
         from maple.core.backend import freeze
 
@@ -1248,6 +1284,7 @@ class PondEvent:
         if self.vertical is not None:
             gross = (pickup.actual_removal_by_cell_class_kg + sp_pick_cell + deposit.deposition_by_cell_class_kg + sp_dep_cell).sum(axis=-1) > 0.0  # in the event namespace (a device map stays on the device)
             hyd1, vertical_receipt = self.vertical.after_exchange(bed, ctx, hyd1, gross, rt.active)
+            hyd1 = rt.pond.solver.reconcile_depth_source(hyd1, vertical_receipt["surface_return_m"])  # method 5: algebraic q of the cells whose depth the capacity return changed (same state for every other scheme)
             accepted = replace(accepted, state=hyd1)
             if vertical_receipt["surface_return_m"] is not None:  # the returned water is ONE surface depth: the native bed water carries it too
                 bed = with_water(bed, ctx, hyd1.depth_m)
@@ -1256,16 +1293,15 @@ class PondEvent:
         hyd_next = replace(hyd1, next_dt_cap_s=state.hydraulic.next_dt_cap_s)
         bed, held, rt2, topology, commit, refreshed, gate = self._commit_and_gate(
             bed, state.held_source_m, rt, state.topology, state.datum, hyd_next, t1, final=False)
+        if refreshed:
+            hyd_next = self._after_refresh(hyd_next, rt2)
 
         # 6. ledgers, quiet monitor, counters
         metrics = self._metrics(rt2, state.hydraulic.depth_m, hyd_next, bed.water.mobile_mass_by_cell_class_kg,
                                 accepted.step.export_m3)
-        if ctl.hydraulic.limiter == "donor":
-            # explicit donor opt-in ONLY (limiter "off": the metrics dictionary is the historical one, key for key). Host
-            # numbers of the accepted hydraulic step's own fields; on CUDA they are views of the lateral packet the router
-            # ALREADY downloaded (no new device read, no field transfer). Diagnostics: never a quiet/completion criterion.
-            metrics = {**metrics, "limited_cells": int(accepted.step.limited_cells),
-                       "limited_volume_m3": float(accepted.step.limited_volume_m3)}
+        if getattr(ctl.hydraulic, "limiter", "off") == "donor" and xp.__name__ in ("numpy", "cupy"):
+            # selected-donor diagnostic only: host numbers of the accepted hydraulic step. On CUDA they are taken from the 128 B lateral packet the router ALREADY downloaded (no new device read, no field transfer)
+            metrics = {**metrics, "limited_cells": int(accepted.step.limited_cells), "limited_volume_m3": float(accepted.step.limited_volume_m3)}
         quiet = self._quiet_advance(state.quiet, t0, t1, dt, metrics)
         water = _water_add(xp, state.water, accepted)
         if vertical_receipt is not None and vertical_receipt["surface_return_m"] is not None:
@@ -1760,6 +1796,7 @@ class PondEvent:
             # BEFORE the final commit, quiet monitor and publication, at the same clock; returned water joins the surface depth and the native bed water once, bottom export leaves once
             gross = deposited.sum(axis=-1) > 0.0
             hyd_t, vrec = self.vertical.after_exchange(bed, ctx, hyd_t, gross, rt.active)
+            hyd_t = rt.pond.solver.reconcile_depth_source(hyd_t, vrec["surface_return_m"])
             if vrec["surface_return_m"] is not None:
                 bed = with_water(bed, ctx, hyd_t.depth_m)
                 water_t = replace(water_t, sat_return=water_t.sat_return + vrec["surface_return_m"], drain=water_t.drain + vrec["bottom_export_m"])
@@ -1767,6 +1804,8 @@ class PondEvent:
         if not bed_committed_at(bed, ctx, state.t_s):
             bed, held, rt2, topology, commit, refreshed, _ = self._commit_and_gate(
                 bed, held, rt, topology, state.datum, hyd_t, state.t_s, final=True)
+            if refreshed:
+                hyd_t = self._after_refresh(hyd_t, rt2)
         if not ledger_is_empty(bed.ledger):
             raise PondEventError("terminal MAPLE ledger is not fully empty")
         sl = state.sediment

@@ -310,8 +310,11 @@ def test_cfl_validation_and_limiter_refusal_are_kept():
     for bad in (HydraulicControl(cfl_max=0.6), HydraulicControl(cfl_max=0.0)):
         with pytest.raises(PondHydraulicsError):
             make_pond(topology, control=bad)
+    # donor limiter: the OPT-IN validated option is now admitted by the pond (default stays "off"); anything else is still refused
+    assert make_pond(topology, control=HydraulicControl(limiter="donor")).control.limiter == "donor"
+    assert make_pond(topology).control.limiter == "donor" and make_pond(topology, control=HydraulicControl(limiter="off", friction_treatment="implicit_quadratic")).control.limiter == "off"  # default is donor; explicit off retained
     with pytest.raises(PondHydraulicsError, match="limiter"):
-        make_pond(topology, control=HydraulicControl(limiter="donor"))
+        make_pond(topology, control=HydraulicControl(limiter="clip"))
     assert make_pond(topology, control=HydraulicControl(cfl_max=0.25)).control.cfl_max == 0.25
 
 
