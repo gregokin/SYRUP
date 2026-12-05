@@ -58,7 +58,9 @@ CURRENT_PROFILE_NAME = "native_maple_1dca_dense_cuda_v1"
 #: transfer plan/counters, kept resident on the BedContext and included in the content fingerprint; no full-volume host shadow.
 TERRAIN_PROFILE_NAME = "native_maple_terrain_20261123_dense_cuda_v1"
 UPDATED_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261203_dense_cuda_v1"
-_CUDA_ADMISSIONS = {ncp.CUDA_SOURCE_PROFILE_NAME: (PROFILE_NAME, dcs.PROFILE_NATIVE9F),
+MANUAL_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261205_dense_cuda_v1"
+_CUDA_ADMISSIONS = {ncp.MANUAL_TERRAIN_CUDA_PROFILE_NAME: (MANUAL_TERRAIN_PROFILE_NAME, dcs.PROFILE_NATIVE_TERRAIN_20261205),
+                    ncp.CUDA_SOURCE_PROFILE_NAME: (PROFILE_NAME, dcs.PROFILE_NATIVE9F),
                     ncp.CURRENT_CUDA_PROFILE_NAME: (CURRENT_PROFILE_NAME, dcs.PROFILE_NATIVE1DCA),
                     ncp.TERRAIN_CUDA_PROFILE_NAME: (TERRAIN_PROFILE_NAME, dcs.PROFILE_NATIVE_TERRAIN_20261123),
                     ncp.UPDATED_TERRAIN_CUDA_PROFILE_NAME: (UPDATED_TERRAIN_PROFILE_NAME, dcs.PROFILE_NATIVE_TERRAIN_20261203)}

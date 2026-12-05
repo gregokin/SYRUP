@@ -161,14 +161,15 @@ def _array(cp, dev, a, what):
 
 def _terrain_source_profile(source):
     dcs.check_dense_cuda_source_hot(source)
-    if source.profile not in (dcs.PROFILE_NATIVE_TERRAIN_20261123, dcs.PROFILE_NATIVE_TERRAIN_20261203):
+    if source.profile not in (dcs.PROFILE_NATIVE_TERRAIN_20261123, dcs.PROFILE_NATIVE_TERRAIN_20261203,
+                              dcs.PROFILE_NATIVE_TERRAIN_20261205):
         raise dcs.DenseCudaSourceError("an explicitly qualified terrain source association is required")
     return source.profile
 
 
 def _terrain_pairing(cp, dev, bed_context, expected, terrain_source, ny, nx):
     """The ONLY admitted terrain pairing: a bed context carrying a fixed base / domain footprint requires the genuine sealed
-    `dense_cuda_source.DenseCudaSource` of the separately qualified 20261123 or 20261203 terrain profile (hot guard: no hash/read), its identity must equal the
+    `dense_cuda_source.DenseCudaSource` of the separately qualified 20261123, 20261203 or 20261205 terrain profile (hot guard: no hash/read), its identity must equal the
     sealed/expected one, and the owners must be resident arrays of this device that pass the native structural validators. A
     terrain-free context refuses a `terrain_source`. Returns the terrain identity (None without terrain)."""
     tid = sb.terrain_identity(bed_context)
@@ -181,7 +182,7 @@ def _terrain_pairing(cp, dev, bed_context, expected, terrain_source, ny, nx):
     try:
         _terrain_source_profile(terrain_source)
     except dcs.DenseCudaSourceError as exc:
-        raise WindHandoffError(f'terrain pairing refused (an explicit native_terrain_20261123 or native_terrain_20261203 source association is required): {exc}') from None
+        raise WindHandoffError(f'terrain pairing refused (an explicitly qualified native terrain source association is required): {exc}') from None
     from maple.core.types.domain import validate_domain_state
     from maple.core.types.fixed_base import validate_fixed_base_state
     try:
