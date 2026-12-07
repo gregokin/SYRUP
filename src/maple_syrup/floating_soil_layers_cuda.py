@@ -227,8 +227,25 @@ def state_check(cp, column, water, *, initial: bool):
     return _flag_report(_read_words(diag, cf.CHECK_WORDS))
 
 
-def prepare_device(cp, owned: dict, layouts: dict, L: int, N: int, *, directional: bool, dcoef: float, stress: float, config_open: bool):
-    """Resident validation of the owner's freshly copied RAW maps + the bottom-open flags (written into `owned["bottom_open"]`). ONE 32-byte packet; returns the flag report."""
+BOTTOM_CODES = {"closed": 0, "open": 1, "open_through_base": 2}  # the `config_open` kernel argument: 0 never open, 1 open where D > H (historical), 2 open where D > 0 (floating-only opt-in)
+
+
+def bottom_code(bottom_drainage: str) -> int:
+    """The prepare kernel's lower-boundary code of a VALIDATED floating `bottom_drainage` (an unknown value is a typed refusal, never a silent closed/open)."""
+    try:
+        return BOTTOM_CODES[bottom_drainage]
+    except (KeyError, TypeError):
+        raise ss.SubsurfaceError(f"unknown floating bottom_drainage {bottom_drainage!r}") from None
+
+
+def prepare_device(cp, owned: dict, layouts: dict, L: int, N: int, *, directional: bool, dcoef: float, stress: float, config_open: Any):
+    """Resident validation of the owner's freshly copied RAW maps + the bottom-open flags (written into `owned["bottom_open"]`). ONE 32-byte packet; returns the flag report. `config_open` is the lower-boundary code
+    (`bottom_code`): 0/False closed, 1/True open where `D > H` (the historical Boolean meaning, unchanged), 2 open where `D > 0`."""
+    if type(config_open) not in (bool, int) and not isinstance(config_open, np.integer):
+        raise ss.SubsurfaceError(f"config_open must be a lower-boundary code 0, 1 or 2, got {config_open!r}")
+    code = int(config_open)
+    if code not in (0, 1, 2):
+        raise ss.SubsurfaceError(f"config_open must be a lower-boundary code 0, 1 or 2, got {config_open!r}")
     check_launch_ranges(L, N)
     device_id = current_device(cp)
     fns = load_kernels(cp, device_id)
@@ -237,7 +254,7 @@ def prepare_device(cp, owned: dict, layouts: dict, L: int, N: int, *, directiona
     fns.prepare((n_blocks(N),), (THREADS,), (np.int64(N), np.int32(L), owned["active"], owned["edges"], owned["soil_depth"], owned["sep_nominal"], owned["theta_residual"], *_st(layouts["theta_residual"], N),
                                               owned["theta_field_capacity"], *_st(layouts["theta_field_capacity"], N), owned["theta_saturation"], *_st(layouts["theta_saturation"], N),
                                               owned["interface"], *_st(layouts["interface"], N), np.float64(dcoef), np.int32(1 if directional else 0), np.float64(_coef()), np.float64(stress),
-                                              np.int32(1 if config_open else 0), owned["bottom_open"], diag))
+                                              np.int32(code), owned["bottom_open"], diag))
     return _flag_report(_read_words(diag, cf.CHECK_WORDS))
 
 
@@ -359,7 +376,7 @@ def geometry_view_maps(cp, parent, depth_in, quota: dict) -> dict:
     owned["soil_depth"] = cp.array(depth_in, dtype=cp.float64, copy=True)
     owned["bottom_open"] = cp.zeros(N, dtype=cp.uint8)
     report = prepare_device(cp, owned, parent.layouts, L, N, directional=parent.diffusion_mode != "constant", dcoef=0.0 if parent.diffusion_coefficient is None else parent.diffusion_coefficient,
-                            stress=parent.theta_evaporation_stress, config_open=parent.bottom_drainage == "open")
+                            stress=parent.theta_evaporation_stress, config_open=bottom_code(parent.bottom_drainage))
     raise_flags(report, FLAG_TEXT, "floating geometry view")
     return owned
 

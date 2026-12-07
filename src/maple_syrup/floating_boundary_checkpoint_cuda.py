@@ -478,7 +478,7 @@ def _check_image_meta(meta: Any) -> dict:
         _fail("dims: n_cells is not ny * nx")
     c = _keys(meta["config"], ("sha256", "property_mode", "matrix_conductivity_mode", "bottom_drainage", "backend", "scalars", "overrides"), "config")
     _sha(c["sha256"], "config.sha256")
-    if c["property_mode"] not in nfs.PROPERTY_MODES or c["matrix_conductivity_mode"] not in ("explicit", "texture_ks") or c["bottom_drainage"] not in ("open", "closed") or c["backend"] != "cuda":
+    if c["property_mode"] not in nfs.PROPERTY_MODES or c["matrix_conductivity_mode"] not in ("explicit", "texture_ks") or c["bottom_drainage"] not in nfs.fsl.FLOATING_BOTTOM_DRAINAGE_MODES or c["backend"] != "cuda":
         _fail("config: unknown property mode / conductivity mode / bottom drainage / backend")
     _keys(c["scalars"], _CFG_SCALARS, "config.scalars")
     for k, v in c["scalars"].items():

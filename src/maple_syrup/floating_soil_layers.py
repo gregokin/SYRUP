@@ -11,6 +11,17 @@ bits as the nominal `dz` of `soil_layers`/`SpatialSoilColumn`. No `(L, N)` thick
 (`res_m`, `fc_m`, `sat_m`, tolerance `coef * sat_m` with the same `coef` as `soil_layers`), so a partial layer holds `theta h` and a zero (rock) slot has capacity 0 and state water exactly 0. The lower boundary is per cell:
 `bottom_open_c = (configured "open") AND (D_c > H)` (strict: `D_c == H` is physically closed rock; an open bottom is export BELOW the modelled profile and only above rock). No rock map, parameter or pore water exists.
 
+Opt-in experimental lower boundary `bottom_drainage="open_through_base"` (FLOATING columns only; never a default; `subsurface.soil_layers`/`SpatialSoilColumn` do not accept it)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+`bottom_open_c = (D_c > 0)`: the SAME per-cell flag and therefore the SAME unchanged shared gravity cascade (no second law, no rate coefficient, no head law, no wrapper debit) drains water above field capacity through a
+mechanically fixed, water-permeable base under ANY positive cover, including `D == H` and a partial shallow `0 < D < H`. `D > H` behaves exactly like "open" (the modelled profile still ends at `H`); `D == 0` keeps the closed flag: zero
+porous storage, nothing enters and nothing leaks (exposed-base infiltration stays exactly 0; there is no bare-base permeability). Bookkeeping convention (the existing open cascade, documented honestly): a partial layer forwards only its
+excess above its ACTUAL `theta_fc * h`; a zero slot below the cover has `fc_m = sat_m = 0` and water exactly 0, so the carry passes THROUGH it within the same step (`w = 0 + carry; forward = w - 0; w - forward = 0` exactly) and is
+recorded in the nominal `percolation_m` interface rows on its way to `drainage_m` (step) / `bottom_export_m` (reconciliation). Those rows across zero slots are pass-through accounting of ONE basal export, not flow through soil,
+storage or travel time; the export is counted once, in the native drainage term (one-way; no lower store, no return flow). Zero-time reconciliation uses the same flag and cascade as the step: after a cover change every layer keeps at
+most its NEW field capacity and the rest (including the whole inventory of a slot that became zero while `D` stays > 0) is exported through the base; a cell that becomes fully exposed (`D == 0`) has the closed flag, so its inventory
+returns to the SURFACE instead. The legacy "open"/"closed" selections, flags, identities and results are unchanged.
+
 Physical step (documented arithmetic; ONE shared body)
 -------------------------------------------------------
 `floating_step` runs the UNCHANGED `subsurface._reference_step_body` (stage order: addition with saturation return, gravity cascade (FC triggers movement, saturation limits storage), evaporation from layer 0,
@@ -58,6 +69,8 @@ from maple_syrup.conservation import volume_roundoff_bound_m3
 
 __all__ = [
     "BACKENDS",
+    "BOTTOM_OPEN_THROUGH_BASE",
+    "FLOATING_BOTTOM_DRAINAGE_MODES",
     "COMPONENT_TAG",
     "FloatingBackendUnavailableError",
     "FloatingMemoryError",
@@ -89,6 +102,9 @@ INACTIVE_POLICY = "inactive_water_entries_finite_nonnegative_no_capacity_law_pre
 FLOATING_ROW_DOUBLES = 16  # declared live (N,) float64 rows of the lazily derived readers/merges beyond the historical NumPy scratch (checked by tracemalloc)
 DEFAULT_HASH_CHUNK_BYTES = 1 << 20
 _MODULE_SHA = hashlib.sha256(open(__file__, "rb").read()).hexdigest()
+# Lower-boundary vocabulary of the FLOATING column: the two legacy `subsurface.BOTTOM_DRAINAGE_MODES` (meaning, flags and identities unchanged) plus the explicit opt-in floating-only "open_through_base" (module docstring).
+BOTTOM_OPEN_THROUGH_BASE = "open_through_base"
+FLOATING_BOTTOM_DRAINAGE_MODES = (*ss.BOTTOM_DRAINAGE_MODES, BOTTOM_OPEN_THROUGH_BASE)
 
 
 class FloatingSoilError(ss.SubsurfaceError):
@@ -113,6 +129,23 @@ def _real(value: Any, name: str) -> float:
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)) or not math.isfinite(float(value)):
         raise FloatingSoilError(f"{name} must be a finite real host scalar, got {value!r}")
     return float(value)
+
+
+def _check_floating_bottom_drainage(bottom_drainage: Any) -> str:
+    """The floating lower-boundary selection. Legacy values go through the unchanged shared check (same typed error); the floating-only mode is accepted HERE only, so `subsurface.soil_layers` keeps refusing it."""
+    if type(bottom_drainage) is str and bottom_drainage == BOTTOM_OPEN_THROUGH_BASE:
+        return bottom_drainage
+    if isinstance(bottom_drainage, str) and bottom_drainage in ss.BOTTOM_DRAINAGE_MODES:
+        return ss._check_bottom_drainage(bottom_drainage)
+    raise FloatingSoilError(f"bottom_drainage must be one of {FLOATING_BOTTOM_DRAINAGE_MODES}, got {bottom_drainage!r}")
+
+
+def _bottom_open_flags(bottom: str, depth: np.ndarray, H: float) -> np.ndarray:
+    """The per-cell lower-boundary flag `(N,)` bool the shared cascade reads (host owners). "open": `D > H` (strict; the historical expression, bit for bit); "open_through_base": `D > 0` (any positive cover; a fully
+    exposed base stays closed); "closed": never."""
+    if bottom == BOTTOM_OPEN_THROUGH_BASE:
+        return depth > 0.0
+    return (bottom == "open") & (depth > H)
 
 
 # ---- inputs ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -219,7 +252,7 @@ class FloatingSoilColumn:
     n_active: int
     cell_area_m2: float
     diffusion_mode: str
-    bottom_drainage: str  # the CONFIGURED lower boundary ("open" applies only above rock)
+    bottom_drainage: str  # the CONFIGURED lower boundary ("open" applies only above rock; "open_through_base" under any positive cover)
     diffusion_coefficient: float | None
     theta_evaporation_stress: float
     evaporation_factor: float
@@ -280,7 +313,7 @@ class FloatingStep:
     state: FloatingSoilState
     dt_s: float
     surface_return_m: Any
-    drainage_m: Any  # export below the modelled profile (open bottom above rock only)
+    drainage_m: Any  # one-way export below the modeled profile, or through covered base in the explicit opt-in mode
     evaporation_m: Any
     evaporation_unmet_m: Any
     percolation_m: Any
@@ -328,7 +361,7 @@ def prepare_floating_column(nominal_depth_edges_m: Any, *, theta_residual: Any, 
     Gravity drainage is always on (not a parameter). Interface inputs stay explicit (no `Ks/2`, `K_geom` or averaging); modes as in `soil_layers`."""
     if backend not in BACKENDS:
         raise FloatingBackendUnavailableError(f"backend must be one of {BACKENDS} (there is no fallback between backends), got {backend!r}")
-    mode, bottom = ss._check_diffusion_mode(diffusion_mode), ss._check_bottom_drainage(bottom_drainage)
+    mode, bottom = ss._check_diffusion_mode(diffusion_mode), _check_floating_bottom_drainage(bottom_drainage)
     if backend != "cuda" and (host_memory_budget_bytes is not None or host_reserve_bytes or host_available_bytes_fn is not None):
         raise FloatingSoilError("host_memory_budget_bytes / host_reserve_bytes / host_available_bytes_fn apply only to the cuda backend")
     if backend == "cuda":
@@ -393,7 +426,7 @@ def prepare_floating_column(nominal_depth_edges_m: Any, *, theta_residual: Any, 
     H = float(edges[-1])
     own = {n: np.array(a, dtype=np.float64, copy=True) for n, a in maps.items()}
     maps2 = {"edges": edges, "dz": dz, "sep_nominal": sep, "soil_depth": depth, "active": np.array(active_mask, dtype=np.bool_, copy=True), **own}
-    maps2["bottom_open"] = (bottom == "open") & (depth > H)  # strict: D == H is closed rock
+    maps2["bottom_open"] = _bottom_open_flags(bottom, depth, H)  # "open": strict, D == H is closed rock; "open_through_base": any positive cover
     _validate_values(maps2, kinds, L, N, mode, dcoef, stress, coef)
     for a in maps2.values():
         a.flags.writeable = False
@@ -473,7 +506,7 @@ def _prepare_cuda(edges_in, tr, tf, ts, diffusivity, conductivity, dcoef_in, str
     owned["edges"] = to_device(edges, cp)
     owned["sep_nominal"] = to_device(np.ascontiguousarray(np.asarray(sep, dtype=np.float64)), cp)
     owned["bottom_open"] = cp.zeros(N, dtype=cp.uint8)
-    report = fcu.prepare_device(cp, owned, layouts, L, N, directional=mode != "constant", dcoef=0.0 if dcoef is None else dcoef, stress=stress, config_open=bottom == "open")
+    report = fcu.prepare_device(cp, owned, layouts, L, N, directional=mode != "constant", dcoef=0.0 if dcoef is None else dcoef, stress=stress, config_open=fcu.bottom_code(bottom))
     fcu.raise_flags(report, fcu.FLAG_TEXT, "floating column preparation")
     header = f"{SCHEMA}\0cuda;mode={mode};bottom={bottom};d={dcoef!r};stress={stress!r};factor={factor!r};area={area!r};L={L};N={N};kinds={sorted(kinds.items())}\0"
     digest = fcu.stream_hash(cp, [(n, owned[n]) for n in sorted(owned)], header.encode())
@@ -556,7 +589,7 @@ def floating_geometry_view(parent: FloatingSoilColumn, soil_depth_m: Any, *, ava
     depth.flags.writeable = False
     maps = dict(parent._maps)
     maps["soil_depth"] = depth
-    bottom_open = (parent.bottom_drainage == "open") & (depth > float(parent._maps["edges"][-1]))
+    bottom_open = _bottom_open_flags(parent.bottom_drainage, depth, float(parent._maps["edges"][-1]))
     bottom_open.flags.writeable = False
     maps["bottom_open"] = bottom_open
     root = parent.sha256 if parent.parent_sha256 is None else parent.parent_sha256
@@ -794,7 +827,7 @@ def _numpy_arrays(column: FloatingSoilColumn, water: np.ndarray, added: Any, pet
     if inactive.any() and bool(np.any(water[:, inactive])):  # published inactive policy: no capacity law on placeholders -> the body sees zeros there; the originals are restored below
         w_in = water.copy()
         w_in[:, inactive] = 0.0
-    want_open = column.bottom_drainage == "open" and bool(bottom_open.any())
+    want_open = column.bottom_drainage != "closed" and bool(bottom_open.any())  # "open" and "open_through_base" differ ONLY in the per-cell flag; the open pass is the same unchanged body
     want_closed = column.bottom_drainage == "closed" or bool((active & ~bottom_open).any()) or not want_open
     res_closed = res_open = None
     if want_closed:

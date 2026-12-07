@@ -302,8 +302,8 @@ def native_floating_config(*, layer_thickness_m: Any, grain_texture: Any, organi
                                       ("initial_wetting_m", initial_wetting_m), ("initial_cumulative_intake_m", initial_cumulative_intake_m))}
     if not all(np.isfinite(v) for v in scal.values()):
         raise NativeFloatingError("every scalar input must be finite")
-    if bottom_drainage not in ("open", "closed"):
-        raise NativeFloatingError("bottom_drainage must be 'open' or 'closed'")
+    if not isinstance(bottom_drainage, str) or bottom_drainage not in fsl.FLOATING_BOTTOM_DRAINAGE_MODES:
+        raise NativeFloatingError(f"bottom_drainage must be one of {fsl.FLOATING_BOTTOM_DRAINAGE_MODES}")
     ov = None
     if supplied:
         ov = _supplied_final_maps(overrides, L, scal["theta_residual"])  # complete, finite, consistent maps or a typed refusal BEFORE anything exists (sealed copies)
@@ -1147,6 +1147,8 @@ def _geometry_changed(config: NativeFloatingConfig, d_old: np.ndarray, d_new: np
         differ |= h_old != h_new
     if config.bottom_drainage == "open":
         differ |= (d_old > H) != (d_new > H)
+    elif config.bottom_drainage == fsl.BOTTOM_OPEN_THROUGH_BASE:
+        differ |= (d_old > 0.0) != (d_new > 0.0)
     return differ
 
 

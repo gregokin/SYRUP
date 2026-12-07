@@ -251,6 +251,8 @@ def geometry_changed_device(v: Any, d_old: Any, d_new: Any) -> Any:
         del h_old, h_new
     if v.config.bottom_drainage == "open":
         differ |= (d_old > H) != (d_new > H)
+    elif v.config.bottom_drainage == "open_through_base":
+        differ |= (d_old > 0.0) != (d_new > 0.0)
     return differ
 
 

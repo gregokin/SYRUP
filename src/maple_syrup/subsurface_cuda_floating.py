@@ -369,7 +369,8 @@ extern "C" __global__ void maple_syrup_floating_prepare(
             }
         }
     }
-    bopen_out[i] = (active[i] != 0 && config_open != 0 && d > edges_p[nl]) ? 1 : 0;  /* strict: D == H is physically closed rock */
+    /* config_open: 0 closed; 1 "open" (strict: D == H is physically closed rock; the historical flag); 2 "open_through_base" (any positive cover D > 0; a fully exposed base stays closed) */
+    bopen_out[i] = (active[i] != 0 && ((config_open == 1 && d > edges_p[nl]) || (config_open == 2 && d > 0.0))) ? 1 : 0;
     if (f != 0u) {
         atomicOr(&diag[0], (unsigned long long)f);
         atomicAdd(&diag[1], 1ULL);

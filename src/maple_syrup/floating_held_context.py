@@ -348,7 +348,7 @@ def _check_meta(meta: Any, n_arrays: int) -> dict:
     _exact_int(meta["n_classes"], "n_classes", 1)
     if meta["backend"] not in (("cuda",) if v2 else ("numpy", "numba")):
         raise HeldContextError(f"backend {meta['backend']!r} is not supported by this record version (/1: numpy|numba, /2: cuda only; there is no fallback)")
-    if meta["mode"] not in ("explicit", "texture_ks") or meta["bottom_drainage"] not in ("open", "closed"):
+    if meta["mode"] not in ("explicit", "texture_ks") or meta["bottom_drainage"] not in fsl.FLOATING_BOTTOM_DRAINAGE_MODES:
         raise HeldContextError("mode / bottom_drainage are not recognised")
     sc = _closed(meta["scalars"], _SCALAR_KEYS, "scalars")
     for k in _REQUIRED_SCALARS:
