@@ -38,6 +38,12 @@ active water budget, and never converted or zeroed on adoption.
 States: `floating_initial_state` (new production initialisation) requires, on every ACTIVE cell, `0 <= W < sat_m` strictly on porous layers and `W == 0` on rock slots (a wholly-rock column is legal); `floating_continued_state` (transient/restart equality)
 allows `0 <= W <= sat_m + tol` (zero slots exactly 0). No epsilon, no clipping.
 
+Thin-slab capacity tolerance (2026-12-08; NumPy/Numba preparation and the CUDA prepare kernel agree): a porous slab needs a finite saturation capacity `sat_m = theta_sat * h > 0`. The tolerance is always the exact product `coef * sat_m`; for a
+subnormal positive `sat_m` that product can underflow to exactly 0, and such a slab is ACCEPTED with a zero tolerance (the same `W <= sat_m + tol` comparison then means the strict represented capacity `W <= sat_m`). A non-zero tolerance must
+still be resolvable (`sat_m + tol > sat_m`), which every representable non-zero product is. Still refused, never floored or snapped: a porous slab whose capacity itself underflows to 0 (`h > 0` but `theta_sat * h == 0`) or is not finite.
+No mass/depth snapping, physics, porous-pair validation, boundary flags or defaults change. In the NumPy lazy reader only, a nonfinite arithmetic pair inverse at an interface proven to touch a zero porous slot is replaced by finite stand-in 1;
+actual capacities still enforce zero exchange there, as the compiled bindings already do. All ordinary finite arithmetic remains unchanged. See `docs/floating_thin_slab_capacity_tolerance.md` for evidence and limits.
+
 Staged reconciliation (`reconcile_floating`, a PURE zero-time candidate; no added water, E, T, diffusion, rain, time or fake dt)
 -----------------------------------------------------------------------------------------------------------------------------
 Accepted old water `W` (valid for the old column) against a newly proposed column (same L, N, active mask and nominal edges; new properties/depth). `W` may exceed the NEW capacity only inside this stage. Per active cell: (1) the existing gravity cascade on the NEW
@@ -535,7 +541,10 @@ def _validate_values(m: dict, kinds: dict, L: int, N: int, mode: str, dcoef: flo
             pos = h > 0.0
             sat_m = s * h
             tol = coef * sat_m
-            if not np.all(~pos | (np.isfinite(sat_m) & (sat_m > 0.0) & np.isfinite(tol) & (sat_m + tol > sat_m))):
+            # Thin-slab rule (2026-12-08): the saturation capacity itself must stay finite and > 0 (a true zero/non-finite capacity is still refused, never floored). The relative tolerance is the EXACT product `coef * sat_m`;
+            # when that product underflows to exactly 0 for a subnormal positive capacity it is accepted AS zero (the unchanged `W <= sat_m + tol` then is the strict represented capacity). Any non-zero tolerance must still
+            # be resolvable, as before. No epsilon, floor or snapping. The CUDA prepare kernel (`subsurface_cuda_floating`) carries the same predicate.
+            if not np.all(~pos | (np.isfinite(sat_m) & (sat_m > 0.0) & np.isfinite(tol) & ((tol == 0.0) | (sat_m + tol > sat_m)))):
                 raise FloatingSoilError(f"layer {k}: a porous slab is too thin or its capacity is not representable/resolvable (capacity tolerance); nothing is clamped")
             if k < L - 1:
                 h2 = np.maximum(np.minimum(depth, edges[k + 2]) - edges[k + 1], 0.0)
@@ -664,7 +673,16 @@ class _FloatingParams:
         self.fc_m = _Rows(lambda k: _row(tf, ktf, k) * h(k))
         self.sat_m = _Rows(lambda k: _row(ts, kts, k) * h(k))
         self.cap_tol = _Rows(lambda k: coef * (_row(ts, kts, k) * h(k)))
-        self.pair_inv = _Rows(lambda k: 1.0 / dzs(k) + 1.0 / dzs(k + 1))
+        def pair_inv(k: int) -> np.ndarray:
+            with np.errstate(over="ignore"):
+                inv = 1.0 / dzs(k) + 1.0 / dzs(k + 1)
+            # An interface touching a zero porous slot cannot exchange water.
+            # Keep ordinary finite arithmetic bit-identical; only replace an
+            # infinite stand-in there, avoiding 0 * inf for zero diffusivity.
+            np.copyto(inv, 1.0, where=(depth <= e[k + 1]) & ~np.isfinite(inv))
+            return inv
+
+        self.pair_inv = _Rows(pair_inv)
         if column.diffusion_mode == "constant":
             self.cond_down = _Rows(lambda k: _row(iface, kif, k) / sep(k))
             self.cond_up = self.cond_down

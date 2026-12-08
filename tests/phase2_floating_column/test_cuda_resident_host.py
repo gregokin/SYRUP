@@ -215,7 +215,7 @@ def test_recharge_fit_failure_is_the_typed_trial_outcome(cp):
 @pytest.mark.parametrize("kw,text", [
     (dict(tf=0.5, ts=0.4), "theta values violate"), (dict(tr=0.3, tf=0.2), "theta values violate"), (dict(ts=1.2), "theta values violate"), (dict(tr=float("nan")), "not finite"),
     (dict(stress=0.0), "stress"), (dict(iface=np.array([-1.0, 1.0])), "interface input"), (dict(iface=np.array([np.inf, 1.0])), "interface input"),
-    (dict(depth=[-1e-12]), "soil depth"), (dict(depth=[np.nan]), "soil depth"), (dict(depth=[np.inf]), "soil depth"), (dict(depth=[1e-310]), "not representable")])
+    (dict(depth=[-1e-12]), "soil depth"), (dict(depth=[np.nan]), "soil depth"), (dict(depth=[np.inf]), "soil depth"), (dict(depth=[float(np.nextafter(0.0, 1.0))]), "not representable")])
 def test_invalid_resident_values_are_refused_by_the_device_validation_packet(cp, kw, text):
     args = dict(depth=[0.5], tr=0.0, tf=0.2, ts=0.4, stress=0.3, iface=np.array([1e-7, 1e-7]))
     args.update(kw)

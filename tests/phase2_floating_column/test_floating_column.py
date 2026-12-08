@@ -310,7 +310,7 @@ def test_cuda_backend_without_cupy_is_a_typed_setup_error_and_the_model_exists()
 
 @pytest.mark.parametrize("kw", [
     dict(depth=[-1e-12]), dict(depth=[float("nan")]), dict(depth=[float("inf")]), dict(tf=0.5, ts=0.4), dict(tr=0.3, tf=0.2), dict(ts=1.2), dict(stress=0.0), dict(iface=np.array([-1.0, 1.0])),
-    dict(edges=[0.0, 0.0, 0.3, 0.6]), dict(edges=[0.1, 0.2, 0.3, 0.6]), dict(edges=[0.0, 0.3, 0.2, 0.6]), dict(depth=[1e-310], ts=0.4)])
+    dict(edges=[0.0, 0.0, 0.3, 0.6]), dict(edges=[0.1, 0.2, 0.3, 0.6]), dict(edges=[0.0, 0.3, 0.2, 0.6]), dict(depth=[float(np.nextafter(0.0, 1.0))], ts=0.4)])
 def test_invalid_inputs_are_refused_before_anything_is_published(kw):
     args = dict(edges=EDGES, depth=[0.5], tr=0.0, tf=0.2, ts=0.4, stress=0.1)
     args.update(kw)

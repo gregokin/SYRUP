@@ -354,7 +354,9 @@ extern "C" __global__ void maple_syrup_floating_prepare(
             if (!(h > 0.0)) continue;
             const double sat_m = SP(ts_p, ts_sl, ts_sc, l) * h;
             const double tol = coef * sat_m;
-            if (!(isfinite(sat_m) && sat_m > 0.0 && isfinite(tol) && (sat_m + tol) > sat_m)) f |= FL_BAD_DERIVED;
+            /* the capacity itself must be finite and > 0 (true zero/non-finite capacity stays refused); the EXACT product tol = coef * sat_m may underflow to exactly 0 for a subnormal capacity and is then accepted as zero
+               (strict represented capacity in the unchanged w <= sat + tol checks); a non-zero tolerance must still be resolvable. Same predicate as floating_soil_layers._validate_values. */
+            if (!(isfinite(sat_m) && sat_m > 0.0 && isfinite(tol) && (tol == 0.0 || (sat_m + tol) > sat_m))) f |= FL_BAD_DERIVED;
             if (l < nl - 1) {
                 const double h2 = HP(l + 1);
                 if (h2 > 0.0) {
