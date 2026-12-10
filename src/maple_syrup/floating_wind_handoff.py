@@ -649,9 +649,11 @@ def restore_wind_context(boundary: Any, bed_context: Any, expected_record: Any) 
 # before the first wind: a real initial boundary
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 def start_wind_boundary(owner: Any, bed: Any, event_factory: Any, *, bed_context: Any, limits: Any, available_bytes_fn: Any, preferential: Any = None, reserve_bytes: int = 0, batch_cells: int = nfs.DEFAULT_BATCH_CELLS,
-                        before_publish: Any = None) -> tuple:
+                        before_publish: Any = None, soil_water_policy: str = "preserve") -> tuple:
     """Publish a REAL initial `Boundary` from a genuinely CURRENT Dense NumPy `NativeFloatingSoil` and the complete actual `BedState` (module docstring). Returns `(lineage, boundary, wind_context)`. The prelude is planned from `bed_context` and admitted (limits, then the actual
     reader) BEFORE the vertical/event/initial state exist; every refusable step precedes the owner's retirement (LAST)."""
+    if type(soil_water_policy) is not str or soil_water_policy != "preserve":
+        raise WindHandoffError("remove_net_erosion is supported only by the explicit CUDA wind handoff")
     limits = _limits(limits)
     if type(owner) is not nfs.NativeFloatingSoil or not owner.is_current:
         raise WindHandoffError("owner must be a genuine CURRENT NativeFloatingSoil")
@@ -746,10 +748,12 @@ def start_wind_boundary(owner: Any, bed: Any, event_factory: Any, *, bed_context
 # the staged transaction
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 def stage_wind_handoff(lineage: Any, parent: Any, final: Any, child: Any, *, context: Any, occurrence_id: Any, start_s: Any, limits: Any, available_bytes_fn: Any, occurrence_sha256: Any = None, reserve_bytes: int = 0,
-                       batch_cells: int = nfs.DEFAULT_BATCH_CELLS) -> WindHandoffCandidate:
+                       batch_cells: int = nfs.DEFAULT_BATCH_CELLS, soil_water_policy: str = "preserve") -> WindHandoffCandidate:
     """PURE staging of one wind handoff (module docstring). Order: head/eligibility -> typed backend/representation/limits and input METADATA (no coercion, no scan) -> aggregate admission (limits, then the real reader) -> pool predicate and class-vector values ->
     water carry -> full native bed validity -> descriptor -> cold row comparison -> candidate admission at the actual dirty count -> selected read, changed set, reconcile, closure -> new root/state -> surface return -> cumulative water identity -> bounded receipt ->
     integrity digest. Any refusal leaves the head, the parent, the child and every input untouched."""
+    if type(soil_water_policy) is not str or soil_water_policy != "preserve":
+        raise WindHandoffError("remove_net_erosion is supported only by the explicit CUDA wind handoff")
     lc._expect(lineage, parent, lc.Boundary)
     _refuse_vegetation(parent, "stage_wind_handoff")
     limits = _limits(limits)

@@ -571,6 +571,9 @@ def _check_image_meta(meta: Any) -> dict:
             or wr.get("config_sha256") != c["sha256"] or wr.get("source_witness") != r["source_witness"] or type(wr.get("device_id")) is not int):
         _fail("wind_context: the record is not the Dense CUDA context of this boundary (shape, classes, config identity, cold anchor)")
     _sha(wr.get("descriptor_sha256"), "wind_context.record.descriptor_sha256")
+    from maple_syrup import floating_wind_handoff_cuda as whc
+    with _typed("wind context policy and lifecycle loss ledger differ"):
+        whc.record_soil_water_policy(wr, rec["ledger"])
     if rec["provenance"].get("cold_anchor_witness") != r["source_witness"]:
         _fail("head: the provenance names another cold anchor than the root")
     return meta
@@ -1491,7 +1494,8 @@ def _precheck_wind_record(cp: Any, dev: int, record: dict, parts: Any, bed_conte
     if not isinstance(bed_context, sb.BedContext):
         _fail("bed_context must be the static native BedContext of the case")
     ny, nx, K = int(bed_context.geometry.ny), int(bed_context.geometry.nx), len(bed_context.grain_classes.classes)
-    if record.get("schema") != whc.CONTEXT_SCHEMA or record["device_id"] != dev or record["shape"] != [ny, nx] or record["n_classes"] != K:
+    whc.record_soil_water_policy(record,parts.ledger)
+    if record.get("schema") not in (whc.CONTEXT_SCHEMA,whc.CONTEXT_SCHEMA_LOSS) or record["device_id"] != dev or record["shape"] != [ny, nx] or record["n_classes"] != K:
         _fail("the stored wind context record names another schema, device, grid or class count than the current case (the same device id is required)")
     live = sb.terrain_identity(bed_context)
     if wh._json(live) != wh._json(record.get("terrain")):

@@ -202,8 +202,12 @@ def close_cuda(lineage: Any, occurrence: Any, cap: Any, state: Any, *, available
     stored = float(cand.receipt.whole_after_m3) + _scalar(cp.sum(h_prime)) * float(state.topology.dx_m) ** 2
     ev, tr = float(led.get("evaporation_m3", 0.0)), float(led.get("transpiration_m3", 0.0))  # optional daily terms (a later overlay): carried, never invented
     expected = led["storage0_m3"] + led["rain_m3"] - led["drainage_m3"] - led["outlet_export_m3"] - led["bottom_export_m3"] - ev - tr
+    if "wind_erosion_loss_m3" in led:
+        expected -= lc._wind_erosion_loss(led)
     resid = stored - expected
     bound = led["bound_m3"] + volume_roundoff_bound_m3(12, max(abs(stored), abs(expected), led["rain_m3"], led["drainage_m3"], led["outlet_export_m3"], led["bottom_export_m3"], ev, tr, 1e-30))
+    if "wind_erosion_loss_m3" in led:
+        bound += volume_roundoff_bound_m3(2, max(abs(expected), abs(stored), lc._wind_erosion_loss(led)))
     if not (np.isfinite(resid) and abs(resid) <= bound):
         raise lc.LifecycleError(f"the cumulative water balance across the lifecycle does not close: residual {resid!r} m3 exceeds the MAPLE volume bound {bound!r} m3; the boundary is refused")
     led["residual_m3"], led["residual_bound_m3"] = float(resid), float(bound)

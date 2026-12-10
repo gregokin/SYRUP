@@ -40,11 +40,14 @@ from maple_syrup import dense_cuda_source as dcs
 from maple_syrup import sediment_bed as sb
 from maple_syrup import vegetation_lifecycle as vl
 from maple_syrup import water_vegetation_binding as wvb
+from maple_syrup import floating_wind_water_loss as wloss
 from maple_syrup.sediment_bed import BedContext, BedState, is_windowed_bed
 
 PROFILE = 'maple-syrup-floating-wind-handoff-cuda/1'
 CONTEXT_SCHEMA = 'maple_syrup.floating_wind_context.cuda.v1'
 RECEIPT_SCHEMA = 'maple_syrup.floating_wind_handoff_receipt.cuda.v1'
+CONTEXT_SCHEMA_LOSS = 'maple_syrup.floating_wind_context.cuda.wind_net_erosion.v1'
+RECEIPT_SCHEMA_LOSS = 'maple_syrup.floating_wind_handoff_receipt.cuda.wind_net_erosion.v1'
 WindHandoffError = wh.WindHandoffError
 WindHandoffLimitError = wh.WindHandoffLimitError
 WindHandoffLimits = wh.WindHandoffLimits
@@ -58,6 +61,38 @@ _LAST = weakref.WeakKeyDictionary()
 __all__ = ['PROFILE', 'CONTEXT_SCHEMA', 'RECEIPT_SCHEMA', 'WindContext', 'WindHandoffCandidate',
            'WindHandoffError', 'WindHandoffLimitError', 'WindHandoffLimits', 'start_wind_boundary',
            'stage_wind_handoff', 'adopt_wind_handoff', 'restore_wind_context']
+
+
+def _policy(value):
+    try:
+        return wloss.policy(value)
+    except fsl.FloatingSoilError as exc:
+        raise WindHandoffError(str(exc)) from None
+
+
+def record_soil_water_policy(record, ledger=None):
+    """Closed preservation context plus a separately versioned opt-in branch."""
+    if type(record) is not dict:
+        raise WindHandoffError('wind context record must be an object')
+    keys = set(record)
+    core = set(_RECORD_KEYS_CUDA)
+    terrain = {'terrain'} if 'terrain' in record else set()
+    if record.get('schema') == CONTEXT_SCHEMA and keys == core | terrain:
+        selected = wloss.PRESERVE
+    elif (record.get('schema') == CONTEXT_SCHEMA_LOSS and keys == core | terrain | {'soil_water_policy'}
+            and record.get('soil_water_policy') == wloss.REMOVE):
+        selected = wloss.REMOVE
+    else:
+        raise WindHandoffError('closed wind context schema/policy mismatch')
+    if ledger is not None:
+        has_loss = 'wind_erosion_loss_m3' in ledger
+        if has_loss != (selected == wloss.REMOVE):
+            raise WindHandoffError('wind context policy and lifetime loss ledger disagree')
+        if has_loss:
+            value = ledger['wind_erosion_loss_m3']
+            if isinstance(value, (bool, np.bool_)) or not isinstance(value, (float, int, np.floating, np.integer)) or not np.isfinite(value) or value < 0:
+                raise WindHandoffError('wind erosion water loss ledger must be finite and nonnegative')
+    return selected
 
 
 @contextlib.contextmanager
@@ -82,10 +117,12 @@ class WindContext(wh._Record):
     # Terrain (default LAST): the sealed scalar identity of the bed context's fixed base / domain footprint (`sediment_bed.
     # terrain_identity`), None for a terrain-free context (its record is then byte-identical to before).
     terrain_identity: Any = None
+    soil_water_policy: str = wloss.PRESERVE
 
     def __post_init__(self):
         if not getattr(_MINT, 'ok', False):
             raise WindHandoffError('WindContext is minted only by this CUDA adapter')
+        _policy(self.soil_water_policy)
         _CONTEXTS.add(self)
 
     def record(self):
@@ -94,6 +131,8 @@ class WindContext(wh._Record):
                    config_sha256=self.config_sha256, representation='dense', backend='cuda', device_id=self.device_id)
         if self.terrain_identity is not None:
             rec['terrain'] = self.terrain_identity
+        if self.soil_water_policy == wloss.REMOVE:
+            rec.update(schema=CONTEXT_SCHEMA_LOSS, soil_water_policy=wloss.REMOVE)
         return rec
 
     @property
@@ -355,7 +394,8 @@ def _dirty(cp,pnb,cnb,active,B):
 
 
 def start_wind_boundary(owner,bed,event_factory,*,bed_context,limits,available_bytes_fn,preferential=None,reserve_bytes=0,batch_cells=nfs.DEFAULT_BATCH_CELLS,before_publish=None,
-                        host_available_bytes_fn=None,host_reserve_bytes=0,memory_budget_bytes=None,host_memory_budget_bytes=None,terrain_source=None):
+                        host_available_bytes_fn=None,host_reserve_bytes=0,memory_budget_bytes=None,host_memory_budget_bytes=None,terrain_source=None,soil_water_policy=wloss.PRESERVE):
+    soil_water_policy=_policy(soil_water_policy)
     limits=wh._limits(limits)
     if type(owner) is not nfs.NativeFloatingSoil or not owner.is_current or owner.column.backend!='cuda':
         raise WindHandoffError('a genuine current native CUDA owner is required')
@@ -400,7 +440,9 @@ def start_wind_boundary(owner,bed,event_factory,*,bed_context,limits,available_b
     led=dict(storage0_m3=storage,rain_m3=0.0,drainage_m3=0.0,outlet_export_m3=0.0,bottom_export_m3=0.0,surface_return_m3=0.0,bound_m3=0.0,n_refreshes=0,n_occurrences=0)
     prov=dict(cold_anchor_witness=held.source_witness,property_basis='initial_full',execution_epoch=None,cold_content_hash=None,area_m2=float(owner.column.cell_area_m2),backend='cuda')
     lineage=lc.FloatingEventLineage()
-    with _minting(): ctx=WindContext(bed_context,(ny,nx),K,nfs._descriptor(nb),held.source_witness,owner.config.sha256,dev,tid)
+    if soil_water_policy == wloss.REMOVE:
+        led['wind_erosion_loss_m3']=0.0
+    with _minting(): ctx=WindContext(bed_context,(ny,nx),K,nfs._descriptor(nb),held.source_witness,owner.config.sha256,dev,tid,soil_water_policy)
     d=owner.column._maps['soil_depth']
     with lc._minting():
         root=lc.BoundaryRoot(owner.column,owner.matrix_op,preferential,owner.ks_m_s,d,d,owner.matrix_history,owner.state,owner.config,int(owner.binding.generation),held.source_witness,bed,vert._host_active,vert._edges_host,owner.depth_m)
@@ -419,7 +461,8 @@ def start_wind_boundary(owner,bed,event_factory,*,bed_context,limits,available_b
 
 
 def stage_wind_handoff(lineage,parent,final,child,*,context,occurrence_id,start_s,limits,available_bytes_fn,occurrence_sha256=None,reserve_bytes=0,batch_cells=nfs.DEFAULT_BATCH_CELLS,
-                       host_available_bytes_fn=None,host_reserve_bytes=0,memory_budget_bytes=None,host_memory_budget_bytes=None,terrain_source=None):
+                       host_available_bytes_fn=None,host_reserve_bytes=0,memory_budget_bytes=None,host_memory_budget_bytes=None,terrain_source=None,soil_water_policy=wloss.PRESERVE):
+    soil_water_policy=_policy(soil_water_policy)
     lc._expect(lineage,parent,lc.Boundary)
     if parent.root.column.backend!='cuda': raise WindHandoffError('CUDA boundary required')
     cp,dev=flc._gate(parent.root.column)
@@ -427,6 +470,8 @@ def stage_wind_handoff(lineage,parent,final,child,*,context,occurrence_id,start_
     limits=wh._limits(limits); oid,osha=wh._occurrence(occurrence_id,occurrence_sha256); start=wh._clock(start_s,'start_s')
     if type(context) is not WindContext or context not in _CONTEXTS or context.device_id!=dev:
         raise WindHandoffError('genuine matching CUDA WindContext required')
+    if context.soil_water_policy != soil_water_policy or record_soil_water_policy(context.record(),parent.ledger) != soil_water_policy:
+        raise WindHandoffError('staged soil-water policy differs from genuine wind context')
     tid=_terrain_pairing(cp,dev,context.bed_context,context.terrain_identity,terrain_source,*context.shape)
     if not parent.eligible_for_interevent or parent.pending_forcing is not None or parent.storm_match is not None or (parent.cursor is not None and parent.cursor.pending is not None):
         raise WindHandoffError('unfinished rain/recession is not wind eligible')
@@ -466,27 +511,41 @@ def stage_wind_handoff(lineage,parent,final,child,*,context,occurrence_id,start_
         if factor_sha!=v.applied_g_sha256: raise WindHandoffError('held vegetation factor differs from accepted generation')
     dirty=_dirty(cp,pnb,cnb,np.flatnonzero(active.reshape(-1)).astype(np.int64),B)
     model=erc.event_refresh_model_cuda(cnb,cfg,n_selected=len(dirty),batch_cells=B,has_pref=root.pref_op is not None)
-    d1,h1=_admit(cp,dev,model,q,limits,'CUDA wind selected reconcile',extra_d=validity,extra_h=fcu.HASH_CHUNK_BYTES+limits.max_receipt_bytes)
+    loss_d,loss_h=wloss.extra_memory(L,N,B) if soil_water_policy == wloss.REMOVE else (0,0)
+    d1,h1=_admit(cp,dev,model,q,limits,'CUDA wind selected reconcile',extra_d=validity+loss_d,extra_h=fcu.HASH_CHUNK_BYTES+limits.max_receipt_bytes+loss_h)
     maps=root.column._maps; col,op,hist,pref,ks,depth=root.column,root.matrix_op,root.history,root.pref_op,root.ks_m_s,root.host_depth
+    pre_state=root.water_state; loss_receipt=None
     water=root.water_state.water_m; receipt=None; changed=np.empty(0,dtype=np.int64); dc=changed; kc=changed; surf=None
     if dirty.size:
         fc,sa=cp.array(maps['theta_field_capacity'],copy=True),cp.array(maps['theta_saturation'],copy=True)
         newks=None if ks is None else cp.array(ks,copy=True); newdepth=np.array(depth,copy=True)
         old=dict(depth=depth,fc=maps['theta_field_capacity'],sat=maps['theta_saturation'],ks=ks)
         changed,kc,dc=ncuda._scatter_tiles(cp,cnb,cfg,dirty,fc,sa,newdepth,newks,model=model,B=int(model['batch_cells']),update_properties=True,old=old)
+        if soil_water_policy == wloss.REMOVE:
+            eroded=np.ascontiguousarray(dc[depth[dc] > newdepth[dc]],dtype=np.int64)
+            pre_state,loss_receipt=wloss.remove_cuda(root.column,root.water_state,depth,newdepth,active.reshape(-1),eroded,
+                edges_host=root.edges_host,batch_cells=B,quota=comp)
+            water=pre_state.water_m
         if changed.size or dc.size or kc.size:
             area=nfs._area(cnb)
             if changed.size:
-                water,surf,exp,acc=ncuda.reconcile_selected_columns(cp,cfg,root.column,root.water_state,depth,fc,sa,newdepth,changed,area,B,comp)
+                water,surf,exp,acc=ncuda.reconcile_selected_columns(cp,cfg,root.column,pre_state,depth,fc,sa,newdepth,changed,area,B,comp)
             col=ncuda._device_column(cp,cfg,fc,sa,ncuda._up(cp,newdepth),cp.array(maps['active'],copy=True),area,comp)
             op=ncuda._device_op(cfg,col,newks,comp,vegetation=factor)
             hist=fm.rebind_floating_matrix_history(root.matrix_op,root.history,op,**comp).history
             pref=None if root.pref_op is None else fpi.rebind_preferential_column(root.pref_op,col,**comp)
             ks,depth=newks,wh._seal(newdepth)
+    if soil_water_policy == wloss.REMOVE and loss_receipt is None:
+        pre_state,loss_receipt=wloss.remove_cuda(root.column,root.water_state,depth,depth,active.reshape(-1),np.empty(0,dtype=np.int64),
+            edges_host=root.edges_host,batch_cells=B,quota=comp)
+        water=pre_state.water_m
     state=fsl.floating_continued_state(col,water,end,**comp)
     if changed.size:
-        vals=ncuda.inventory_closure_cuda(cp,cfg,root.column,root.water_state,col,state,water,changed,B,acc,comp,check_unrefreshed=True)
+        vals=ncuda.inventory_closure_cuda(cp,cfg,root.column,pre_state,col,state,water,changed,B,acc,comp,check_unrefreshed=True)
         receipt=nfs.NativeReconcileReceipt(whole_before_m3=vals[0],whole_after_m3=vals[1],whole_residual_m3=vals[2],whole_bound_m3=vals[3],old_column_sha256=root.column.sha256,new_column_sha256=col.sha256,**acc)
+    del pre_state
+    if loss_receipt is not None:
+        water=None  # transient reduced/reconcile buffers never belong to the minted candidate
     if not _same(cp,root.history.wetting_m,hist.wetting_m) or not _same(cp,root.history.cumulative_intake_m,hist.cumulative_intake_m): raise WindHandoffError('wind reconcile changed J/I')
     if factor is not None and not _same(cp,factor,fm.held_cell_vegetation_factor(op)): raise WindHandoffError('wind reconcile changed held vegetation law')
     ret=0.0 if receipt is None else float(receipt.surface_return_m3)
@@ -498,9 +557,14 @@ def stage_wind_handoff(lineage,parent,final,child,*,context,occurrence_id,start_
     soil=float(fsl.floating_storage_m3(col,state,**comp)); area=float(col.cell_area_m2)
     led=dict(parent.ledger); led['n_refreshes']+=1; led['bottom_export_m3']+=export; led['surface_return_m3']+=ret
     led['bound_m3']+=0.0 if receipt is None else float(receipt.whole_bound_m3)
+    if loss_receipt is not None:
+        led['wind_erosion_loss_m3']+=loss_receipt.loss_m3
+        led['bound_m3']+=loss_receipt.bound_m3
     resid,bound=lc._balance_check(led,soil+flc._scalar(cp.sum(surface))*area); led['residual_m3'],led['residual_bound_m3']=resid,bound
     replaced=col is not root.column or op is not root.matrix_op; generation=int(root.generation)+int(replaced)
     prev=parent.provenance.get('execution_epoch') or ''; epoch=hashlib.sha256(f'{erc.EPOCH_KIND}|{prev}|wind|{oid}|{start.hex()}|{end.hex()}|{col.sha256}'.encode()).hexdigest()
+    if loss_receipt is not None:
+        epoch=hashlib.sha256(f'{epoch}|{soil_water_policy}|{loss_receipt.loss_m3.hex()}'.encode()).hexdigest()
     prov={**parent.provenance,'execution_epoch':epoch,'area_m2':area,'cold_content_hash':None}
     if replaced:
         from maple_syrup import floating_held_context_cuda as fhc
@@ -514,6 +578,13 @@ def stage_wind_handoff(lineage,parent,final,child,*,context,occurrence_id,start_
         plan=dict(cold_scan_device_bytes=d0,cold_scan_host_bytes=h0,candidate_device_bytes=d1,candidate_host_bytes=h1,batch_cells=B,pool_bytes=meta['pool_bytes'],pool_slots=meta['slots'],n_cells=N,n_layers=L,dirty_comparison='resident_tiled_byte_comparison',integrity='native_bounded_cold_sha256_at_stage_and_adopt'),
         transfers_before_integrity={f.name:int(getattr(delta,f.name)) for f in fields(delta)},limits=limits.as_record(),scope='Dense CUDA; no hydrology/E/T during wind, no reroute, no reset; native selected capacity reconcile only',
         terrain=tid,terrain_source=None if tid is None else dict(profile=terrain_source.profile,package_sha256=terrain_source.package_sha256))
+    if loss_receipt is not None:
+        rec['schema']=RECEIPT_SCHEMA_LOSS
+        rec['water'].update(wind_water_physics='boundary_net_erosion_debit_only',soil_water_policy=soil_water_policy,
+            wind_erosion_loss={**loss_receipt.as_record(),'kernel':wloss.kernel_record(),
+            'basis':'accepted prewind moisture and canonical net depth; surviving rows retained in native floating frame'})
+        rec['plan'].update(wind_erosion_extra_device_bytes=loss_d,wind_erosion_extra_host_bytes=loss_h)
+        rec['scope']='Dense CUDA; boundary net-erosion water loss then native selected capacity reconcile; no water transport, hydrology, ET, S1 advection or reroute during wind'
     text=wh._json(rec)
     if len(text.encode())>limits.max_receipt_bytes: raise WindHandoffLimitError('wind scalar receipt exceeds explicit cap')
     d=col._maps['soil_depth']
@@ -603,6 +674,7 @@ def check_wind_context_cuda(context,boundary,*,terrain_source=None):
     cp,dev=flc._gate(root.column)
     if type(context) is not WindContext or context not in _CONTEXTS or context.device_id!=dev:
         raise WindHandoffError('genuine matching CUDA WindContext required')
+    record_soil_water_policy(context.record(),boundary.ledger)
     if root.source_witness!=context.source_witness or boundary.provenance['cold_anchor_witness']!=context.source_witness or root.config.sha256!=context.config_sha256:
         raise WindHandoffError('context differs from current cold witness/config')
     ny,nx=context.shape
@@ -615,7 +687,7 @@ def check_wind_context_cuda(context,boundary,*,terrain_source=None):
 
 
 def restore_wind_context_cuda(boundary,bed_context,expected_record,*,terrain_source=None,available_bytes_fn=None,reserve_bytes=0,host_available_bytes_fn=None,host_reserve_bytes=0,
-                              memory_budget_bytes=None,host_memory_budget_bytes=None):
+                              memory_budget_bytes=None,host_memory_budget_bytes=None,soil_water_policy=None):
     """Rebuild the genuine Dense CUDA `WindContext` from a genuine accepted bare `Boundary` (e.g. one restored by
     `floating_boundary_checkpoint_cuda`), the caller's ORIGINAL static `BedContext` (terrain owners resident on this device) and
     the kept scalar `WindContext.record()`. The CPU `restore_wind_context` contract on the device: nothing is started, no dry-only
@@ -634,7 +706,10 @@ def restore_wind_context_cuda(boundary,bed_context,expected_record,*,terrain_sou
     cp,dev=flc._gate(root.column)
     q=_q(available_bytes_fn,reserve_bytes,host_available_bytes_fn,host_reserve_bytes,memory_budget_bytes,host_memory_budget_bytes)
     rec=expected_record
-    if type(rec) is not dict or set(rec) not in (_RECORD_KEYS_CUDA,_RECORD_KEYS_CUDA|{'terrain'}) or rec['schema']!=CONTEXT_SCHEMA or rec['representation']!='dense' or rec['backend']!='cuda':
+    selected=record_soil_water_policy(rec,boundary.ledger)
+    if soil_water_policy is not None and _policy(soil_water_policy) != selected:
+        raise WindHandoffError('requested restored soil-water policy differs from checkpoint')
+    if rec['representation']!='dense' or rec['backend']!='cuda':
         raise WindHandoffError('the expected context record is malformed (closed key set, dense cuda)')
     if type(rec['device_id']) is not int or rec['device_id']!=dev:
         raise WindHandoffError('the expected context record names another device than the current one')
@@ -663,9 +738,10 @@ def restore_wind_context_cuda(boundary,bed_context,expected_record,*,terrain_sou
     built=dict(schema=CONTEXT_SCHEMA,shape=[ny,nx],n_classes=K,descriptor_sha256=descriptor,source_witness=root.source_witness,config_sha256=root.config.sha256,
                representation='dense',backend='cuda',device_id=dev)
     if tid is not None: built['terrain']=tid
+    if selected == wloss.REMOVE: built.update(schema=CONTEXT_SCHEMA_LOSS,soil_water_policy=selected)
     if wh._json(built)!=wh._json(rec):
         raise WindHandoffError('the rebuilt wind context differs from the expected verified record (descriptor, source witness, config identity, shape, class count, device or terrain)')
-    with _minting(): ctx=WindContext(bed_context,(ny,nx),K,descriptor,root.source_witness,root.config.sha256,dev,tid)
+    with _minting(): ctx=WindContext(bed_context,(ny,nx),K,descriptor,root.source_witness,root.config.sha256,dev,tid,selected)
     if wh._json(ctx.record())!=wh._json(rec):
         raise WindHandoffError('internal: the minted wind context record differs from the verified record')
     return ctx

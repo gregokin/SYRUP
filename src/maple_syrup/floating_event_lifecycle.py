@@ -294,8 +294,12 @@ def close_occurrence(lineage: Any, occurrence: Any, cap: Any, state: Any, *, ava
     led["n_refreshes"] += 1
     stored = float(cand.receipt.whole_after_m3) + float(np.asarray(h_prime).sum()) * float(state.topology.dx_m) ** 2
     expected = led["storage0_m3"] + led["rain_m3"] - led["drainage_m3"] - led["outlet_export_m3"] - led["bottom_export_m3"] - led.get("evaporation_m3", 0.0) - led.get("transpiration_m3", 0.0)
+    if "wind_erosion_loss_m3" in led:
+        expected -= _wind_erosion_loss(led)
     resid = stored - expected
     bound = led["bound_m3"] + volume_roundoff_bound_m3(12, max(abs(stored), abs(expected), led["rain_m3"], led["drainage_m3"], led["outlet_export_m3"], led["bottom_export_m3"], led.get("evaporation_m3", 0.0), led.get("transpiration_m3", 0.0), 1e-30))
+    if "wind_erosion_loss_m3" in led:
+        bound += volume_roundoff_bound_m3(2, max(abs(expected), abs(stored), _wind_erosion_loss(led)))
     if not (np.isfinite(resid) and abs(resid) <= bound):
         raise LifecycleError(f"the cumulative water balance across the lifecycle does not close: residual {resid!r} m3 exceeds the MAPLE volume bound {bound!r} m3; the boundary is refused")
     led["residual_m3"], led["residual_bound_m3"] = float(resid), float(bound)
@@ -502,9 +506,13 @@ def rebase_boundary_from_day(lineage: Any, hold: Any, closed: Any, *, cursor: An
             raise LifecycleError("cuda_quota applies only to a CUDA hold (a meaningless CPU argument is refused)")
         stored = float(fsl.floating_storage_m3(hold.column, closed.water)) + float(np.asarray(depth).sum()) * area
     expected = (led["storage0_m3"] + led["rain_m3"] - led["drainage_m3"] - led["outlet_export_m3"] - led["bottom_export_m3"] - led["evaporation_m3"] - led["transpiration_m3"])
+    if "wind_erosion_loss_m3" in led:
+        expected -= _wind_erosion_loss(led)
     resid = stored - expected
     bound = led["bound_m3"] + volume_roundoff_bound_m3(16, max(abs(stored), abs(expected), led["rain_m3"], led["drainage_m3"], led["outlet_export_m3"], led["bottom_export_m3"], led["evaporation_m3"],
                                                               led["transpiration_m3"], 1e-30))
+    if "wind_erosion_loss_m3" in led:
+        bound += volume_roundoff_bound_m3(2, max(abs(expected), abs(stored), _wind_erosion_loss(led)))
     if not (np.isfinite(resid) and abs(resid) <= bound):
         raise LifecycleError(f"the cumulative water balance across event and day does not close: residual {resid!r} m3 exceeds the MAPLE volume bound {bound!r} m3; the hand-back is refused")
     led["residual_m3"], led["residual_bound_m3"] = float(resid), float(bound)
@@ -568,7 +576,7 @@ def day_runtime(hold: Any, state: Any, event_factory: Any, *, available_bytes_fn
 # physical-file hooks (`floating_lifecycle_checkpoint`): save-side authority checks and the verified one-shot restore of the head
 # ----------------------------------------------------------------------------------------------------------------------------------------------
 _LEDGER_BASE = ("storage0_m3", "rain_m3", "drainage_m3", "outlet_export_m3", "bottom_export_m3", "surface_return_m3", "bound_m3", "n_refreshes", "n_occurrences")
-_LEDGER_OPTIONAL = ("evaporation_m3", "transpiration_m3", "n_days", "residual_m3", "residual_bound_m3")
+_LEDGER_OPTIONAL = ("wind_erosion_loss_m3", "evaporation_m3", "transpiration_m3", "n_days", "residual_m3", "residual_bound_m3")
 _LEDGER_COUNTS = ("n_refreshes", "n_occurrences", "n_days")
 _PROVENANCE_KEYS = frozenset({"cold_anchor_witness", "property_basis", "execution_epoch", "cold_content_hash", "area_m2"})
 _RESTORED_VERTICALS: weakref.WeakSet = weakref.WeakSet()  # a restored vertical opens exactly ONE lineage
@@ -620,9 +628,19 @@ def check_closed_day(hold: Any, closed: Any) -> None:
         raise LifecycleError("the daily state is not a genuine closed day of the head hold")
 
 
+def _wind_erosion_loss(ledger: dict) -> float:
+    """A named external boundary loss, never ET, runoff or bottom drainage."""
+    value = ledger["wind_erosion_loss_m3"]
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (float, int, np.floating, np.integer)) or not np.isfinite(value) or value < 0.0:
+        raise LifecycleError("wind_erosion_loss_m3 must be finite and nonnegative")
+    return float(value)
+
+
 def _scalar_ledger(led: Any) -> dict:
     if type(led) is not dict or not set(_LEDGER_BASE) <= set(led) <= set(_LEDGER_BASE) | set(_LEDGER_OPTIONAL):
         raise LifecycleError("the lifecycle ledger keys are not the closed lifecycle set")
+    if "wind_erosion_loss_m3" in led:
+        _wind_erosion_loss(led)
     out: dict = {}
     for k, v in led.items():
         if isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.integer, np.floating)):
@@ -705,9 +723,13 @@ def _check_provenance_cuda(prov: Any, witness: str) -> dict:
 def _balance_check(led: dict, stored_m3: float) -> tuple:
     """The cumulative lifecycle water identity (the hand-back's own formula) must close within the accumulated MAPLE bound, else a typed refusal."""
     expected = (led["storage0_m3"] + led["rain_m3"] - led["drainage_m3"] - led["outlet_export_m3"] - led["bottom_export_m3"] - led.get("evaporation_m3", 0.0) - led.get("transpiration_m3", 0.0))
+    if "wind_erosion_loss_m3" in led:
+        expected -= _wind_erosion_loss(led)
     resid = float(stored_m3) - expected
     bound = led["bound_m3"] + volume_roundoff_bound_m3(16, max(abs(stored_m3), abs(expected), led["rain_m3"], led["drainage_m3"], led["outlet_export_m3"], led["bottom_export_m3"], led.get("evaporation_m3", 0.0),
                                                               led.get("transpiration_m3", 0.0), 1e-30))
+    if "wind_erosion_loss_m3" in led:
+        bound += volume_roundoff_bound_m3(2, max(abs(expected), abs(stored_m3), _wind_erosion_loss(led)))
     if not (np.isfinite(resid) and abs(resid) <= bound):
         raise LifecycleError(f"the restored water identity does not close: residual {resid!r} m3 exceeds the MAPLE volume bound {bound!r} m3")
     return resid, bound
