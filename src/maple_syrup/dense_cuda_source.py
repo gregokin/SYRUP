@@ -51,6 +51,8 @@ __all__ = [
     "PROFILE_NATIVE1DCA",
     "PROFILE_NATIVE_TERRAIN_20261123",
     "PROFILE_NATIVE_TERRAIN_20261203",
+    "PROFILE_NATIVE_TERRAIN_20261205",
+    "PROFILE_NATIVE_TERRAIN_20261210",
     "MAX_RECORD_PATH_CHARS",
     "RECORD_RETAINED_BYTES",
     "check_dense_cuda_source_hot",
@@ -68,6 +70,8 @@ PROFILE_NATIVE1DCA = "native1dca_dense_cuda"
 #: the bundle receipt's `package_source_digest`). Not a default and not a fallback for any older name.
 PROFILE_NATIVE_TERRAIN_20261123 = "native_terrain_20261123_dense_cuda"
 PROFILE_NATIVE_TERRAIN_20261203 = "native_terrain_20261203_dense_cuda"
+PROFILE_NATIVE_TERRAIN_20261205 = "native_terrain_20261205_dense_cuda"
+PROFILE_NATIVE_TERRAIN_20261210 = "native_terrain_20261210_dense_cuda"
 #: module-private, immutable; deliberately not derived from or added to any other source list
 _REGISTRY = types.MappingProxyType({
     PROFILE_NATIVE39: types.MappingProxyType(
@@ -76,6 +80,10 @@ _REGISTRY = types.MappingProxyType({
         {"family": "native1dca", "package_sha256": "191416153d3eca03e0b5e0817720d1365055de5b0b37391ac95454321aee7d68"}),
     PROFILE_NATIVE9F: types.MappingProxyType(
         {"family": "native9f", "package_sha256": "fbc504bbcd1ec0c02e6a96089134a06187532455ef7ba5e6f146801c8313c02e"}),
+    PROFILE_NATIVE_TERRAIN_20261210: types.MappingProxyType(
+        {"family": "native_terrain_20261210", "package_sha256": '24f9beb1c490cadadeedc89bd0155d3e2b8f7768e262b8b27e9a170d9cbeee5e'}),
+    PROFILE_NATIVE_TERRAIN_20261205: types.MappingProxyType(
+        {"family": "native_terrain_20261205", "package_sha256": '89034bcb204de556c75516523eff8d63c4766dcf699cc27b99f7bfecce847de7'}),
     PROFILE_NATIVE_TERRAIN_20261203: types.MappingProxyType(
         {"family": "native_terrain_20261203", "package_sha256": 'a73ff6e6946d8ff4d7c0b0998c02ae6ce3d9a94da5c0086cdb1afdc9d79f61bc'}),
     PROFILE_NATIVE_TERRAIN_20261123: types.MappingProxyType(
