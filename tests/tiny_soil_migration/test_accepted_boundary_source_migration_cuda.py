@@ -19,12 +19,12 @@ import numpy as np
 import maple_syrup
 from maple_syrup import provenance as prov
 
-try:
-    from maple_syrup import accepted_boundary_source_migration_cuda as m
-except ImportError:
-    path = Path(__file__).with_name("accepted_boundary_source_migration_cuda.py")
+path = Path(__file__).with_name("accepted_boundary_source_migration_cuda.py")
+if path.is_file():  # the reviewed author candidate, before owning-tree transfer
     spec = importlib.util.spec_from_file_location("source_migration_candidate", path)
     m = importlib.util.module_from_spec(spec); sys.modules[spec.name] = m; spec.loader.exec_module(m)
+else:
+    from maple_syrup import accepted_boundary_source_migration_cuda as m
 
 
 def digest(p):
@@ -42,6 +42,86 @@ def contract():
         old_manifest_sha256="d" * 64, old_identity=old, new_identity=new, expected_n_arrays=49,
         device_mapping=dict(source_physical_uuid=old["device_uuid"], destination_physical_uuid=new["device_uuid"],
             source_logical_ordinal=0, destination_logical_ordinal=0))
+
+
+def head_with_kernel(kernel):
+    return dict(role="boundary", t_s_hex=float(7200).hex(), record=dict(seq=3, t_s=7200.,
+        ledger=dict(wind_erosion_loss_m3=10.368, n_occurrences=0), cursor=None,
+        provenance=dict(cold_anchor_witness="e" * 64, property_basis="boundary_selected",
+            execution_epoch="f" * 64, cold_content_hash=None, area_m2=1., backend="cuda", kernel=copy.deepcopy(kernel))))
+
+
+class HeadSourceBindingTests(unittest.TestCase):
+    def real_descriptors(self):
+        from maple_syrup import floating_held_context_cuda as fhc
+        new = fhc.kernel_descriptor()  # genuine pure-host rendered-source descriptor
+        old = copy.deepcopy(new)
+        old["fsl_resident_source_sha256"] = "a" * 64 if new["fsl_resident_source_sha256"] != "a" * 64 else "b" * 64
+        return old, new
+
+    def metadata(self, head):
+        out = {key: {"fixture": key} for key in m.bc.IMAGE_KEYS}
+        out.update(head=head, bed_storage="dense", arrays={}, runtime={}, array_backend="cupy", hydraulic_backend="cuda")
+        return out
+
+    def test_real_provenance_validator_refuses_old_kernel_accepts_exact_rebound_and_old_stays_unchanged(self):
+        from maple_syrup import floating_event_lifecycle as lc
+        from maple_syrup import floating_soil_layers_cuda as fcu
+        old_kernel, new_kernel = self.real_descriptors()
+        c = contract(); c.update(old_kernel=old_kernel, new_kernel=new_kernel)
+        head = head_with_kernel(old_kernel); before = copy.deepcopy(head)
+        with patch.object(fcu, "gate_device", side_effect=AssertionError("CPU regression must never gate a GPU")) as gate:
+            with self.assertRaisesRegex(lc.LifecycleError, "kernel/ABI descriptor differs"):
+                lc._check_provenance_cuda(head["record"]["provenance"], "e" * 64)
+            rebound, changes = m._migrated_head(head, c)
+            self.assertEqual(lc._check_provenance_cuda(rebound["record"]["provenance"], "e" * 64), rebound["record"]["provenance"])
+            gate.assert_not_called()
+        self.assertEqual(head, before)
+        expected = copy.deepcopy(head); expected["record"]["provenance"]["kernel"] = new_kernel
+        self.assertEqual(m.pc._json_dumps(rebound), m.pc._json_dumps(expected))
+        h = lambda value: hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+        self.assertEqual(changes, [dict(path="head.record.provenance.kernel", old_sha256=h(old_kernel), new_sha256=h(new_kernel))])
+        rebound["record"]["provenance"]["kernel"]["fsl_resident_source_sha256"] = "0" * 64
+        self.assertEqual(head, before)
+        self.assertEqual(c["new_kernel"], new_kernel)
+
+    def test_initial_full_without_kernel_is_preserved_but_refreshed_missing_or_unbound_old_kernel_refuses(self):
+        from maple_syrup import floating_event_lifecycle as lc
+        old_kernel, new_kernel = self.real_descriptors()
+        c = contract(); c.update(old_kernel=old_kernel, new_kernel=new_kernel)
+        head = head_with_kernel(old_kernel); del head["record"]["provenance"]["kernel"]
+        with self.assertRaises(m.SourceMigrationError): m._migrated_head(head, c)
+        head["record"]["provenance"]["property_basis"] = "initial_full"
+        rebound, changes = m._migrated_head(head, c)
+        self.assertEqual(rebound, head); self.assertEqual(changes, [])
+        self.assertEqual(lc._check_provenance_cuda(rebound["record"]["provenance"], "e" * 64), rebound["record"]["provenance"])
+        head = head_with_kernel(new_kernel)
+        with self.assertRaisesRegex(m.SourceMigrationError, "old lifecycle provenance kernel"):
+            m._migrated_head(head, c)
+
+    def test_every_other_head_and_metadata_field_stays_exact_and_wrong_rebound_kernel_refuses(self):
+        old_kernel, new_kernel = self.real_descriptors()
+        c = contract(); c.update(old_kernel=old_kernel, new_kernel=new_kernel)
+        old = self.metadata(head_with_kernel(old_kernel)); new = copy.deepcopy(old)
+        new["head"]["record"]["provenance"]["kernel"] = copy.deepcopy(new_kernel)
+        self.assertEqual(len(m._compare_physical_metadata(old, new, c)), 1)
+        mutations = (
+            ("head", "record", "ledger", "wind_erosion_loss_m3", 0.),
+            ("head", "record", "t_s", 7201.),
+            ("head", "record", "seq", 4),
+            ("head", "record", "provenance", "execution_epoch", "0" * 64),
+            ("head", "record", "provenance", "cold_anchor_witness", "0" * 64),
+            ("head", "record", "provenance", "kernel", old_kernel),
+            ("head", "record", "t_s", 7200),  # JSON number type is preserved, too
+            ("routing", "fixture", "changed"),
+            ("root", "fixture", "changed"),
+        )
+        for mutation in mutations:
+            with self.subTest(mutation=mutation[:-1]):
+                bad = copy.deepcopy(new); place = bad
+                for key in mutation[:-2]: place = place[key]
+                place[mutation[-2]] = mutation[-1]
+                with self.assertRaises(m.SourceMigrationError): m._compare_physical_metadata(old, bad, c)
 
 
 class ContractTests(unittest.TestCase):
@@ -187,7 +267,9 @@ class RefusalAndCleanupTests(unittest.TestCase):
             (old / m.bc.MANIFEST_NAME).write_text("{}")
             before = {name: (digest(old / name), (old / name).stat().st_nlink) for name in (m.bc.MANIFEST_NAME, *m.bc.ARRAY_FILES)}
             c = contract(); c["old_directory"] = str(old)
+            c["old_kernel"], c["new_kernel"] = HeadSourceBindingTests.real_descriptors(self)
             meta = dict(files=files, arrays={name: {} for name in m.bc.ARRAY_FILES},
+                        head=head_with_kernel(c["old_kernel"]),
                         wind_context={"record": {"device_id": 0}}, routing={"closure_history": []})
             fcu = ModuleType("maple_syrup.floating_soil_layers_cuda"); fcu.admit = Mock()
             quotas = dict(available_bytes_fn=lambda: 1 << 30, host_available_bytes_fn=lambda: 1 << 30,
@@ -211,6 +293,9 @@ class RefusalAndCleanupTests(unittest.TestCase):
                 def mock_load(path, *_args, **_kw):
                     seen["private"] = Path(path)
                     staged = json.loads((Path(path) / m.bc.MANIFEST_NAME).read_text())
+                    self.assertEqual(staged["head"]["record"]["provenance"]["kernel"], c["new_kernel"])
+                    from maple_syrup import floating_event_lifecycle as lc
+                    lc._check_provenance_cuda(staged["head"]["record"]["provenance"], "e" * 64)
                     seen["private_seal"] = staged["manifest_sha256"]
                     return m.bc.AcceptedBoundaryRestore(object(), object(), object(), staged["manifest_sha256"])
                 def mock_save(path, *_args, **_kw):

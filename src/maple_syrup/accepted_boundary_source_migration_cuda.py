@@ -9,6 +9,7 @@ Importing this module creates no CUDA context and imports no CuPy.
 from __future__ import annotations
 
 import dataclasses
+import copy
 import hashlib
 import json
 import math
@@ -195,6 +196,7 @@ def _old_manifest(c, *, runtime=None, max_bytes):
     _need(type(rt["cupy"]) is str and type(rt["cuda_runtime"]) is int and type(rt["device_name"]) is str and
           type(rt["compute_capability"]) is str and (runtime is None or rt == runtime), "old runtime/device class differs")
     meta = bc._check_image_meta({key: d[key] for key in bc.IMAGE_KEYS})
+    _migrated_head(meta["head"], c)  # authenticate the nested old source binding, too
     receipt = bc._keys(d["receipt"], bc.RECEIPT_KEYS, "old receipt")
     _need(receipt["schema"] == bc.RECEIPT_SCHEMA and receipt["profile"] == bc.PROFILE and
           receipt["kind"] == "accepted_boundary" and receipt["scope"] == bc.SCOPE and
@@ -226,6 +228,42 @@ def _old_manifest(c, *, runtime=None, max_bytes):
     return root, d, stamps
 
 
+def _migrated_head(head, c):
+    """Copy the accepted head and rebind only its declared kernel-code leaf.
+
+    The original sealed head and its historical descriptor remain unchanged.
+    An initial-full head without this optional binding stays without it.
+    """
+    _need(type(head) is dict and type(head.get("record")) is dict and
+          type(head["record"].get("provenance")) is dict, "accepted head provenance must be an object")
+    result = copy.deepcopy(head)
+    provenance = result["record"]["provenance"]
+    changes = []
+    if "kernel" in provenance:
+        old_json, new_json = pc._json_dumps(c["old_kernel"]), pc._json_dumps(c["new_kernel"])
+        _need(pc._json_dumps(provenance["kernel"]) == old_json,
+              "old lifecycle provenance kernel differs from the authenticated contract")
+        provenance["kernel"] = copy.deepcopy(c["new_kernel"])
+        if old_json != new_json:
+            changes.append(dict(path="head.record.provenance.kernel",
+                old_sha256=hashlib.sha256(old_json.encode("utf-8")).hexdigest(),
+                new_sha256=hashlib.sha256(new_json.encode("utf-8")).hexdigest()))
+    else:
+        _need(provenance.get("property_basis") == "initial_full",
+              "a refreshed lifecycle head must carry its authenticated kernel binding")
+    return result, changes
+
+
+def _compare_physical_metadata(old, new, c):
+    """Exact physical metadata, with one explicit source-only head-leaf rebind."""
+    expected_head, changes = _migrated_head(old["head"], c)
+    for key in (*sorted(bc.IMAGE_KEYS), "bed_storage", "arrays", "runtime", "array_backend", "hydraulic_backend"):
+        expected = expected_head if key == "head" else old[key]
+        _need(pc._json_dumps(expected) == pc._json_dumps(new[key]),
+              "migrated physical metadata differs: " + key)
+    return changes
+
+
 def verify_migrated_accepted_boundary_checkpoint(path, expected_manifest_sha256, *, contract_path,
         expected_contract_sha256, old_source_root, max_bytes=bc.DEFAULT_MAX_CHECKPOINT_BYTES):
     """HOST-ONLY exact old-to-new readback, including every .npy header and byte."""
@@ -237,8 +275,7 @@ def verify_migrated_accepted_boundary_checkpoint(path, expected_manifest_sha256,
     _need(new_root != old_root, "migration output must be separate")
     stamps = bc._file_stamps(new_root)
     new = bc.read_accepted_boundary_manifest(new_root, c["new_identity"], expected_manifest_sha256, max_bytes=limit)
-    for key in (*sorted(bc.IMAGE_KEYS), "bed_storage", "arrays", "runtime", "array_backend", "hydraulic_backend"):
-        _need(old[key] == new[key], "migrated physical metadata differs: " + key)
+    source_binding_changes = _compare_physical_metadata(old, new, c)
     count = _compare_payload_archives(old_root, new_root, old, new, limit, c["expected_n_arrays"])
     _need(count == new["receipt"]["n_arrays"], "new array census differs")
     _need(bc._file_stamps(old_root) == old_stamps and bc._file_stamps(new_root) == stamps, "checkpoint changed during readback")
@@ -247,6 +284,7 @@ def verify_migrated_accepted_boundary_checkpoint(path, expected_manifest_sha256,
         old_directory=str(old_root), old_manifest_sha256=c["old_manifest_sha256"],
         new_directory=str(new_root), new_manifest_sha256=expected_manifest_sha256,
         physical_arrays_byte_equal=count, physical_metadata_groups_equal=8,
+        source_binding_changes=source_binding_changes,
         clocks_ledger_history_routing_fixed_base_unchanged=True, old_sources_not_rewritten=True,
         model_event_executed=False, contract_sha256=expected_contract_sha256, device_mapping=c["device_mapping"])
 
@@ -331,7 +369,9 @@ def migrate_accepted_boundary_checkpoint_cuda(old_directory, destination, factor
         for name in bc.ARRAY_FILES:
             _copy_payload(old_root / name, converted / name, old["files"][name], limit)
         _need(bc._file_stamps(old_root) == stamps, "old files changed during staging")
-        staged = {**old, "identity": c["new_identity"], "source": c["new_source_pair"], "kernel": c["new_kernel"]}
+        migrated_head, _ = _migrated_head(old["head"], c)
+        staged = {**old, "identity": c["new_identity"], "source": c["new_source_pair"], "kernel": c["new_kernel"],
+                  "head": migrated_head}
         staged = pc._seal_manifest(staged)
         with (converted / bc.MANIFEST_NAME).open("x") as stream:
             stream.write(pc._json_dumps(staged)); stream.flush(); os.fsync(stream.fileno())
