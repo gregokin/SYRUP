@@ -310,12 +310,24 @@ def test_cuda_backend_without_cupy_is_a_typed_setup_error_and_the_model_exists()
 
 @pytest.mark.parametrize("kw", [
     dict(depth=[-1e-12]), dict(depth=[float("nan")]), dict(depth=[float("inf")]), dict(tf=0.5, ts=0.4), dict(tr=0.3, tf=0.2), dict(ts=1.2), dict(stress=0.0), dict(iface=np.array([-1.0, 1.0])),
-    dict(edges=[0.0, 0.0, 0.3, 0.6]), dict(edges=[0.1, 0.2, 0.3, 0.6]), dict(edges=[0.0, 0.3, 0.2, 0.6]), dict(depth=[float(np.nextafter(0.0, 1.0))], ts=0.4)])
+    dict(edges=[0.0, 0.0, 0.3, 0.6]), dict(edges=[0.1, 0.2, 0.3, 0.6]), dict(edges=[0.0, 0.3, 0.2, 0.6])])
 def test_invalid_inputs_are_refused_before_anything_is_published(kw):
     args = dict(edges=EDGES, depth=[0.5], tr=0.0, tf=0.2, ts=0.4, stress=0.1)
     args.update(kw)
     with pytest.raises(fl.FloatingSoilError):
         column(args.pop("edges"), args.pop("depth"), **args)
+
+
+def test_rounded_zero_capacity_keeps_tiny_soil_and_refuses_positive_water():
+    h = float(np.nextafter(0.0, 1.0))
+    col = column(EDGES, [h], tr=0.0, tf=0.2, ts=0.4, stress=0.1)
+    assert col._maps["soil_depth"][0] == h and 0.4 * h == 0.0
+    for state_factory in (fl.floating_initial_state, fl.floating_continued_state):
+        state_factory(col, np.zeros((3, 1)))
+        positive = np.zeros((3, 1))
+        positive[0, 0] = h
+        with pytest.raises(fl.FloatingSoilError):
+            state_factory(col, positive)
 
 
 @pytest.mark.parametrize("bad", [[0.5], np.array([0.5], dtype=np.float32), np.array(0.5), np.ones((1, 1)), True])

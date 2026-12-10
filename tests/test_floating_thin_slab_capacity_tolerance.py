@@ -1,7 +1,7 @@
 """Thin-slab capacity tolerance of the FLOATING porous column (2026-12-08).
 
-Rule under test (`floating_soil_layers._validate_values` and the CUDA `maple_syrup_floating_prepare` kernel): a porous slab needs a finite saturation capacity `sat = theta_sat * h > 0`; the relative tolerance is the exact product
-`tol = coef * sat`; a tolerance that underflows to exactly 0 is accepted as zero (strict represented capacity), a true zero capacity stays refused. Nothing is floored, snapped or clamped.
+Rule under test (`floating_soil_layers._validate_values` and the CUDA `maple_syrup_floating_prepare` kernel): a porous slab needs a finite nonnegative represented saturation capacity `sat = theta_sat * h`; the relative tolerance is the exact product
+`tol = coef * sat`; a tolerance that underflows to exactly 0 is accepted as zero (strict represented capacity). A capacity that rounds to zero admits exactly zero water. Nothing is floored, snapped or clamped.
 
 Every number here is SYNTHETIC and ILLUSTRATIVE (h = 1e-310 m, theta_sat = 0.45). These tests do not reproduce, and make no claim about, the seven cells flagged in the 5 cm fixed-bed run: the failing mass candidate of that run was not retained.
 
@@ -125,12 +125,20 @@ def test_prepare_accepts_normal_tiny_and_rock_cells_and_keeps_the_boundary_flags
 
 @pytest.mark.parametrize("backend", ["numpy", "numba", "cuda"])
 @pytest.mark.parametrize("bottom", BOTTOMS)
-def test_prepare_still_refuses_a_porous_slab_whose_capacity_itself_underflows_to_zero(backend, bottom):
+def test_prepare_keeps_underflowed_capacity_and_admits_exactly_zero_water(backend, bottom):
     _need(backend)
     h = float(np.nextafter(0.0, 1.0))  # the smallest positive cover: theta_sat * h rounds to exactly 0
     assert h > 0.0 and TS * h == 0.0
-    with pytest.raises(fl.FloatingSoilError):
-        _column(backend, 2, bottom, 0.0, np.array([0.2, 0.03, h, 0.0]))
+    col = _column(backend, 2, bottom, 0.0, np.array([0.2, 0.03, h, 0.0]))
+    assert _host(col._maps["soil_depth"])[I_TINY] == h
+    zero = _water(2, [0.0, 0.0, 0.0, 0.0])
+    for state_factory in (fl.floating_initial_state, fl.floating_continued_state):
+        state = state_factory(col, _ns(backend, zero))
+        assert _host(state.water_m)[0, I_TINY] == 0.0
+        positive = zero.copy()
+        positive[0, I_TINY] = h
+        with pytest.raises(fl.FloatingSoilError):
+            state_factory(col, _ns(backend, positive))
 
 
 @pytest.mark.parametrize("backend", ["numpy", "cuda"])
@@ -143,11 +151,16 @@ def test_geometry_view_accepts_the_tiny_cover(backend):
     assert _host(view._maps["bottom_open"]).astype(bool).tolist() == [True, True, True, False]
 
 
-def test_cuda_geometry_view_still_refuses_true_zero_capacity():
+def test_cuda_geometry_view_admits_exactly_zero_water_at_rounded_zero_capacity():
     _need("cuda")
     parent = _column("cuda", 2, "open_through_base", 0.0, np.array([0.2, 0.03, 0.03, 0.03]))
+    view = _view("cuda", parent, np.array([0.2, 0.03, float(np.nextafter(0.0, 1.0)), 0.0]))
+    zero = np.zeros((2, 4))
+    fl.floating_initial_state(view, _ns("cuda", zero))
+    positive = zero.copy()
+    positive[0, I_TINY] = float(np.nextafter(0.0, 1.0))
     with pytest.raises(fl.FloatingSoilError):
-        _view("cuda", parent, np.array([0.2, 0.03, float(np.nextafter(0.0, 1.0)), 0.0]))
+        fl.floating_continued_state(view, _ns("cuda", positive))
 
 
 def test_rendered_cuda_source_carries_the_same_predicate_as_numpy():
@@ -155,7 +168,7 @@ def test_rendered_cuda_source_carries_the_same_predicate_as_numpy():
     from maple_syrup import subsurface_cuda_floating as cf
 
     src = cf.render_resident_source()
-    assert "isfinite(sat_m) && sat_m > 0.0 && isfinite(tol) && (tol == 0.0 || (sat_m + tol) > sat_m)" in src
+    assert "isfinite(sat_m) && sat_m >= 0.0 && isfinite(tol) && (tol == 0.0 || (sat_m + tol) > sat_m)" in src
     assert "isfinite(tol) && (sat_m + tol) > sat_m)" not in src
     assert "const double tol = coef * sat_m;" in src  # the tolerance is still the exact product: no epsilon or floor
     assert "else if (!(wl <= sat + coef * sat)) f |= FL_ST_CAP;" in src  # the continued-state capacity check is unchanged

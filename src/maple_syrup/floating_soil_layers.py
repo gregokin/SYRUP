@@ -35,12 +35,12 @@ has `theta0 = 0 <= residual` so the multiplier and the demand are 0 (actual E = 
 Inactive placeholder policy (published; constructors and step agree): an inactive cell's water entries must be finite and >= 0; NO capacity or rock law applies to them; they are preserved exactly by the step and by reconciliation, never counted in the
 active water budget, and never converted or zeroed on adoption.
 
-States: `floating_initial_state` (new production initialisation) requires, on every ACTIVE cell, `0 <= W < sat_m` strictly on porous layers and `W == 0` on rock slots (a wholly-rock column is legal); `floating_continued_state` (transient/restart equality)
+States: `floating_initial_state` (new production initialisation) requires, on every ACTIVE cell, `0 <= W < sat_m` strictly where represented capacity is positive and `W == 0` at zero represented capacity (rock slots or a positive thickness whose capacity underflows); `floating_continued_state` (transient/restart equality)
 allows `0 <= W <= sat_m + tol` (zero slots exactly 0). No epsilon, no clipping.
 
-Thin-slab capacity tolerance (2026-12-08; NumPy/Numba preparation and the CUDA prepare kernel agree): a porous slab needs a finite saturation capacity `sat_m = theta_sat * h > 0`. The tolerance is always the exact product `coef * sat_m`; for a
+Thin-slab capacity tolerance (2026-12-10; NumPy/Numba preparation and the CUDA prepare kernel agree): a porous slab needs a finite nonnegative represented saturation capacity `sat_m = theta_sat * h`. The tolerance is always the exact product `coef * sat_m`; for a
 subnormal positive `sat_m` that product can underflow to exactly 0, and such a slab is ACCEPTED with a zero tolerance (the same `W <= sat_m + tol` comparison then means the strict represented capacity `W <= sat_m`). A non-zero tolerance must
-still be resolvable (`sat_m + tol > sat_m`), which every representable non-zero product is. Still refused, never floored or snapped: a porous slab whose capacity itself underflows to 0 (`h > 0` but `theta_sat * h == 0`) or is not finite.
+still be resolvable (`sat_m + tol > sat_m`), which every representable non-zero product is. If finite positive `theta_sat` and `h` produce an exactly zero rounded capacity, exactly zero water is admitted; actual positive thickness and all property maps stay unchanged. Nonfinite capacity and invalid adjacent-pair arithmetic remain refused. Nothing is floored, snapped or clamped.
 No mass/depth snapping, physics, porous-pair validation, boundary flags or defaults change. In the NumPy lazy reader only, a nonfinite arithmetic pair inverse at an interface proven to touch a zero porous slot is replaced by finite stand-in 1;
 actual capacities still enforce zero exchange there, as the compiled bindings already do. All ordinary finite arithmetic remains unchanged. See `docs/floating_thin_slab_capacity_tolerance.md` for evidence and limits.
 
@@ -541,10 +541,11 @@ def _validate_values(m: dict, kinds: dict, L: int, N: int, mode: str, dcoef: flo
             pos = h > 0.0
             sat_m = s * h
             tol = coef * sat_m
-            # Thin-slab rule (2026-12-08): the saturation capacity itself must stay finite and > 0 (a true zero/non-finite capacity is still refused, never floored). The relative tolerance is the EXACT product `coef * sat_m`;
+            # Thin-slab rule (2026-12-10): keep the EXACT rounded capacity, including zero from positive theta*h underflow; state validation then requires water exactly zero. Non-finite/negative capacities stay refused.
+            # The relative tolerance is the EXACT product `coef * sat_m`;
             # when that product underflows to exactly 0 for a subnormal positive capacity it is accepted AS zero (the unchanged `W <= sat_m + tol` then is the strict represented capacity). Any non-zero tolerance must still
             # be resolvable, as before. No epsilon, floor or snapping. The CUDA prepare kernel (`subsurface_cuda_floating`) carries the same predicate.
-            if not np.all(~pos | (np.isfinite(sat_m) & (sat_m > 0.0) & np.isfinite(tol) & ((tol == 0.0) | (sat_m + tol > sat_m)))):
+            if not np.all(~pos | (np.isfinite(sat_m) & (sat_m >= 0.0) & np.isfinite(tol) & ((tol == 0.0) | (sat_m + tol > sat_m)))):
                 raise FloatingSoilError(f"layer {k}: a porous slab is too thin or its capacity is not representable/resolvable (capacity tolerance); nothing is clamped")
             if k < L - 1:
                 h2 = np.maximum(np.minimum(depth, edges[k + 2]) - edges[k + 1], 0.0)
@@ -722,8 +723,8 @@ def _check_water_values(column: FloatingSoilColumn, w: np.ndarray, initial: bool
             sat = _row(ts, kts, k) * h
             tol = coef * sat
             if initial:
-                bad = active & np.where(h > 0.0, ~(wl < sat), wl != 0.0)
-                why = "the initial state requires 0 <= W < saturation on porous layers (strictly unsaturated) and W == 0 on rock slots"
+                bad = active & np.where(sat > 0.0, ~(wl < sat), wl != 0.0)
+                why = "the initial state requires 0 <= W < positive represented saturation capacity (strictly unsaturated) and W == 0 at zero represented capacity"
             else:
                 bad = active & ~(wl <= sat + tol)
                 why = "water exceeds the porous capacity (rock slots must hold exactly 0)"
@@ -760,7 +761,7 @@ def _state_cuda(column: FloatingSoilColumn, water: Any, t_s: Any, initial: bool,
 
 def floating_initial_state(column: FloatingSoilColumn, water_m: Any, t_s: Any = 0.0, *, memory_budget_bytes: Any = None, reserve_bytes: Any = 0, available_bytes_fn: Callable[[], int] | None = None,
                            host_memory_budget_bytes: Any = None, host_reserve_bytes: Any = 0, host_available_bytes_fn: Callable[[], int] | None = None) -> FloatingSoilState:
-    """New-production initial state: strictly unsaturated actual porous soil, exactly 0 in rock slots (a wholly-rock column is legal); inactive placeholders per the published policy. CUDA: the quota arguments bound the device/host side of the copy and the 32-byte check."""
+    """New-production initial state: strictly below positive represented capacity, exactly 0 at zero represented capacity (rock or rounded-underflow capacity); inactive placeholders per the published policy. CUDA: the quota arguments bound the device/host side of the copy and the 32-byte check."""
     return _state(column, water_m, t_s, initial=True, quota=dict(memory_budget_bytes=memory_budget_bytes, reserve_bytes=reserve_bytes, available_bytes_fn=available_bytes_fn,
                                                                  host_memory_budget_bytes=host_memory_budget_bytes, host_reserve_bytes=host_reserve_bytes, host_available_bytes_fn=host_available_bytes_fn))
 

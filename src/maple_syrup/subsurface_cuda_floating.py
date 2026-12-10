@@ -354,9 +354,9 @@ extern "C" __global__ void maple_syrup_floating_prepare(
             if (!(h > 0.0)) continue;
             const double sat_m = SP(ts_p, ts_sl, ts_sc, l) * h;
             const double tol = coef * sat_m;
-            /* the capacity itself must be finite and > 0 (true zero/non-finite capacity stays refused); the EXACT product tol = coef * sat_m may underflow to exactly 0 for a subnormal capacity and is then accepted as zero
+            /* keep the EXACT finite nonnegative rounded capacity (positive theta*h may underflow to zero; state validation then requires water exactly zero); the EXACT product tol = coef * sat_m may underflow to exactly 0 for a subnormal capacity and is then accepted as zero
                (strict represented capacity in the unchanged w <= sat + tol checks); a non-zero tolerance must still be resolvable. Same predicate as floating_soil_layers._validate_values. */
-            if (!(isfinite(sat_m) && sat_m > 0.0 && isfinite(tol) && (tol == 0.0 || (sat_m + tol) > sat_m))) f |= FL_BAD_DERIVED;
+            if (!(isfinite(sat_m) && sat_m >= 0.0 && isfinite(tol) && (tol == 0.0 || (sat_m + tol) > sat_m))) f |= FL_BAD_DERIVED;
             if (l < nl - 1) {
                 const double h2 = HP(l + 1);
                 if (h2 > 0.0) {
@@ -380,9 +380,9 @@ extern "C" __global__ void maple_syrup_floating_prepare(
     }
 }
 
-/* ---- resident state validation: mode 0 initial (strictly unsaturated porous layers, rock exactly 0), mode 1 continued (<= sat + tol). Inactive placeholders: finite and >= 0 only. ---- */
+/* ---- resident state validation: mode 0 initial (strictly below positive capacity, zero at rounded-zero capacity/rock), mode 1 continued (<= sat + tol). Inactive placeholders: finite and >= 0 only. ---- */
 #define FL_ST_NEG 1u    /* water not finite or negative (every cell)                                */
-#define FL_ST_CAP 2u    /* active: above capacity (continued) / not strictly below saturation (initial, porous) */
+#define FL_ST_CAP 2u    /* active: above capacity (continued) / not strictly below positive capacity or nonzero at rounded-zero capacity (initial, porous) */
 #define FL_ST_ROCK 4u   /* active: a rock slot holds water (initial)                                */
 extern "C" __global__ void maple_syrup_floating_state_check(
     const long long n, const int nl, const double* w, const unsigned char* active, const double* edges_p, const double* depth_p,
@@ -398,7 +398,7 @@ extern "C" __global__ void maple_syrup_floating_state_check(
         if (!a) continue;
         const double h = HP(l);
         const double sat = SP(ts_p, ts_sl, ts_sc, l) * h;
-        if (mode == 0) { if (h > 0.0) { if (!(wl < sat)) f |= FL_ST_CAP; } else if (wl != 0.0) f |= FL_ST_ROCK; }
+        if (mode == 0) { if (h > 0.0) { if (sat == 0.0 ? wl != 0.0 : !(wl < sat)) f |= FL_ST_CAP; } else if (wl != 0.0) f |= FL_ST_ROCK; }
         else if (!(wl <= sat + coef * sat)) f |= FL_ST_CAP;
     }
     if (f != 0u) {

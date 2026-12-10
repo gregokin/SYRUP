@@ -215,7 +215,7 @@ def test_recharge_fit_failure_is_the_typed_trial_outcome(cp):
 @pytest.mark.parametrize("kw,text", [
     (dict(tf=0.5, ts=0.4), "theta values violate"), (dict(tr=0.3, tf=0.2), "theta values violate"), (dict(ts=1.2), "theta values violate"), (dict(tr=float("nan")), "not finite"),
     (dict(stress=0.0), "stress"), (dict(iface=np.array([-1.0, 1.0])), "interface input"), (dict(iface=np.array([np.inf, 1.0])), "interface input"),
-    (dict(depth=[-1e-12]), "soil depth"), (dict(depth=[np.nan]), "soil depth"), (dict(depth=[np.inf]), "soil depth"), (dict(depth=[float(np.nextafter(0.0, 1.0))]), "not representable")])
+    (dict(depth=[-1e-12]), "soil depth"), (dict(depth=[np.nan]), "soil depth"), (dict(depth=[np.inf]), "soil depth")])
 def test_invalid_resident_values_are_refused_by_the_device_validation_packet(cp, kw, text):
     args = dict(depth=[0.5], tr=0.0, tf=0.2, ts=0.4, stress=0.3, iface=np.array([1e-7, 1e-7]))
     args.update(kw)
@@ -225,6 +225,18 @@ def test_invalid_resident_values_are_refused_by_the_device_validation_packet(cp,
         fl.prepare_floating_column(EDGES, theta_residual=dev(args["tr"]), theta_field_capacity=dev(args["tf"]), theta_saturation=dev(args["ts"]), diffusivity_m2_s=dev(args["iface"]),
                                    theta_evaporation_stress=args["stress"], soil_depth_m=fake(np.asarray(args["depth"], dtype=np.float64)), active_mask=fake(np.ones(len(args["depth"]), bool)), cell_area_m2=1.0, backend="cuda")
     assert cp.count.d2h_sizes == [32]  # the refusal came from the resident validation: ONE 32-byte packet, no hash was computed, nothing was published
+
+
+def test_resident_rounded_zero_capacity_accepts_only_exactly_zero_water(cp):
+    h = float(np.nextafter(0.0, 1.0))
+    _cpu, gpu = pair(cp, depth=[h], tr=0.0, tf=0.2, ts=0.4, iface=np.zeros(2))
+    assert np.asarray(gpu._maps["soil_depth"])[0] == h
+    for state_factory in (fl.floating_initial_state, fl.floating_continued_state):
+        state_factory(gpu, fake(np.zeros((3, 1))))
+        positive = np.zeros((3, 1))
+        positive[0, 0] = h
+        with pytest.raises(fl.FloatingSoilError):
+            state_factory(gpu, fake(positive))
 
 
 @pytest.mark.parametrize("bad", ["host_depth", "host_theta", "f32_depth", "fortran_theta", "wrong_shape", "list", "bool_mask", "other_device"])
