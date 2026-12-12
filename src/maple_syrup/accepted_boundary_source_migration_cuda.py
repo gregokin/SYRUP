@@ -27,10 +27,10 @@ from maple_syrup import provenance as prov
 
 SCHEMA = "maple_syrup.accepted_boundary_source_migration_contract.cuda.v1"
 RECEIPT_SCHEMA = "maple_syrup.accepted_boundary_source_migration_receipt.cuda.v1"
-PATCH_ID = "tiny_soil_geometry_20261210"
+PATCH_ID = "pond_transport_balance_20261211"
 OLD_PACKAGE_SHA256 = "39b04d8aaa829c9f8c72394540085f7927a17f646b6a5e1f58801c5af0396726"
 OLD_PROFILE = "masy.paired_shallow_wind_loss_wtw_runner.cuda.v1"
-NEW_PROFILE = "masy.paired_tiny_soil_wind_loss_wtw_runner.cuda.v1"
+NEW_PROFILE = "masy.paired_transport_balance_wtw_runner.cuda.v1"
 INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1"
 PURPOSE_KEY = "numerical_source_migration_purpose"
 MODULE = "accepted_boundary_source_migration_cuda.py"
@@ -41,6 +41,9 @@ PATCH_FILES = {
     "subsurface_cuda_floating.py": (
         "0092d689e84af46860d20610df59482e637dde037f764867005ecd462adc7f93",
         "139f7fcd1ce3ed7c8ae67022555d866f9312e8eac683047c72954a6cfd917ae1"),
+    "pond_transport.py": (
+        "a1fdb4d4dbb9f912995932b6bcafd5a505fc7dd947f94b7cca5406a91eb5fefd",
+        "e3780485d9a87d7c2479f7647672ab7eab6706eb7ca450355d57a6d54ad1deb8"),
 }
 CONTRACT_KEYS = frozenset({"schema", "patch_id", "purpose", "old_source_root", "new_source_root",
     "old_tree", "new_tree", "old_source_pair", "new_source_pair", "old_kernel", "new_kernel",

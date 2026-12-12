@@ -461,8 +461,261 @@ class PondTransportStep:
     implementation: str
 
 
+# --- representable subnormal partitions -------------------------------------------------------
+# A positive FP64 subnormal is an integer number of 2**-1074 kg quanta, and its unsigned bit pattern is
+# exactly that integer. Independent products can otherwise create or lose quanta (e.g. both halves of
+# 1 quantum round to zero). Close ONLY a defective subnormal partition, before any part is consumed.
+# The initial owner-cell M+P must also be below the normal format range (zero included). For arrival decay
+# the owner is the RECEIVER. A normal owner's unchanged relative bound covers its tail-product roundings.
+# This is floating-point-format classification, not a physical cutoff; no mass or tolerance is changed.
+_FIRST_NORMAL_BITS = np.uint64(1 << 52)
+_MAGNITUDE_BITS = np.uint64((1 << 63) - 1)
+_PARTITION_TILE = 1024
+_PARTITION_OPTIONS = ("--fmad=false", "--prec-div=true", "--prec-sqrt=true", "--ftz=false")
+_PARTITION_MODULES: dict[int, Any] = {}
+_PARTITION_SOURCE = r'''
+typedef unsigned long long U;
+__device__ U bits(double x) { return (U)__double_as_longlong(x); }
+__device__ U magnitude(double x) { return bits(x) & ((1ULL << 63) - 1ULL); }
+__device__ double value(U x) { return __longlong_as_double((long long)x); }
+__device__ bool small(U x) { return x > 0ULL && x < (1ULL << 52); }
+__device__ U count(U mass, double prefix, double total) {
+    // Divide FIRST: identical prefixes at zero weights stay identical, including trailing zeros.
+    return __double2ull_rn((prefix / total) * (double)mass);
+}
+extern "C" __global__ void phase_parts(
+    const double* total, const double* fraction, double* parts, const double* owner,
+    long long rows, long long nc, long long nb,
+    long long t0, long long t1, long long f0, long long f1, long long f2,
+    long long p0, long long p1, long long p2, long long o0, long long o1) {
+    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= rows) return;
+    long long cell = i / nc, cls = i % nc;
+    U mass = bits(total[cell*t0 + cls*t1]);
+    if (!small(mass) || magnitude(owner[cell*o0 + cls*o1]) >= (1ULL << 52)) return;
+    long long f = cell*f0 + cls*f1, p = cell*p0 + cls*p1;
+    U legacy = 0ULL;
+    double norm = 0.0;
+    for (long long b=0; b<nb; ++b) {
+        legacy += magnitude(parts[p+b*p2]);
+        norm = norm + fraction[f+b*f2];
+    }
+    if (legacy == mass) return;
+    double prefix = 0.0;
+    U previous = 0ULL;
+    for (long long b=0; b<nb; ++b) {
+        prefix = prefix + fraction[f+b*f2];
+        U current = count(mass, prefix, norm);
+        parts[p+b*p2] = value(current-previous);
+        previous = current;
+    }
+}
+extern "C" __global__ void binary_parts(
+    const double* total, double* left, double* right, const bool* settled,
+    const double* owner, const long long* receiver,
+    long long size, long long nc, long long nb, int has_settled, int has_receiver,
+    long long t0, long long t1, long long t2,
+    long long l0, long long l1, long long l2,
+    long long r0, long long r1, long long r2, long long s0, long long s1,
+    long long o0, long long o1, long long q0) {
+    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= size) return;
+    long long cell = i / (nc*nb), cls = (i/nb) % nc, b = i % nb;
+    if (has_settled && settled[cell*s0 + cls*s1]) return;
+    U mass = bits(total[cell*t0 + cls*t1 + b*t2]);
+    if (!small(mass)) return;
+    long long owner_cell = has_receiver ? receiver[cell*q0] : cell;
+    if (magnitude(owner[owner_cell*o0 + cls*o1]) >= (1ULL << 52)) return;
+    long long l = cell*l0 + cls*l1 + b*l2, r = cell*r0 + cls*r1 + b*r2;
+    U a = magnitude(left[l]), z = magnitude(right[r]);
+    // Do not repair invalid products; original output validation remains authoritative.
+    if ((left[l] < 0.0) || (right[r] < 0.0)) return;
+    if (a > mass || z > mass || a+z == mass) return;
+    // Retain the better-resolved smaller part; ties retain the existing lost/deposited part.
+    if (a <= z) right[r] = value(mass-a);
+    else left[l] = value(mass-z);
+}
+extern "C" __global__ void direction_parts(
+    const double* total, const double* wint, const double* wexit, double* inside, double* outside,
+    const double* owner,
+    long long size, long long nc, long long nb, int direction,
+    long long t0, long long t1, long long t2,
+    long long w0, long long w1, long long e0, long long e1,
+    long long a0, long long a1, long long a2, long long z0, long long z1, long long z2,
+    long long o0, long long o1) {
+    long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= size) return;
+    long long cell = i / (nc*nb), cls = (i/nb) % nc, b = i % nb;
+    double mass_value = total[cell*t0 + cls*t1 + b*t2];
+    U mass = bits(mass_value);
+    if (!small(mass) || magnitude(owner[cell*o0 + cls*o1]) >= (1ULL << 52)) return;
+    U legacy = 0ULL;
+    double norm = 0.0, lower = 0.0, upper = 0.0;
+    for (int d=0; d<4; ++d) {
+        double wi = wint[cell*w0 + d*w1], we = wexit[cell*e0 + d*e1];
+        legacy += magnitude(mass_value*wi) + magnitude(mass_value*we);
+        if (d == direction) lower = norm;
+        norm = norm + (wi+we);
+        if (d == direction) upper = norm;
+    }
+    if (legacy == mass) return;
+    U allocation = count(mass, upper, norm) - count(mass, lower, norm);
+    bool interior = wint[cell*w0 + direction*w1] > 0.0;
+    bool exterior = wexit[cell*e0 + direction*e1] > 0.0;
+    inside[cell*a0 + cls*a1 + b*a2] = interior ? value(allocation) : 0.0;
+    outside[cell*z0 + cls*z1 + b*z2] = exterior ? value(allocation) : 0.0;
+}
+'''
+
+
+def _partition_kernel(xp: ModuleType, name: str, arrays: tuple[Any, ...]) -> Any:
+    """Lazy, device-bound numerical kernels. No CPU fallback, upload, or additional device volume."""
+    device = int(xp.cuda.runtime.getDevice())
+    if any(int(array.device.id) != device for array in arrays):
+        raise TransportError("subnormal partition arrays must belong to the current CUDA device")
+    try:
+        module = _PARTITION_MODULES.get(device)
+        if module is None:
+            module = xp.RawModule(code=_PARTITION_SOURCE, options=_PARTITION_OPTIONS)
+            _PARTITION_MODULES[device] = module
+        return module.get_function(name)
+    except Exception as exc:
+        raise TransportError(f"subnormal partition CUDA kernel is unavailable: {exc}") from exc
+
+
+def _strides(array: Any) -> tuple[np.int64, ...]:
+    return tuple(np.int64(stride // array.itemsize) for stride in array.strides)
+
+
+def _repair_phase_parts(xp: ModuleType, total: Any, fraction: Any, parts: Any, owner: Any) -> None:
+    """Close defective subnormal phase expansion in existing bin order, preserving every zero weight.
+
+    Cumulative shares are normalized by their OWN final prefix, then rounded half-even to integer quanta.
+    Equal prefixes stay equal. The endpoint is already exactly one: no arbitrary last bin absorbs mass.
+    Legacy-correct partitions, zeros and normal totals are byte-identical. Inputs are never written.
+    """
+    n, nc, nb = parts.shape
+    if xp is not np:
+        kernel = _partition_kernel(xp, "phase_parts", (total, fraction, parts, owner))
+        size = n * nc
+        kernel(((size + 255) // 256,), (256,),
+               (total, fraction, parts, owner, np.int64(size), np.int64(nc), np.int64(nb),
+                *_strides(total), *_strides(fraction), *_strides(parts), *_strides(owner)))
+        return
+    for start in range(0, total.size, _PARTITION_TILE):
+        mass = total.flat[start:start + _PARTITION_TILE].view(np.uint64)
+        selected = (mass > 0) & (mass < _FIRST_NORMAL_BITS)
+        selected &= (owner.flat[start:start + _PARTITION_TILE].view(np.uint64) & _MAGNITUDE_BITS) < _FIRST_NORMAL_BITS
+        if not selected.any():
+            continue
+        index = start + np.flatnonzero(selected)
+        cell, cls = index // nc, index % nc
+        units = mass[selected]
+        legacy = (parts[cell, cls, :].view(np.uint64) & _MAGNITUDE_BITS).sum(axis=-1, dtype=np.uint64)
+        wrong = legacy != units
+        if not wrong.any():
+            continue
+        cell, cls, units = cell[wrong], cls[wrong], units[wrong]
+        prefix = np.cumsum(fraction[cell, cls, :], axis=-1, dtype=np.float64)
+        prefix /= prefix[:, -1:]
+        prefix *= units[:, None].astype(np.float64)
+        np.rint(prefix, out=prefix)
+        counts = prefix.astype(np.uint64)
+        counts[:, 1:] -= counts[:, :-1]
+        parts[cell, cls, :] = counts.view(np.float64)
+
+
+def _repair_binary_parts(xp: ModuleType, total: Any, left: Any, right: Any, owner: Any,
+                         settled: Any = None, receiver: Any = None) -> None:
+    """Keep the smaller rounded part and assign its exact complement to the other; left wins ties.
+
+    Both output buffers are fresh caller-owned temporaries. Explicit settling is excluded: its inventory
+    goes to the separate settled ledger. Invalid products are left for the unchanged validation to refuse.
+    """
+    n, nc, nb = total.shape
+    if xp is not np:
+        arrays = ((total, left, right, owner) + (() if settled is None else (settled,))
+                  + (() if receiver is None else (receiver,)))
+        kernel = _partition_kernel(xp, "binary_parts", arrays)
+        size = total.size
+        kernel(((size + 255) // 256,), (256,),
+               (total, left, right, total if settled is None else settled,
+                owner, total if receiver is None else receiver,
+                np.int64(size), np.int64(nc), np.int64(nb), np.int32(settled is not None),
+                np.int32(receiver is not None),
+                *_strides(total), *_strides(left), *_strides(right),
+                *((np.int64(0), np.int64(0)) if settled is None else _strides(settled)),
+                *_strides(owner), np.int64(0) if receiver is None else _strides(receiver)[0]))
+        return
+    for start in range(0, total.size, _PARTITION_TILE):
+        end = min(total.size, start + _PARTITION_TILE)
+        mass = total.flat[start:end].view(np.uint64)
+        selected = (mass > 0) & (mass < _FIRST_NORMAL_BITS)
+        owner_index = np.arange(start, end) // nb
+        if receiver is not None:
+            owner_index = receiver.flat[owner_index // nc] * nc + owner_index % nc
+        selected &= (owner.flat[owner_index].view(np.uint64) & _MAGNITUDE_BITS) < _FIRST_NORMAL_BITS
+        if settled is not None:
+            selected &= ~settled.flat[np.arange(start, end) // nb]
+        if not selected.any():
+            continue
+        left_values, right_values = left.flat[start:end], right.flat[start:end]
+        a = left_values.view(np.uint64) & _MAGNITUDE_BITS
+        z = right_values.view(np.uint64) & _MAGNITUDE_BITS
+        selected &= (a <= mass) & (z <= mass) & (a + z != mass)
+        selected &= (left_values >= 0.0) & (right_values >= 0.0)
+        index = start + np.flatnonzero(selected)
+        units, a, z = mass[selected], a[selected], z[selected]
+        keep_left = a <= z
+        right.flat[index[keep_left]] = (units[keep_left] - a[keep_left]).view(np.float64)
+        left.flat[index[~keep_left]] = (units[~keep_left] - z[~keep_left]).view(np.float64)
+
+
+def _repair_direction_parts(xp: ModuleType, total: Any, wint: Any, wexit: Any, direction: int,
+                            inside: Any, outside: Any, owner: Any) -> None:
+    """One slice of a JOINT four-direction partition, before that direction is consumed.
+
+    The full legacy split is tested on every call; a closed direction's equal CDF endpoints allocate zero.
+    Interior and exterior supports are disjoint by construction of `wint`/`wexit` from the native network.
+    """
+    n, nc, nb = total.shape
+    if xp is not np:
+        kernel = _partition_kernel(xp, "direction_parts", (total, wint, wexit, inside, outside, owner))
+        size = total.size
+        kernel(((size + 255) // 256,), (256,),
+               (total, wint, wexit, inside, outside, owner, np.int64(size), np.int64(nc), np.int64(nb),
+                np.int32(direction), *_strides(total), *_strides(wint), *_strides(wexit),
+                *_strides(inside), *_strides(outside), *_strides(owner)))
+        return
+    for start in range(0, total.size, _PARTITION_TILE):
+        values = total.flat[start:start + _PARTITION_TILE]
+        mass = values.view(np.uint64)
+        selected = (mass > 0) & (mass < _FIRST_NORMAL_BITS)
+        owner_bits = owner.flat[np.arange(start, start + len(values)) // nb].view(np.uint64) & _MAGNITUDE_BITS
+        selected &= owner_bits < _FIRST_NORMAL_BITS
+        if not selected.any():
+            continue
+        index = start + np.flatnonzero(selected)
+        cell = index // (nc * nb)
+        values, units = values[selected], mass[selected]
+        wi, we = wint[cell, :], wexit[cell, :]
+        legacy = (((values[:, None] * wi).view(np.uint64) & _MAGNITUDE_BITS).sum(axis=-1, dtype=np.uint64)
+                  + ((values[:, None] * we).view(np.uint64) & _MAGNITUDE_BITS).sum(axis=-1, dtype=np.uint64))
+        wrong = legacy != units
+        if not wrong.any():
+            continue
+        index, cell, units = index[wrong], cell[wrong], units[wrong]
+        prefix = np.cumsum(wi[wrong] + we[wrong], axis=-1, dtype=np.float64)
+        lower = 0.0 if direction == 0 else prefix[:, direction - 1] / prefix[:, -1]
+        upper = prefix[:, direction] / prefix[:, -1]
+        counts = np.rint(upper * units).astype(np.uint64) - np.rint(lower * units).astype(np.uint64)
+        allocation = counts.view(np.float64)
+        inside.flat[index] = np.where(wint[cell, direction] > 0.0, allocation, 0.0)
+        outside.flat[index] = np.where(wexit[cell, direction] > 0.0, allocation, 0.0)
+
+
 # --- array substep ---------------------------------------------------------------------------
-def _substep_array(xp: ModuleType, net: FaceNetwork, W: Any, X: Any, P: Any, V: Any, R: Any, S: Any, wint: Any,
+def _substep_array(xp: ModuleType, net: FaceNetwork, W: Any, X: Any, P: Any, V: Any, R: Any, S: Any, owner: Any, wint: Any,
                    wexit: Any, dx: float, dt: float, nb: int) -> tuple:
     """One substep on masses `W (n, nc, B)`, positions `X`, pickup packet `P (n, nc)` at `x = 0`. `V` is the
     EFFECTIVE velocity (0 without outflow). `wint`/`wexit` `(n, 4)` split weights to interior/outlet faces.
@@ -479,6 +732,7 @@ def _substep_array(xp: ModuleType, net: FaceNetwork, W: Any, X: Any, P: Any, V: 
     travel_src = xp.where(cross, dx - Xc, travel)
     lost = xp.where(S3, 0.0, Wc * (-xp.expm1(-R3 * travel_src)))
     survivor = xp.where(S3, 0.0, Wc * xp.exp(-R3 * travel_src))
+    _repair_binary_parts(xp, Wc, lost, survivor, owner, S)
     dep_decay = lost.sum(axis=-1)
     settled = xp.where(S3, Wc, 0.0).sum(axis=-1)
     crossing = xp.where(cross, survivor, 0.0)
@@ -501,6 +755,7 @@ def _substep_array(xp: ModuleType, net: FaceNetwork, W: Any, X: Any, P: Any, V: 
         receiver = net.neighbor[:, d]
         amount = crossing * wint[:, d][:, None, None]
         amount_exit = crossing * wexit[:, d][:, None, None]
+        _repair_direction_parts(xp, crossing, wint, wexit, d, amount, amount_exit, owner)
         to_cell, to_exit = amount.sum(axis=-1), amount_exit.sum(axis=-1)
         export = export + to_exit
         out_internal = out_internal + to_cell
@@ -509,12 +764,14 @@ def _substep_array(xp: ModuleType, net: FaceNetwork, W: Any, X: Any, P: Any, V: 
         distance = V[receiver][..., None] * remaining  # <= v_r dt <= courant_max dx < dx
         moving = xp.where(S_r3, 0.0, amount)
         lost_arrival = moving * (-xp.expm1(-R_r3 * distance))
+        survivor_arrival = moving * xp.exp(-R_r3 * distance)
+        _repair_binary_parts(xp, moving, lost_arrival, survivor_arrival, owner, receiver=receiver)
         settled_arrival = xp.where(S_r3, amount, 0.0)
         scatter_add(in_internal, receiver, to_cell)
         scatter_add(arrival_decay, receiver, lost_arrival.sum(axis=-1))
         scatter_add(arrival_settled, receiver, settled_arrival.sum(axis=-1))
         sent.append(to_cell + to_exit)
-        masses.append(moving * xp.exp(-R_r3 * distance))
+        masses.append(survivor_arrival)
         positions.append(distance)
         cells.append(xp.broadcast_to(receiver[:, None, None], (n, nc, k0)))
 
@@ -672,7 +929,9 @@ def pond_transport_step(
     with errstate(xp=xp, all="ignore"):
         wint = xp.where(network.outlet_dir, 0.0, weight)
         wexit = xp.where(network.outlet_dir, weight, 0.0)
+        before = M + P
         W = M[..., None] * F
+        _repair_phase_parts(xp, M, F, W, before)
         Xw = X
         dep_decay = xp.zeros((n, nc), dtype=np.float64)
         settled = xp.zeros((n, nc), dtype=np.float64)
@@ -685,7 +944,7 @@ def pond_transport_step(
         for k in range(n_sub):
             packet = P if k == 0 else no_pickup  # pickup injected ONCE
             (W, Xw, d_decay, d_settled, d_export, d_out, d_in, d_arr_decay, d_arr_settled,
-             d_sent) = _substep_array(xp, network, W, Xw, packet, V, R, S, wint, wexit, dx, dt_sub, nb)
+             d_sent) = _substep_array(xp, network, W, Xw, packet, V, R, S, before, wint, wexit, dx, dt_sub, nb)
             dep_decay += d_decay + d_arr_decay
             settled += d_settled + d_arr_settled
             export += d_export
@@ -697,7 +956,6 @@ def pond_transport_step(
         remaining = W.sum(axis=-1)
         deposition = dep_decay + settled
         T = (remaining + deposition) + export
-        before = M + P
         divergence = in_internal - out_internal
         cell_balance = (T - before) - divergence
         cell_scale = xp.maximum(xp.maximum(before, T), xp.maximum(in_internal, out_internal))
