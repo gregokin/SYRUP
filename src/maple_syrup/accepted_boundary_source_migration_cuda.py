@@ -5,6 +5,13 @@ the old source/accepted checkpoint and the exact numerical patch. Only private
 copied staging metadata changes. Genuine normal restore and save establish the
 new boundary; unchanged payloads are checked before the returned publication.
 Importing this module creates no CUDA context and imports no CuPy.
+
+A SEPARATELY NAMED second family (``TIMING_*``; its own contract schema, patch
+id, receipt schema and public entry points) carries the one accepted full-depth
+four-event boundary from the exact old package to the current solver source
+for a solver-timing comparison. Neither family reads the other's contract, the
+shallow reader/roster/guards are unchanged, and the staging, genuine normal
+restore/save and byte-for-byte readback are the same shared functions.
 """
 from __future__ import annotations
 
@@ -49,6 +56,69 @@ CONTRACT_KEYS = frozenset({"schema", "patch_id", "purpose", "old_source_root", "
     "old_tree", "new_tree", "old_source_pair", "new_source_pair", "old_kernel", "new_kernel",
     "source_changes", "old_directory", "old_manifest_sha256", "old_identity", "new_identity",
     "device_mapping", "expected_n_arrays"})
+# --- separately named full-depth water-1 solver-timing family -------------------------------
+# Exact old full-depth package -> the accepted current solver source plus ONLY this
+# module. It selects no shallow control, basal opening, wind-loss policy/ledger,
+# forcing, hydraulic or soil setting: every physical leaf is carried unchanged.
+TIMING_SCHEMA = "maple_syrup.accepted_boundary_full_depth_timing_migration_contract.cuda.v1"
+TIMING_RECEIPT_SCHEMA = "maple_syrup.accepted_boundary_full_depth_timing_migration_receipt.cuda.v1"
+TIMING_PATCH_ID = "full_depth_water1_timing_20261215"
+TIMING_OLD_PACKAGE_SHA256 = "555ba7405e7e237bd90ef68425001701f059f10489eeaea643eccdd71a0799f8"
+TIMING_NEW_PROFILE = "masy.paired_full_depth_water1_timing_runner.cuda.v1"
+TIMING_PURPOSE_KEY = "solver_timing_benchmark_purpose"
+TIMING_PURPOSES = ("qualification", "timing")
+TIMING_IDENTITY_SCHEMA = "masy.paired_restart_identity.v1"
+# The closed historical full-depth four-event identity: no profile, input/sequence
+# schema, numerical purpose, soil policy or wind soil-water policy field exists.
+TIMING_OLD_IDENTITY_KEYS = frozenset({"schema", "source_lock_sha256", "device_uuid", "input_manifest_sha256",
+    "genesis_manifest_sha256", "case_identity_sha256", "prepared_case_fingerprint", "soil_config_sha256",
+    "original_topology_sha256", "original_identity_sha256", "sequence_sha256", "hydraulics"})
+_TIMING_IDENTITY_SHA_KEYS = ("source_lock_sha256", "input_manifest_sha256", "genesis_manifest_sha256",
+    "case_identity_sha256", "soil_config_sha256", "original_topology_sha256", "original_identity_sha256",
+    "sequence_sha256")
+# The thirteen OTHER changed files (old full-depth hash or None for a new file, accepted
+# current hash). This module's own new hash is read from the imported file.
+TIMING_PATCH_FILES = {
+    "floating_boundary_checkpoint_cuda.py": (
+        "4a801eef02daf1027461fd56b1d6e757bbe35e20f73457d7f40829394a8b3f6c",
+        "494a0c643a6a009d3678ceddc3491f2db979a3288f13d68922123d285e2ef0a3"),
+    "floating_event_lifecycle.py": (
+        "b951d162efc368ffbd31410fa6279143a7be06487668f922524a11365d67b200",
+        "4dd4c24dc4ccd75cc4ff98270b951006b32883c91eb0f639a2e472eac02a0ead"),
+    "floating_event_lifecycle_cuda.py": (
+        "5df3fac4c55038fc04e6bcdf8ca15ac3642a448d7c284039a454c812f81edfb8",
+        "745ff6b49cd0efec89ff0750e17cd8cf9a1e421175c7fbd2d488a2939f77db2f"),
+    "floating_held_context.py": (
+        "e2c0d60a805fab119287b41035201c071d4a620306e77b515a4f4f44fa39b338",
+        "e2eb60b0a0fb093632fcc6b8891146a926b446bb357d46fe2e951c4107be4b54"),
+    "floating_pond_cuda.py": (
+        "42cb22e7c5d1af4f297260c68e2dcc8747936a4d3bf63657be016109b37cf9fc",
+        "fca0bd8519672e7e8946475a5410bc417af04ff76602691d676c00dbb14e687d"),
+    "floating_soil_layers.py": (
+        "e44af57738d8acaba77848b489766f56dfc7df5d583c7abe1e6e7afd4f69450a",
+        "b51b39419ef5454864d9085d55944962d704288b27b5f8876d2dda346e78432b"),
+    "floating_soil_layers_cuda.py": (
+        "4108c3da73c82209f07c73f04e5a3606748a72c467492b244e54dc995df0fd49",
+        "78455ff51abe743fc542c4f6291d209aac1fa14f9c809aaf59902c8f90bdc2e2"),
+    "floating_wind_handoff.py": (
+        "15194445f89919f3706f361980a56aac31f2ba1c460d5caaa2c557fa97c09c33",
+        "28702e77d3fd483cf1d72caf3576bd34f68a0422a5f6a43182ee10fa8a304482"),
+    "floating_wind_handoff_cuda.py": (
+        "be6fd16c86775d570259ddcc22d12285fee3b534c473662eb680b9780b5e41f7",
+        "fb83095fdb43fcabe9d28ba49859a52287205a9548034ffa6685c11aae4347c7"),
+    "floating_wind_water_loss.py": (
+        None,
+        "89d49efc4530e3db62a13f2806e2a25528941bf46e628a050c7845e2919d4fa2"),
+    "native_floating_soil.py": (
+        "0b261feae6fc024da10ef3d6aabb3139889948d96734f282c7445344479105a0",
+        "9d3a0e2726517f3b8ec41178214931b4c6705f5ecfc88baaf4254a813b270b38"),
+    "pond_transport.py": (
+        "a1fdb4d4dbb9f912995932b6bcafd5a505fc7dd947f94b7cca5406a91eb5fefd",
+        "e3780485d9a87d7c2479f7647672ab7eab6706eb7ca450355d57a6d54ad1deb8"),
+    "subsurface_cuda_floating.py": (
+        "fc2dbd380acd131fb2662901189b5967e3e55f0f19bfd6e79bbac0c1691d07c3",
+        "139f7fcd1ce3ed7c8ae67022555d866f9312e8eac683047c72954a6cfd917ae1"),
+}
 MAX_CONTRACT_BYTES = 16 << 20
 BUFFER_BYTES = 1 << 20
 DISK_RESERVE_BYTES = 64 << 20
@@ -185,6 +255,114 @@ def _source_auth(c, old_source_root):
         _need(before.get(key) == after.get(key) and key in before, "provenance/scope/checkpoint validators must remain unchanged")
 
 
+# --- full-depth water-1 timing family: its own contract reader and source roster -------------
+
+def read_full_depth_timing_migration_contract(path, expected_sha256):
+    """Host-only strict read of the separately named full-depth timing contract.
+
+    Only source lock and device (through the explicit mapping) may differ between
+    the two identities, and the new identity adds exactly the timing profile and
+    its purpose. The shallow contract/patch is refused here, as this one is there.
+    """
+    c = _keys(_strict_json(_read_hashed(path, expected_sha256, MAX_CONTRACT_BYTES)), CONTRACT_KEYS,
+              "full-depth timing migration contract")
+    _need(type(c["schema"]) is str and type(c["patch_id"]) is str and
+          (c["schema"], c["patch_id"]) == (TIMING_SCHEMA, TIMING_PATCH_ID),
+          "unknown full-depth timing migration contract/patch")
+    _need(type(c["purpose"]) is str and c["purpose"] in TIMING_PURPOSES, "explicit solver-timing purpose required")
+    _need(type(c["expected_n_arrays"]) is int and c["expected_n_arrays"] == 49, "this migration requires the exact 49-array profile")
+    _sha(c["old_manifest_sha256"])
+    mapping = _keys(c["device_mapping"], ("source_physical_uuid", "destination_physical_uuid",
+        "source_logical_ordinal", "destination_logical_ordinal"), "device mapping")
+    for key in ("source_physical_uuid", "destination_physical_uuid"):
+        _need(type(mapping[key]) is str and _UUID.fullmatch(mapping[key]) is not None, "explicit physical device UUID required")
+    for key in ("source_logical_ordinal", "destination_logical_ordinal"):
+        _need(type(mapping[key]) is int and mapping[key] == 0, "same logical device 0 required")
+    old, new = bc._identity(c["old_identity"]), bc._identity(c["new_identity"])
+    _need(set(old) == TIMING_OLD_IDENTITY_KEYS,
+          "old identity is not the closed historical full-depth four-event identity")
+    _need(set(new) == TIMING_OLD_IDENTITY_KEYS | {"profile", TIMING_PURPOSE_KEY},
+          "new identity must add exactly the timing profile and its explicit purpose")
+    _need(type(new["profile"]) is str and new["profile"] == TIMING_NEW_PROFILE and
+          type(new[TIMING_PURPOSE_KEY]) is str and new[TIMING_PURPOSE_KEY] == c["purpose"],
+          "new identity must bind the named timing profile and the exact contract purpose")
+    _need(old["schema"] == new["schema"] == TIMING_IDENTITY_SCHEMA, "restart identity schema differs")
+    for identity in (old, new):
+        for key in _TIMING_IDENTITY_SHA_KEYS:
+            _sha(identity[key])
+        _need(type(identity["prepared_case_fingerprint"]) is str and identity["prepared_case_fingerprint"],
+              "prepared case fingerprint must be a nonempty string")
+    allowed = {"source_lock_sha256", "device_uuid"}
+    # Canonical text, not ``==``: 1, 1.0 and True are different physical leaves here.
+    _need(all(pc._json_dumps(old[key]) == pc._json_dumps(new[key]) for key in old if key not in allowed),
+          "physical identity changed")
+    _need(type(old["device_uuid"]) is str and type(new["device_uuid"]) is str and
+          old["device_uuid"] == mapping["source_physical_uuid"] and
+          new["device_uuid"] == mapping["destination_physical_uuid"], "identity/device mapping differs")
+    _need(old["source_lock_sha256"] != new["source_lock_sha256"], "explicit new source lock required")
+    return c
+
+
+def _timing_source_auth(c, old_source_root):
+    """Authenticate both actual trees and exactly the reviewed fourteen-file roster.
+
+    The old tree is the one pinned full-depth package; the new tree is that tree
+    with the thirteen accepted hashes plus this imported module. No other pair of
+    trees satisfies this, and no file outside the roster may differ.
+    """
+    import maple_syrup
+    old_root = _canonical_path(str(old_source_root), directory=True)
+    new_root = Path(maple_syrup.__file__).resolve().parent
+    here = Path(__file__).resolve()
+    _need(here.parent == new_root and here.name == MODULE and old_root != new_root,
+          "this migration module must be the one inside the imported new package")
+    _need(str(old_root) == c["old_source_root"] and str(new_root) == c["new_source_root"], "source root differs from contract")
+    old = prov.source_tree_digest(old_root).as_record(include_files=True)
+    new = prov.source_tree_digest(new_root).as_record(include_files=True)
+    _need(old == c["old_tree"] and new == c["new_tree"], "actual source tree/census differs from contract")
+    _need(old["algorithm"] == new["algorithm"] == prov.SOURCE_DIGEST_ALGORITHM and
+          old["digest_sha256"] == TIMING_OLD_PACKAGE_SHA256, "unsupported old full-depth source/algorithm")
+    live = bc._source_pair()
+    expected_old = {"maple_syrup_tree_sha256": old["digest_sha256"], "maple_syrup_n_files": old["file_count"],
+        "maple_package_sha256": live["maple_package_sha256"], "algorithm": old["algorithm"]}
+    expected_new = {**expected_old, "maple_syrup_tree_sha256": new["digest_sha256"], "maple_syrup_n_files": new["file_count"]}
+    _need(c["old_source_pair"] == expected_old and c["new_source_pair"] == expected_new == live,
+          "old/new source pair or MAPLE package differs")
+    _need(bc._kernel() == c["new_kernel"], "actual new kernel descriptor differs")
+    before, after = dict(old["files"]), dict(new["files"])
+    _need(len(before) == old["file_count"] and len(after) == new["file_count"], "source census repeats a path")
+    delta = {key: (before.get(key), after.get(key)) for key in before.keys() | after.keys()
+             if before.get(key) != after.get(key)}
+    own = hashlib.sha256(here.read_bytes()).hexdigest()
+    wanted = {**TIMING_PATCH_FILES, MODULE: (None, own)}
+    _need(len(TIMING_PATCH_FILES) == 13 and MODULE not in TIMING_PATCH_FILES and len(wanted) == 14,
+          "reviewed full-depth timing roster is malformed")
+    _need(delta == wanted, "source delta is not exactly the reviewed full-depth timing roster plus this migration module")
+    rows = c["source_changes"]
+    _need(type(rows) is list and all(type(row) is dict and set(row) == {"path", "old_sha256", "new_sha256"} for row in rows),
+          "closed exact source-change roster required")
+    listed = {row["path"]: (row["old_sha256"], row["new_sha256"]) for row in rows}
+    _need(len(listed) == len(rows) and listed == wanted, "contract source-change roster differs")
+    # The accepted-boundary validator is a declared roster member for this family; the
+    # provenance, dependency-scope and pond-checkpoint validators are never in a roster.
+    for key in ("provenance.py", "dependency.py", "pond_checkpoint.py"):
+        _need(before.get(key) == after.get(key) and key in before, "provenance/scope/pond-checkpoint validators must remain unchanged")
+
+
+def _timing_old_physical(old):
+    """The accepted full-depth boundary selects none of the later optional physics."""
+    from maple_syrup import floating_wind_handoff_cuda as whc
+    record, ledger = old["wind_context"]["record"], old["head"]["record"]["ledger"]
+    try:
+        selected = whc.record_soil_water_policy(record, ledger)
+    except Exception as exc:  # noqa: BLE001 - one typed refusal of this container
+        raise SourceMigrationError("old wind context/ledger is not a closed native record: " + str(exc)) from None
+    _need(selected == "preserve" and "soil_water_policy" not in record and "wind_erosion_loss_m3" not in ledger,
+          "the full-depth timing migration carries only the original preserve wind context without a loss ledger")
+    _need(old["config"]["bottom_drainage"] != "open_through_base",
+          "the full-depth timing migration never carries or selects open-through-base drainage")
+
+
 def _old_manifest(c, *, runtime=None, max_bytes):
     """Old binding validation is explicit; no ordinary loader is weakened."""
     root, _ = bc._plain_dir(c["old_directory"])
@@ -267,13 +445,50 @@ def _compare_physical_metadata(old, new, c):
     return changes
 
 
+@dataclasses.dataclass(frozen=True)
+class _Family:
+    """One closed contract family. Shared staging/restore/save/readback code is
+    parameterised only by the family's own reader, source roster and labels."""
+    patch_id: str
+    receipt_schema: str
+    read: object
+    source_auth: object
+    old_physical: object
+
+
+# Module globals are resolved at call time. Each public entry point names exactly one
+# family: a contract of the other family is refused by that family's own reader.
+_SHALLOW_FAMILY = _Family(PATCH_ID, RECEIPT_SCHEMA,
+    lambda path, digest: read_source_migration_contract(path, digest),
+    lambda c, root: _source_auth(c, root),
+    lambda old: None)
+_TIMING_FAMILY = _Family(TIMING_PATCH_ID, TIMING_RECEIPT_SCHEMA,
+    lambda path, digest: read_full_depth_timing_migration_contract(path, digest),
+    lambda c, root: _timing_source_auth(c, root),
+    lambda old: _timing_old_physical(old))
+
+
 def verify_migrated_accepted_boundary_checkpoint(path, expected_manifest_sha256, *, contract_path,
         expected_contract_sha256, old_source_root, max_bytes=bc.DEFAULT_MAX_CHECKPOINT_BYTES):
     """HOST-ONLY exact old-to-new readback, including every .npy header and byte."""
+    return _verify(_SHALLOW_FAMILY, path, expected_manifest_sha256, contract_path=contract_path,
+        expected_contract_sha256=expected_contract_sha256, old_source_root=old_source_root, max_bytes=max_bytes)
+
+
+def verify_full_depth_timing_migrated_accepted_boundary_checkpoint(path, expected_manifest_sha256, *,
+        contract_path, expected_contract_sha256, old_source_root, max_bytes=bc.DEFAULT_MAX_CHECKPOINT_BYTES):
+    """HOST-ONLY exact readback of the full-depth timing migration (same proof functions)."""
+    return _verify(_TIMING_FAMILY, path, expected_manifest_sha256, contract_path=contract_path,
+        expected_contract_sha256=expected_contract_sha256, old_source_root=old_source_root, max_bytes=max_bytes)
+
+
+def _verify(family, path, expected_manifest_sha256, *, contract_path, expected_contract_sha256,
+            old_source_root, max_bytes):
     limit = bc._limit(max_bytes)
-    c = read_source_migration_contract(contract_path, expected_contract_sha256)
-    _source_auth(c, old_source_root)
+    c = family.read(contract_path, expected_contract_sha256)
+    family.source_auth(c, old_source_root)
     old_root, old, old_stamps = _old_manifest(c, max_bytes=limit)
+    family.old_physical(old)
     new_root, _ = bc._plain_dir(path)
     _need(new_root != old_root, "migration output must be separate")
     stamps = bc._file_stamps(new_root)
@@ -282,8 +497,8 @@ def verify_migrated_accepted_boundary_checkpoint(path, expected_manifest_sha256,
     count = _compare_payload_archives(old_root, new_root, old, new, limit, c["expected_n_arrays"])
     _need(count == new["receipt"]["n_arrays"], "new array census differs")
     _need(bc._file_stamps(old_root) == old_stamps and bc._file_stamps(new_root) == stamps, "checkpoint changed during readback")
-    _source_auth(c, old_source_root)
-    return dict(schema=RECEIPT_SCHEMA, patch_id=PATCH_ID, purpose=c["purpose"], verified=True,
+    family.source_auth(c, old_source_root)
+    return dict(schema=family.receipt_schema, patch_id=family.patch_id, purpose=c["purpose"], verified=True,
         old_directory=str(old_root), old_manifest_sha256=c["old_manifest_sha256"],
         new_directory=str(new_root), new_manifest_sha256=expected_manifest_sha256,
         physical_arrays_byte_equal=count, physical_metadata_groups_equal=8,
@@ -334,17 +549,54 @@ def migrate_accepted_boundary_checkpoint_cuda(old_directory, destination, factor
         reserve_bytes=0, host_reserve_bytes=0, memory_budget_bytes, host_memory_budget_bytes,
         max_bytes=bc.DEFAULT_MAX_CHECKPOINT_BYTES, batch_cells=64):
     """New owning source migration. No event or water/sediment exchange occurs."""
+    return _migrate(_SHALLOW_FAMILY, old_directory, destination, factory, contract_path=contract_path,
+        expected_contract_sha256=expected_contract_sha256, old_source_root=old_source_root,
+        closure_history=closure_history, original_topology=original_topology, bed_context=bed_context,
+        terrain_source=terrain_source, expected_device_id=expected_device_id,
+        available_bytes_fn=available_bytes_fn, host_available_bytes_fn=host_available_bytes_fn,
+        reserve_bytes=reserve_bytes, host_reserve_bytes=host_reserve_bytes,
+        memory_budget_bytes=memory_budget_bytes, host_memory_budget_bytes=host_memory_budget_bytes,
+        max_bytes=max_bytes, batch_cells=batch_cells)
+
+
+def migrate_full_depth_timing_accepted_boundary_checkpoint_cuda(old_directory, destination, factory, *,
+        contract_path, expected_contract_sha256, old_source_root, closure_history, original_topology, bed_context,
+        terrain_source, expected_device_id, available_bytes_fn, host_available_bytes_fn,
+        reserve_bytes=0, host_reserve_bytes=0, memory_budget_bytes, host_memory_budget_bytes,
+        max_bytes=bc.DEFAULT_MAX_CHECKPOINT_BYTES, batch_cells=64):
+    """Owning full-depth timing source migration of one accepted boundary.
+
+    Same private staging, genuine current normal load and save, and exact 49-array
+    readback as the shallow family, under the separately named timing contract and
+    fourteen-file roster. No event, clock, ledger, routing or physical byte changes.
+    """
+    return _migrate(_TIMING_FAMILY, old_directory, destination, factory, contract_path=contract_path,
+        expected_contract_sha256=expected_contract_sha256, old_source_root=old_source_root,
+        closure_history=closure_history, original_topology=original_topology, bed_context=bed_context,
+        terrain_source=terrain_source, expected_device_id=expected_device_id,
+        available_bytes_fn=available_bytes_fn, host_available_bytes_fn=host_available_bytes_fn,
+        reserve_bytes=reserve_bytes, host_reserve_bytes=host_reserve_bytes,
+        memory_budget_bytes=memory_budget_bytes, host_memory_budget_bytes=host_memory_budget_bytes,
+        max_bytes=max_bytes, batch_cells=batch_cells)
+
+
+def _migrate(family, old_directory, destination, factory, *, contract_path,
+        expected_contract_sha256, old_source_root, closure_history, original_topology, bed_context,
+        terrain_source, expected_device_id, available_bytes_fn, host_available_bytes_fn,
+        reserve_bytes, host_reserve_bytes, memory_budget_bytes, host_memory_budget_bytes,
+        max_bytes, batch_cells):
     cp, dev = bc._gate(bc._nat(expected_device_id, "expected_device_id"))
     q = bc._quota(available_bytes_fn, reserve_bytes, host_available_bytes_fn, host_reserve_bytes,
                   memory_budget_bytes, host_memory_budget_bytes)
     limit, batch = bc._limit(max_bytes), bc._batch(batch_cells)
     from maple_syrup import floating_soil_layers_cuda as fcu
     fcu.admit(cp, dev, 0, 4 * MAX_CONTRACT_BYTES + 2 * BUFFER_BYTES + bc._cold_bytes(), q, "source migration metadata/authentication")
-    c = read_source_migration_contract(contract_path, expected_contract_sha256)
+    c = family.read(contract_path, expected_contract_sha256)
     _need(str(Path(old_directory).resolve(strict=True)) == c["old_directory"], "old directory differs from contract")
     _need(os.environ.get("CUDA_VISIBLE_DEVICES") == c["device_mapping"]["destination_physical_uuid"], "explicit destination physical-device environment required")
-    _source_auth(c, old_source_root)
+    family.source_auth(c, old_source_root)
     old_root, old, stamps = _old_manifest(c, runtime=bc._runtime(cp, dev), max_bytes=limit)
+    family.old_physical(old)
     bed_bytes = bc._audit_table(old["arrays"][bc.BED_NAME], bc._bed_specs(old), bc.BED_NAME, limit)
     state_bytes = bc._audit_table(old["arrays"][bc.STATE_NAME], bc._state_specs(old), bc.STATE_NAME, limit)
     d_need, h_need = bc._need_bytes(old, bed_bytes, state_bytes, len(pc._json_dumps(old)),
@@ -384,14 +636,14 @@ def migrate_accepted_boundary_checkpoint_cuda(old_directory, destination, factor
         saved = bc.save_accepted_boundary_checkpoint_cuda(genuine, restored.lineage, factory, c["new_identity"],
             original_topology=original_topology, wind_context=restored.wind_context, closure_history=closure_history,
             terrain_source=terrain_source, batch_cells=batch, max_bytes=limit, **q)
-        proof = verify_migrated_accepted_boundary_checkpoint(genuine, saved["manifest_sha256"],
+        proof = _verify(family, genuine, saved["manifest_sha256"],
             contract_path=contract_path, expected_contract_sha256=expected_contract_sha256,
             old_source_root=old_source_root, max_bytes=limit)
         # The converted seal/directory is never published, returned or enveloped.
         shutil.rmtree(converted)
         _need(not converted.exists(), "private staging disposal failed")
         _need(bc._file_stamps(old_root) == stamps, "old checkpoint changed before publication")
-        _source_auth(c, old_source_root)
+        family.source_auth(c, old_source_root)
         bc._publish_noreplace(genuine, target)
         bc._fsync_dir(parent)
         proof["new_directory"] = str(target)

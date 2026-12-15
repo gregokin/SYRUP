@@ -304,7 +304,7 @@ class RefusalAndCleanupTests(unittest.TestCase):
                         shutil.copyfile(old / name, path / name)
                     return dict(path=path, manifest_sha256="f" * 64)
                 load.side_effect = mock_load; save.side_effect = mock_save
-                with patch.object(m, "verify_migrated_accepted_boundary_checkpoint", return_value={"CPU_MOCK_ONLY": True}):
+                with patch.object(m, "_verify", return_value={"CPU_MOCK_ONLY": True}):
                     result = m.migrate_accepted_boundary_checkpoint_cuda(str(old), target, Mock(),
                         contract_path=root / "notread.json", expected_contract_sha256="a" * 64,
                         old_source_root=root, closure_history=[], original_topology=object(), bed_context=object(),
