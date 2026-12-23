@@ -3,14 +3,14 @@
 This note tells MASY/MSL what to consume from the reconciled SYRUP main. Exact composition and
 evidence: [main-reconciliation-20261222.md](main-reconciliation-20261222.md) and the
 [independent review](main-reconciliation-20261222.review.md). Pin the published source commit
-**and** the package digest below. The publication record supplies the source commit; branch names
-are not source identities.
+**and** the package digest below. The [publication record](main-reconciliation-20261222.publication.json) supplies the source commit;
+branch names are not source identities.
 
 ## What to pin
 
 | Component | Pin |
 | --- | --- |
-| SYRUP | accepted reconciliation source commit plus package `c3dd07ddc8849f8781500964995233bc2daf61a5262868da5ae64bf119a63581` / 204 files ([manifest](main-reconciliation-20261222.source.json)) |
+| SYRUP | source commit `2b6ae4e7665a17bdf0af259133c9deed75bcd1af` plus package `c3dd07ddc8849f8781500964995233bc2daf61a5262868da5ae64bf119a63581` / 204 files ([manifest](main-reconciliation-20261222.source.json)) |
 | MAPLE for historical SYRUP paths | native9f `9f466d2…`, package `fbc504bb…`/412 (default profile, unchanged) |
 | MAPLE for MSL terrain profiles | exactly one descriptor below, each with its genuine materialized bundle |
 | **MAPLE current accepted `4b90cbaf`** | profile `native_maple_terrain_20261222_*` with Root's genuine bundle `eb5779e9…` (below) |
@@ -44,6 +44,19 @@ identity. The native compiler's best-effort `CompiledCase.code_version` can disc
 SYRUP Git checkout when a materialized MAPLE package lives beneath it (observed: `d12ee63` while the
 verified MAPLE package is `4b90cbaf`). This is an existing MAPLE provenance-discovery limitation;
 that field is not an admission pin. The compiled provenance is preserved as emitted by MAPLE.
+
+## Pinned runtime checkout
+
+Use the clean detached checkout
+`/home/okin/SYRUP/agent_handoffs/tasks/main_reconciliation_20261222/accepted_checkout`
+at source commit `2b6ae4e7665a17bdf0af259133c9deed75bcd1af`. This exact checkout passed a fresh source-profile
+verify/recheck against the permanent MAPLE bundle above. The later ancestry/publication commits on
+main have the same package bytes. Original `/home/okin/SYRUP` remains pinned for existing jobs.
+
+For a new process, put `<runtime checkout>/src`, `<bundle target>/editable` and
+`<bundle target>/source/src` on `PYTHONPATH`, and call the explicit 20261222 profile with
+`expected_syrup_digest="c3dd07ddc8849f8781500964995233bc2daf61a5262868da5ae64bf119a63581"`.
+Do not change source modules inside an already running interpreter.
 
 ## What the current (20261222) profile can consume
 
