@@ -179,6 +179,8 @@ class FloatingPondVertical:
     _root_facts: Any = None
     _active_ref: Any = None
     _boundary_bed: Any = None
+    _donor_bound = False  # True once `bind_shape` admitted AND published the opt-in donor-limiter surface requirement (class default: every constructor path starts unbound)
+    surface_host_bytes = 0  # CUDA + donor only: the separately admitted host side of the donor router step (0 = the historical `host_op_bytes` only)
 
     def __init__(self, owner: Any, *, available_bytes_fn: Callable[[], int], preferential: Any = None, reserve_bytes: int = 0, batch_cells: int = nfs.DEFAULT_BATCH_CELLS,
                  memory_budget_bytes: Any = None, host_memory_budget_bytes: Any = None, host_reserve_bytes: Any = 0, host_available_bytes_fn: Callable[[], int] | None = None):
@@ -324,11 +326,18 @@ class FloatingPondVertical:
         return need
 
     def _read_and_admit(self, need: int, what: str, host_need: int | None = None) -> None:
+        """`host_need` (CUDA only; None = the historical declared hot-operation host side `host_op_bytes`) is the HOST-pool requirement of this admission; a CPU vertical has ONE pool and refuses a separate host bound."""
         if self.backend == "cuda":
             from maple_syrup import floating_pond_cuda as fpc_
 
+            if host_need is None and self.surface_host_bytes:
+                # Keep the accepted donor host bound on warm step/exchange
+                # admissions as well as the initial shape admission.
+                host_need = int(self.host_op_bytes) + int(self.surface_host_bytes)
             fpc_.admit(self, need, what, host_bytes=host_need)  # current device first; device and host pools separately
             return
+        if host_need is not None:
+            raise FloatingPondError("a separate host requirement applies only to the cuda backend (a CPU vertical admits one pool)")
         avail = self.available_bytes_fn()
         if isinstance(avail, (bool, np.bool_)) or not isinstance(avail, (int, np.integer)) or int(avail) < 0:
             raise FloatingPondError(f"the available-bytes reader must return a non-Boolean integer >= 0, got {avail!r}")
@@ -468,7 +477,7 @@ class FloatingPondVertical:
           * a different SHAPE is refused;
           * a different KIND on an already bound vertical is readmitted and published with the CONSERVATIVE surface model, the maximum of the models of every kind bound so far (the one vertical may serve several
             events, e.g. the daily bridge's factory), never a smaller one. `hydraulic` is the event's control: the genuine local-inertial `HydraulicControl` (or None) uses the router estimate; the two typed
-            experimental controls (method 5, implicit pressure; CPU only) use `estimate_alt_surface_bytes`; a CUDA vertical refuses them (Stage B)."""
+            experimental controls (method 5, implicit pressure) use the qualified backend's `estimate_alt_surface_bytes` (including CUDA Stage B)."""
         shape = (int(shape[0]), int(shape[1]))
         if shape[0] * shape[1] != self.n_cells or (self.shape is not None and self.shape != shape):
             raise FloatingPondError(f"the grid {shape} does not match the owner's {self.n_cells} cells (or another grid is already bound)")
@@ -476,6 +485,10 @@ class FloatingPondVertical:
         limiter = getattr(hydraulic, "limiter", "off") if kind is None else "off"
         if limiter not in ("off", "donor"):
             raise FloatingPondError(f"the surface limiter must be 'off' or 'donor', got {limiter!r}")
+        # Reconciliation 20261222: main's unknown-limiter refusal (above) keeps its published message; the water lineage's
+        # stricter type refusal still rejects every non-HydraulicControl surface control. Both run before any admission.
+        if hydraulic is not None and kind is None and not isinstance(hydraulic, HydraulicControl):
+            raise FloatingPondError(f"hydraulic must be a supported HydraulicControl, got {type(hydraulic).__name__}")
         label = kind or ("router" if limiter == "off" else "router:donor")  # the plain label is unchanged for limiter off (same bound-kinds dictionary as before)
         bound = self.__dict__.get("_bound_kinds", {})
         if self.shape == shape and label in bound:
@@ -499,12 +512,18 @@ class FloatingPondVertical:
                     from maple_syrup.surface_routing import STEP_OBJECT_BYTES, SURFACE_PACKET_BYTES
 
                     kind_host = max(kind_host, int(SURFACE_PACKET_BYTES + STEP_OBJECT_BYTES))
-        sm_bytes = max([kind_bytes, *bound.values()])
-        host_need = None if self.backend != "cuda" else self.host_op_bytes + max([kind_host, *self.__dict__.get("_bound_host", {}).values()])
+        sm_bytes = max([kind_bytes, self.surface_step_bytes, *bound.values()])
+        host_extra = max([kind_host, *self.__dict__.get("_bound_host", {}).values()])
+        host_need = None if self.backend != "cuda" or host_extra == 0 else self.host_op_bytes + host_extra
         self._read_and_admit(self.retained_bytes + 3 * self.payload_bytes + self.stage_step_bytes + sm_bytes + self.reserve_bytes, "the floating Pond step with the surface result", host_need)
         # published only after the admission passed
         self._bound_kinds = {**bound, label: kind_bytes}
         self._bound_host = {**self.__dict__.get("_bound_host", {}), label: kind_host}
+        # Retain the largest admitted host reservation on every warm step/exchange.
+        if host_extra:
+            self.surface_host_bytes = host_extra
+        if label == "router:donor":
+            self._donor_bound = True
         self.surface_kind = kind
         self.surface_step_bytes = int(sm_bytes)
         self.step_bytes = self.stage_step_bytes + self.surface_step_bytes + self.reserve_bytes

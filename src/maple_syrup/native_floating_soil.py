@@ -92,6 +92,20 @@ E3b contract (CUDA branch and texture-Ks mode)
   actually affected cells (including a zero-net composition exchange); depth mode holds it. Interface conductivity, diffusivity, suction and residual are NOT derived from it and no averaging exists. A Ks-only
   change builds a new operator over the same column/state (no cascade) and the persistent `J`/cumulative intake are rebound exactly (never reset).
 
+Supplied-final property mode (explicit opt-in; `property_mode="supplied_final"`)
+-------------------------------------------------------------------------------
+* `property_mode="texture"` (the default) is the accepted behaviour above, byte for byte (same config identity, same provider calls, same guards). `"supplied_final"` is the deliberate HYBRID input mode: the
+  caller PRESCRIBES the FINAL field capacity/saturation maps `(L,N)` and top-layer saturated conductivity map `(1,N)` through the EXISTING override names `theta_33_override`, `theta_saturation_override` and
+  `saturated_conductivity_override_m_s` (all three required, nothing else accepted; finite host float64, equal shapes, `residual < FC <= sat <= 1`, `Ks > 0`; checked and sealed at `native_floating_config`, the cell
+  count against the actual bed at `_check_bed`, BEFORE any owner exists or is mutated). The Saxton-Rawls estimator is NOT called and none of its pedotransfer-domain checks is waived or relaxed: there is simply
+  nothing to estimate when the final properties are given, so its rho/rho_normal validity guard has no input to refuse. The maps are fixed prescribed properties, not an evolving-texture calibration.
+* Selection is the SAME bounded owner path as the texture mode: per compact batch the supplied values of exactly the batch's layers/indices are selected for the slots holding actual material (the E2 material mask
+  `layer_total_kg > 0` stays the source authority); a zero-mass slot RETAINS the explicit latent values and layer 0 of a texture-Ks owner the latent Ks, as before. Canonical native depth, availability/admission,
+  witness, dirty/changed rules, reconciliation, named capacity return, bottom export, W/J/I and the refresh transactions are untouched; the CUDA branch inherits the selection through the same `_batch_properties`
+  tile call (counted cold `to_host` of the tile, same scratch). Only the new mode is bound into the config identity (`|property_mode:supplied_final`); `field_capacity_method` then reports the supplied FC
+  (`FC_METHOD_SUPPLIED_FINAL`) instead of SR33. A held-context/checkpoint record carries no property mode, so a supplied-final owner is refused at export (`floating_held_context._snapshot`) and a legacy record
+  can never reconstruct one (its sha256 cannot match).
+
 Not in scope: Pond/wind scheduler/checkpoint/restart/every-N output, CUDA owners and device-resident beds (refused), vegetation. Author-side: CPU/host only.
 """
 
@@ -118,7 +132,10 @@ from maple_syrup import subsurface as ss
 from maple_syrup.conservation import volume_roundoff_bound_m3
 
 __all__ = [
+    "FC_METHOD_SUPPLIED_FINAL",
     "MODES",
+    "PROPERTY_MODES",
+    "SUPPLIED_FINAL_OVERRIDES",
     "NativeBed",
     "NativeBinding",
     "NativeFloatingConfig",
@@ -142,6 +159,9 @@ __all__ = [
 SCHEMA = "maple_syrup.native_floating_soil/1"
 WITNESS_RECIPE = "native_floating_soil.witness/2"  # v2 binds the ACTIVE MASK PATTERN (v1 hashed only the active COUNT and the rows); witnesses of the two recipes are never equal
 MODES = ("properties", "depth")
+PROPERTY_MODES = ("texture", "supplied_final")  # "texture": the accepted estimator path (default, identity unchanged); "supplied_final": caller-prescribed FINAL FC/sat/Ks maps, no estimator call
+SUPPLIED_FINAL_OVERRIDES = ("theta_33_override", "theta_saturation_override", "saturated_conductivity_override_m_s")  # the EXISTING override names that carry the complete supplied maps
+FC_METHOD_SUPPLIED_FINAL = "supplied_final_theta_field_capacity"  # what `field_capacity_method` truthfully reports in the supplied mode (never a provider method name)
 RECEIPT_HISTORY = 8
 DEFAULT_BATCH_CELLS = 64
 _F8 = 8
@@ -216,25 +236,42 @@ class NativeFloatingConfig:
     matrix_conductivity_mode: str
     latent_saturated_conductivity_m_s: float | None
     sha256: str
+    property_mode: str = "texture"  # "texture" (default; identity unchanged) | "supplied_final" (bound into `sha256`)
 
     @property
     def field_capacity_method(self) -> str:
-        """Read-only CONSTANT: a native owner always derives field capacity as the final density-adjusted Saxton-Rawls theta_33 (bound into `sha256`). It is not a dataclass field, so neither
-        `dataclasses.replace` nor the constructor can select another method while keeping this identity."""
-        return stp.METHOD_SR33
+        """Read-only, derived from the property mode (both bound into `sha256`): in the default texture mode a native owner derives field capacity as the final density-adjusted Saxton-Rawls theta_33
+        (`stp.METHOD_SR33`); in `supplied_final` mode the field capacity is the caller-PRESCRIBED final map and is reported as `FC_METHOD_SUPPLIED_FINAL`, never as an SR33 derivation. There is no
+        constructor argument that selects a method independently of the mode."""
+        return FC_METHOD_SUPPLIED_FINAL if self.property_mode == "supplied_final" else stp.METHOD_SR33
+
+    @property
+    def supplied_final(self) -> bool:
+        return self.property_mode == "supplied_final"
 
 
 def native_floating_config(*, layer_thickness_m: Any, grain_texture: Any, organic_matter_percent: Any, bulk_density_kg_m3: Any, latent_theta_field_capacity: Any, latent_theta_saturation: Any,
                            theta_residual: Any, theta_evaporation_stress: Any, evaporation_factor: Any = 1.0, diffusivity_m2_s: Any, bottom_drainage: str = "open", matrix_conductivity_m_s: Any = None,
                            matrix_suction_m: Any, matrix_vegetation_factor: Any, initial_wetting_m: Any, initial_cumulative_intake_m: Any, overrides: Any = None,
-                           backend: str = "numpy", matrix_conductivity_mode: str = "explicit", latent_saturated_conductivity_m_s: Any = None) -> NativeFloatingConfig:
+                           backend: str = "numpy", matrix_conductivity_mode: str = "explicit", latent_saturated_conductivity_m_s: Any = None, property_mode: str = "texture") -> NativeFloatingConfig:
     """Validate and own every explicit input (nothing is defaulted or inferred). Raises `NativeFloatingError` before anything exists.
 
     Matrix conductivity: `matrix_conductivity_mode="explicit"` (the default; the accepted behaviour) uses the explicit scalar `matrix_conductivity_m_s`. `"texture_ks"` is the explicit opt-in feedback mode: the
     Green-Ampt matrix conductivity of each cell is the CURRENT UPPER-layer (layer 0) saturated conductivity of the accepted Saxton-Rawls provider (or a measured `saturated_conductivity_override_m_s`); a layer 0 with
-    exactly zero mass keeps the USER-SUPPLIED `latent_saturated_conductivity_m_s`. No interface conductivity, diffusivity, suction or residual is derived from it and no vertical averaging exists."""
+    exactly zero mass keeps the USER-SUPPLIED `latent_saturated_conductivity_m_s`. No interface conductivity, diffusivity, suction or residual is derived from it and no vertical averaging exists.
+
+    Property mode: `property_mode="texture"` (the default; the accepted behaviour, identity byte-identical) estimates FC/sat/Ks from the compact texture with the provider. `"supplied_final"` is the explicit
+    hybrid input mode (texture_ks matrix law only; unchanged rho1000..1800/texture/OM material admission remains): `overrides` must hold EXACTLY the three complete FINAL maps `theta_33_override`, `theta_saturation_override`, `saturated_conductivity_override_m_s` as finite host float64 FC/sat `(L,N)` and top-layer Ks `(1,N)` arrays of
+    one common shape (no NaN "not measured" slots) with `theta_residual < FC <= sat <= 1` and `Ks > 0` everywhere; they are owned as read-only copies and every value is part of `sha256` (as every override
+    already is), and the mode tag is bound into the identity. The provider is never called in this mode (no estimate exists to guard; no provider check is waived). `N` is verified against the actual bed in
+    `_check_bed`, before any owner work."""
     if backend not in ("numpy", "numba", "cuda"):
         raise NativeFloatingError(f"backend must be 'numpy', 'numba' or 'cuda', got {backend!r}")
+    if type(property_mode) is not str or property_mode not in PROPERTY_MODES:
+        raise NativeFloatingError(f"property_mode must be exactly one of {PROPERTY_MODES}, got {property_mode!r}")
+    supplied = property_mode == "supplied_final"
+    if supplied and matrix_conductivity_mode != "texture_ks":
+        raise NativeFloatingError("supplied_final requires matrix_conductivity_mode='texture_ks'; a wholly unused Ks map is refused")
     if matrix_conductivity_mode not in ("explicit", "texture_ks"):
         raise NativeFloatingError("matrix_conductivity_mode must be 'explicit' or 'texture_ks'")
     if matrix_conductivity_mode == "explicit":
@@ -265,10 +302,12 @@ def native_floating_config(*, layer_thickness_m: Any, grain_texture: Any, organi
                                       ("initial_wetting_m", initial_wetting_m), ("initial_cumulative_intake_m", initial_cumulative_intake_m))}
     if not all(np.isfinite(v) for v in scal.values()):
         raise NativeFloatingError("every scalar input must be finite")
-    if bottom_drainage not in ("open", "closed"):
-        raise NativeFloatingError("bottom_drainage must be 'open' or 'closed'")
+    if not isinstance(bottom_drainage, str) or bottom_drainage not in fsl.FLOATING_BOTTOM_DRAINAGE_MODES:
+        raise NativeFloatingError(f"bottom_drainage must be one of {fsl.FLOATING_BOTTOM_DRAINAGE_MODES}")
     ov = None
-    if overrides is not None:
+    if supplied:
+        ov = _supplied_final_maps(overrides, L, scal["theta_residual"])  # complete, finite, consistent maps or a typed refusal BEFORE anything exists (sealed copies)
+    elif overrides is not None:
         if not isinstance(overrides, dict) or set(overrides) - set(stp.OVERRIDES):
             raise NativeFloatingError(f"overrides must be a dict over {stp.OVERRIDES}")
         ov = {k: np.array(v, dtype=np.float64, copy=True) for k, v in overrides.items()}
@@ -283,6 +322,8 @@ def native_floating_config(*, layer_thickness_m: Any, grain_texture: Any, organi
     h.update(f"|field_capacity_method:{stp.METHOD_SR33}".encode())  # versioned FC meaning: a config (or record) made before this tag existed (6 kPa hybrid FC) can never share this sha256
     if matrix_conductivity_mode == "texture_ks":  # the explicit-mode identity stays byte-identical to the accepted one
         h.update(f"|matrix_conductivity_mode:texture_ks:{float(latent_saturated_conductivity_m_s)!r}".encode())
+    if supplied:  # ONLY the new mode is bound: every default (texture) identity stays byte-identical to the accepted one; the tag states the actual FC meaning of this config
+        h.update(f"|property_mode:supplied_final|field_capacity_method:{FC_METHOD_SUPPLIED_FINAL}".encode())
     for k in sorted(ov or ()):  # EVERY override value (with name, layout, shape and dtype) is part of the identity
         h.update(f"|override:{k}:{ov[k].dtype}:{ov[k].shape}:".encode())
         h.update(np.ascontiguousarray(ov[k]).tobytes())
@@ -291,7 +332,45 @@ def native_floating_config(*, layer_thickness_m: Any, grain_texture: Any, organi
     return NativeFloatingConfig(layers, edges, gt, om, rho, lf, ls, scal["theta_residual"], scal["theta_evaporation_stress"], scal["evaporation_factor"], diff,
                                 bottom_drainage, None if matrix_conductivity_mode == "texture_ks" else scal["matrix_conductivity_m_s"], scal["matrix_suction_m"], scal["matrix_vegetation_factor"], scal["initial_wetting_m"],
                                 scal["initial_cumulative_intake_m"], ov, backend, matrix_conductivity_mode,
-                                None if latent_saturated_conductivity_m_s is None else float(latent_saturated_conductivity_m_s), h.hexdigest())
+                                None if latent_saturated_conductivity_m_s is None else float(latent_saturated_conductivity_m_s), h.hexdigest(), property_mode)
+
+
+def _supplied_final_maps(overrides: Any, L: int, theta_residual: float) -> dict:
+    """The complete supplied FINAL maps of the `supplied_final` property mode: exactly `SUPPLIED_FINAL_OVERRIDES` (missing or extra names are refused: an unused override would otherwise be silently ignored), FC/sat
+    are host float64 `(L,N)` arrays and top-layer Ks is `(1,N)` (the accepted D1 array validator `fsl._array`, cell layout only, no scalar/shared/list/masked form), one common N, every value finite (NaN is "not measured" for the
+    provider and has no meaning here), `theta_residual < FC <= sat <= 1` and `Ks > 0` on every slot (the D1 column ordering `fsl._validate_values` later re-checks the porous slots; here every slot is checked
+    because the maps are prescribed whole). Returns sealed read-only copies; nothing is adjusted or clamped."""
+    if not isinstance(overrides, dict) or set(overrides) != set(SUPPLIED_FINAL_OVERRIDES):
+        raise NativeFloatingError(f"property_mode='supplied_final' requires overrides to be a dict holding exactly {SUPPLIED_FINAL_OVERRIDES} (complete final FC/saturation/Ks maps; nothing else)")
+    raw = {}
+    for k in SUPPLIED_FINAL_OVERRIDES:
+        v = overrides[k]
+        rows = 1 if k == SUPPLIED_FINAL_OVERRIDES[2] else L
+        if type(v) is not np.ndarray or v.dtype != np.float64 or v.ndim != 2 or v.shape[0] != rows:
+            raise NativeFloatingError(f"supplied map {k} must be a host float64 numpy array of shape ({rows}, N)")
+        try:
+            kind, arr = fsl._array(k, np.ascontiguousarray(v), {fsl.LAYOUT_CELL: tuple(int(n) for n in v.shape)}, scalar_ok=False)
+        except fsl.FloatingSoilError as exc:
+            raise NativeFloatingError(f"supplied map {k}: {exc}") from None
+        if kind != fsl.LAYOUT_CELL or arr.shape[1] < 1:
+            raise NativeFloatingError(f"supplied map {k} must be a per-cell ({L}, N) map with N >= 1")
+        raw[k] = arr
+    cell_counts = {int(a.shape[1]) for a in raw.values()}
+    if len(cell_counts) != 1:
+        raise NativeFloatingError("the supplied final FC/sat (L,N) and top-layer Ks (1,N) maps must share one N")
+    fc, sat, ks = (raw[k] for k in SUPPLIED_FINAL_OVERRIDES)
+    if not (np.all(np.isfinite(fc)) and np.all(np.isfinite(sat)) and np.all(np.isfinite(ks))):
+        raise NativeFloatingError("the supplied final maps must be finite on every slot (no NaN 'not measured' slots in supplied_final mode)")
+    if not np.all((fc > theta_residual) & (sat >= fc) & (sat <= 1.0)):
+        raise NativeFloatingError("the supplied final maps must satisfy theta_residual < field capacity <= saturation <= 1 on every slot; nothing is clamped")
+    if not np.all(ks > 0.0):
+        raise NativeFloatingError("the supplied final saturated conductivity must be > 0 on every slot")
+    out = {}
+    for k, a in raw.items():
+        c = np.array(a, dtype=np.float64, copy=True)
+        c.flags.writeable = False
+        out[k] = c
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -330,6 +409,10 @@ def _check_bed(bed: Any, config: NativeFloatingConfig | None = None) -> tuple[in
             raise NativePackingError(f"the stated bulk density {config.bulk_density_kg_m3!r} kg/m3 is inconsistent with the actual MAPLE packing {rho!r} kg/m3; nothing is adjusted")
         if K != config.grain_texture.shape[0]:
             raise NativeFloatingError(f"grain_texture has {config.grain_texture.shape[0]} rows but the native bed has {K} grain classes")
+        if config.property_mode == "supplied_final":  # the prescribed maps must cover exactly this bed's flat cells (metadata only; refused before any admission, row read or owner work)
+            n_sup = int(config.overrides[SUPPLIED_FINAL_OVERRIDES[0]].shape[1])
+            if n_sup != ny * nx:
+                raise NativeFloatingError(f"the supplied final maps hold {n_sup} cells but the native bed has {ny * nx} flat cells ({ny}x{nx}); nothing is adjusted")
     return ny * nx, V, K, int(mask.sum())
 
 
@@ -577,13 +660,18 @@ def _batch_properties(batch: Any, config: NativeFloatingConfig, K: int, provider
     """`(theta_field_capacity (L, B), theta_saturation (L, B), layer-0 Ks (B,) or None)` of one compact batch (Ks only in the explicit `texture_ks` mode: the provider's saturated conductivity of the UPPER layer,
     the latent value for a layer 0 holding no material). The pure provider is called ONLY for slots holding actual material (per layer, on exactly those cells); a zero-mass slot
     receives the explicit latent values and no texture is fabricated, estimated or passed for it (a rock-only profile calls nothing). The class fractions are mapped by the explicit `(K, 3)` matrix and handed
-    to the provider UNCHANGED: the provider's own declared MAPLE summation bound is the only closure contract (no renormalisation)."""
+    to the provider UNCHANGED: the provider's own declared MAPLE summation bound is the only closure contract (no renormalisation).
+
+    `property_mode="supplied_final"`: the SAME selection (the E2 material mask per layer, the exact batch indices) reads the caller-prescribed FINAL maps instead of calling the provider: no texture is formed,
+    no estimate exists and no provider check is waived; a zero-mass slot still retains the latent values (and layer 0 the latent Ks). The tile download is the same counted `to_host` of the material totals."""
     L, B = config.layers.n_layers, batch.n_cells
     from maple.core.backend import to_host
 
-    frac = np.asarray(to_host(batch.layer_fraction), dtype=np.float64)  # a device batch tile is moved through the counted `to_host` (bounded B, cold)
-    total = np.asarray(to_host(batch.layer_total_kg), dtype=np.float64)
-    tex = np.einsum("lbk,kc->lbc", frac, config.grain_texture)
+    supplied = config.property_mode == "supplied_final"
+    total = np.asarray(to_host(batch.layer_total_kg), dtype=np.float64)  # a device batch tile is moved through the counted `to_host` (bounded B, cold)
+    if not supplied:
+        frac = np.asarray(to_host(batch.layer_fraction), dtype=np.float64)
+        tex = np.einsum("lbk,kc->lbc", frac, config.grain_texture)
     fc = np.empty((L, B))
     sat = np.empty((L, B))
     fc[:] = config.latent_theta_field_capacity[:, None]
@@ -594,6 +682,13 @@ def _batch_properties(batch: Any, config: NativeFloatingConfig, K: int, provider
     for layer in range(L):
         sel = np.flatnonzero(total[layer] > 0.0)
         if sel.size == 0:
+            continue
+        if supplied:  # prescribed FINAL values of exactly this layer and these cells; no estimator, no copy of the whole map
+            cells = batch.indices[sel]
+            fc[layer, sel] = config.overrides[SUPPLIED_FINAL_OVERRIDES[0]][layer, cells]
+            sat[layer, sel] = config.overrides[SUPPLIED_FINAL_OVERRIDES[1]][layer, cells]
+            if layer == 0 and ks0 is not None:
+                ks0[sel] = config.overrides[SUPPLIED_FINAL_OVERRIDES[2]][0, cells]
             continue
         m = int(sel.size)
         cols = [np.ascontiguousarray(tex[layer:layer + 1, sel, c]) for c in range(3)]
@@ -1052,6 +1147,8 @@ def _geometry_changed(config: NativeFloatingConfig, d_old: np.ndarray, d_new: np
         differ |= h_old != h_new
     if config.bottom_drainage == "open":
         differ |= (d_old > H) != (d_new > H)
+    elif config.bottom_drainage == fsl.BOTTOM_OPEN_THROUGH_BASE:
+        differ |= (d_old > 0.0) != (d_new > 0.0)
     return differ
 
 
@@ -1155,3 +1252,128 @@ def native_source_witness(bed: NativeBed, config: NativeFloatingConfig, *, batch
     scan = {"required_bytes": int(model["terms"]["scan"]) + fsl._count(reserve_bytes, "reserve_bytes"), "terms": {"scan": int(model["terms"]["scan"])}}
     _admit(scan, None, available_bytes_fn, "native source witness")
     return _scan(None, bed, _flat_active(bed), int(model["batch_cells"]))[1]
+
+
+# =============================================================================================================================================
+# N1 (appended; nothing above this line is changed): LEGACY PHYSICAL RECOVERY initializer -- a genuine CURRENT owner from a SAVED accepted state
+# =============================================================================================================================================
+RECOVERY_SCHEMA = "maple_syrup.native_floating_recovery/1"
+RECOVERY_KIND = "legacy_physical_recovery"
+_RECOVERED: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()  # genuinely recovered owner -> its sealed scalar recovery record (private; an adopted successor is NOT a member)
+
+__all__ += ["RECOVERY_KIND", "RECOVERY_SCHEMA", "initialize_native_floating_soil_from_saved_state", "native_recovery_record"]
+
+
+def _recovery_clock(t_s: Any) -> float:
+    """The REAL saved physical clock: a float (no Boolean, no integer, no string), finite and >= 0. It is carried as given (never snapped, rounded or rebased)."""
+    if isinstance(t_s, (bool, np.bool_)) or not isinstance(t_s, (float, np.floating)):
+        raise NativeFloatingError(f"t_s must be the saved float physical clock, got {type(t_s).__name__}")
+    t = float(t_s)
+    if not np.isfinite(t) or t < 0.0:
+        raise NativeFloatingError(f"t_s must be finite and >= 0, got {t!r}")
+    return t
+
+
+def _recovery_host_arrays(L: int, N: int, water_m: Any, wetting_m: Any, cumulative_intake_m: Any) -> None:
+    """METADATA of the saved host arrays of a numpy/numba recovery (exact type, dtype, layout and dimensions; nothing is coerced, broadcast or read): `W (L, N)`, `J (N,)`, `I (N,)`. A scalar J/I is refused: a recovered
+    history is the saved per-cell vector, never a re-initialised constant."""
+    for name, a, shape in (("water_m", water_m, (L, N)), ("wetting_m", wetting_m, (N,)), ("cumulative_intake_m", cumulative_intake_m, (N,))):
+        if type(a) is not np.ndarray or a.dtype != np.float64 or not a.flags.c_contiguous or tuple(a.shape) != shape:
+            raise NativeFloatingError(f"{name} must be exactly a host C-contiguous float64 numpy array of shape {shape} for a numpy/numba owner (no scalar, list, device array, other dtype or implicit transfer)")
+
+
+def _recovery_host_bits(pairs: tuple) -> None:
+    """The owner's arrays must be PRIVATE copies carrying the saved values BIT FOR BIT (uint64 views, row by row: bounded N-byte scratch; a NaN payload or a signed zero would also be a difference)."""
+    for name, src, own in pairs:
+        if own is src or np.may_share_memory(own, src):
+            raise NativeFloatingError(f"internal: the recovered {name} aliases the caller's saved array (the owner must hold a private copy)")
+        if type(own) is not np.ndarray or own.dtype != src.dtype or own.shape != src.shape:
+            raise NativeFloatingError(f"internal: the recovered {name} lost its exact dtype/shape")
+        rows = ((own, src),) if own.ndim == 1 else ((own[k], src[k]) for k in range(own.shape[0]))
+        for a, b in rows:
+            if not np.array_equal(a.view(np.uint64), b.view(np.uint64)):
+                raise NativeFloatingError(f"internal: the recovered {name} is not bitwise the saved {name}")
+
+
+def native_recovery_record(owner: Any) -> Any:
+    """The sealed read-only scalar record of an owner minted by `initialize_native_floating_soil_from_saved_state`, or None for every other object (a cold-initialized owner, an adopted successor, a copy). Descriptive
+    provenance only: it names the recovery as a NEW context epoch (`verified_checkpoint` is False) and is never a restore token or a physical checksum."""
+    if type(owner) is not NativeFloatingSoil or owner not in _MINTED_INSTANCES:
+        return None
+    return _RECOVERED.get(owner)
+
+
+def initialize_native_floating_soil_from_saved_state(bed: NativeBed, config: NativeFloatingConfig, *, water_m: Any, wetting_m: Any, cumulative_intake_m: Any, t_s: Any, memory_budget_bytes: Any = None,
+                                                     reserve_bytes: Any = 0, available_bytes_fn: Callable[[], int] | None = None, batch_cells: int = DEFAULT_BATCH_CELLS,
+                                                     host_memory_budget_bytes: Any = None, host_reserve_bytes: Any = 0, host_available_bytes_fn: Callable[[], int] | None = None) -> NativeFloatingSoil:
+    """LEGACY PHYSICAL RECOVERY (N1): a genuine CURRENT `NativeFloatingSoil` on the ACTUAL saved native bed carrying a SAVED accepted water inventory `water_m` `(L, N)`, persistent matrix history `wetting_m` (J) and
+    `cumulative_intake_m` (I) `(N,)` and the saved real clock `t_s`, bit for bit. numpy / numba: exact host float64 C-contiguous arrays; cuda: exact resident CuPy float64 arrays of the CURRENT device (no implicit transfer,
+    no scalar history). Quota arguments are those of `initialize_native_floating_soil` (the `host_*` ones only for cuda).
+
+    WHAT IT IS / IS NOT. A NEW CONTEXT EPOCH: a fresh lineage, generation 0, a fresh cold source witness of the bed handed in, zero refresh totals and no receipts. It is NOT a verified checkpoint restore: no completion
+    token, prefix accounting, historical generation, column/operator identity of the lost process or original witness is reconstructed or claimed (`native_recovery_record(owner)` says so). The caller supplies the
+    independently authenticated evidence that these arrays ARE the accepted snapshot; this function proves only that they are a valid native state of this bed and configuration.
+
+    HOW. The PROPERTY CONTEXT (cold witness, canonical native depth D, FC/SAT maps, layer-0 Ks, column, matrix operator) is produced by the UNCHANGED `initialize_native_floating_soil` itself (no initialization code is
+    copied, altered or approximated here) as a temporary UNPUBLISHED cold owner at relative saturation 0; it never leaves this call. The saved water enters through the public `floating_soil_layers.floating_continued_state`
+    on that column (the native state validator: finite and >= 0 on every cell, `W <= saturation capacity (+ FP64 bound)` on active porous slots of the CURRENT canonical depth, exactly 0 in rock slots; a saturated slot is
+    legal) and the saved history through the public `floating_matrix_infiltration.floating_matrix_history` on that operator (finite and >= 0 on every cell). Both factories own PRIVATE copies; the copies are then
+    compared bitwise with the saved arrays. Nothing is cascaded, reconciled, clamped, dried, reset or stepped, and the saved arrays are never written.
+
+    ORDER / ATOMICITY. Argument and clock checks -> (cuda: current-device gate) -> bed metadata/packing -> exact array metadata -> ONE composed admission (the native initialization model plus the recovered state/history
+    and comparison terms; cuda: separate device and host pools) -> the unchanged cold initialization (its own admission, native validation, witness scan, compact reads) -> state and history factories -> bitwise proof ->
+    mint (one narrow window holding only the two constructors; no caller callback runs inside it) -> the cold owner is retired LAST and only then the new owner becomes current. On ANY refusal the temporary cold owner is
+    retired too and nothing is returned: no current owner and no array of this call survives."""
+    if type(config) is not NativeFloatingConfig:
+        raise NativeFloatingError(f"config must be a NativeFloatingConfig, got {type(config).__name__}")
+    quota = _quota_args(config, memory_budget_bytes, reserve_bytes, available_bytes_fn, host_memory_budget_bytes, host_reserve_bytes, host_available_bytes_fn)
+    t = _recovery_clock(t_s)
+    L = config.layers.n_layers
+    cuda = config.backend == "cuda"
+    if cuda:
+        from maple_syrup import native_floating_recovery_cuda as rcuda
+
+        plan = rcuda.preflight_cuda(bed, config, water_m=water_m, wetting_m=wetting_m, cumulative_intake_m=cumulative_intake_m, quota=quota, batch_cells=batch_cells)
+    else:
+        N, _V, _K, C = _check_bed(bed, config)
+        _recovery_host_arrays(L, N, water_m, wetting_m, cumulative_intake_m)
+        model = estimate_native_initialization_memory(bed, config, batch_cells=batch_cells, reserve_bytes=fsl._count(reserve_bytes, "reserve_bytes"))
+        # on top of the cold initialization (whose own W/state/history stay live until the end): the recovered state copy (L N), the two history copies (2 N), the state validator's rows (h, sat, tol and
+        # booleans: bounded by 4 N doubles) and the bitwise comparison booleans (2 N bytes)
+        extra = (L + 6) * N * _F8 + 2 * N
+        need = int(model["required_bytes"]) + extra
+        _admit({"required_bytes": need, "terms": {"native_initialization": int(model["required_bytes"]), "recovered_state_history_and_checks": extra}}, memory_budget_bytes, available_bytes_fn,
+               "native floating saved-state recovery")
+        plan = {"n_cells": N, "n_active": C, "host_required_bytes": need, "device_required_bytes": 0}
+    cold = initialize_native_floating_soil(bed, config, initial_relative_saturation=0.0, memory_budget_bytes=memory_budget_bytes, reserve_bytes=reserve_bytes, available_bytes_fn=available_bytes_fn,
+                                           batch_cells=batch_cells, host_memory_budget_bytes=host_memory_budget_bytes, host_reserve_bytes=host_reserve_bytes, host_available_bytes_fn=host_available_bytes_fn)
+    try:
+        if cold.config is not config or not cold.is_current or cold.binding.generation != 0:
+            raise NativeFloatingError("internal: the property-context initialization did not return a fresh current owner of this configuration")
+        if cuda:
+            state, hist = rcuda.stage_cuda(cold, water_m=water_m, wetting_m=wetting_m, cumulative_intake_m=cumulative_intake_m, t_s=t, quota=quota)
+        else:
+            state = fsl.floating_continued_state(cold.column, water_m, t)  # the native validator of a transient/accepted state on the CURRENT canonical depth; a private copy
+            hist = fm.floating_matrix_history(cold.matrix_op, wetting_m=wetting_m, cumulative_intake_m=cumulative_intake_m, memory_budget_bytes=memory_budget_bytes, available_bytes_fn=available_bytes_fn)
+            _recovery_host_bits((("water_m", water_m, state.water_m), ("wetting_m", wetting_m, hist.wetting_m), ("cumulative_intake_m", cumulative_intake_m, hist.cumulative_intake_m)))
+        if float(state.t_s).hex() != t.hex() or state.column_sha256 != cold.column.sha256 or hist.operator_sha256 != cold.matrix_op.sha256:
+            raise NativeFloatingError("internal: the recovered state/history is not bound to the saved clock and the initialized column/operator")
+        authority = _Authority()
+        totals = MappingProxyType({"refreshes": 0, "cells_refreshed": 0, "surface_return_m3": 0.0, "bottom_export_m3": 0.0})
+        with _minting():  # ONE narrow window: the two constructors only
+            binding = NativeBinding(secrets.token_hex(8), 0, cold.binding.source_witness, secrets.token_hex(16))
+            owner = NativeFloatingSoil(config, cold.column, state, cold.matrix_op, hist, cold.depth_m, cold.ks_m_s, binding, (), totals, authority)
+        _RECOVERED[owner] = MappingProxyType({
+            "schema": RECOVERY_SCHEMA, "kind": RECOVERY_KIND, "verified_checkpoint": False, "context_epoch": "new", "lineage": binding.lineage, "generation": 0, "t_s_hex": t.hex(),
+            "source_witness": binding.source_witness, "witness_recipe": WITNESS_RECIPE, "config_sha256": config.sha256, "column_sha256": cold.column.sha256, "matrix_operator_sha256": cold.matrix_op.sha256,
+            "backend": config.backend, "device_id": None if not cuda else int(cold.column.device_id), "n_layers": int(L), "n_cells": int(plan["n_cells"]), "n_active": int(plan["n_active"]),
+            "host_required_bytes": int(plan["host_required_bytes"]), "device_required_bytes": int(plan["device_required_bytes"]),
+            "scope": "initial physical legacy recovery: saved W/J/I and clock carried bitwise onto a freshly initialized property context of the saved bed; a new context epoch, not a verified checkpoint restore; "
+                     "accepted-snapshot evidence is the caller's; no completion token, prefix accounting, historical generation or original witness is reconstructed"})
+    except BaseException:
+        if cold.is_current:  # the unpublished cold owner never survives a refusal as a current authority (it was never returned to anybody)
+            cold._authority.current = None
+        raise
+    retire_native_owner_to_lineage(cold)  # LAST: the temporary cold owner (never published) is released ...
+    authority.current = binding  # ... and only then the recovered owner becomes the ONE current authority of its new lineage
+    return owner

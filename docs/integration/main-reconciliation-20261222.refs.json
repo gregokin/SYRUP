@@ -1,0 +1,192 @@
+{
+  "schema": "maple_syrup.main_reconciliation.reviewed_refs.v1",
+  "baseline_main": "d12ee6370950f5a643264cfee180220d598ecdda",
+  "frontiers": {
+    "water_lineage": "b41d0719f6f275578c6d37f41d6e7de16c0202ac",
+    "msl_profiles": "0cc4cec81a843acaffc311e69e26dfbdddbdf64a",
+    "recovery_attestation": "370fbdcff518be1ae146adb45466d446f1d4ba69",
+    "c64_qualification": "61dcf61de14ba302148a4fb1bfdbe08ddf4df10c"
+  },
+  "pending_refs": [
+    {
+      "ref": "refs/heads/integration/maple-msl-sync-20261222",
+      "head": "0cc4cec81a843acaffc311e69e26dfbdddbdf64a"
+    },
+    {
+      "ref": "refs/heads/integration/masy-accepted-restart-20261202",
+      "head": "370fbdcff518be1ae146adb45466d446f1d4ba69"
+    },
+    {
+      "ref": "refs/heads/integration/masy-current-upstreams-20261203",
+      "head": "14e3c3e366a56395eaf59cd1336bad3ee77230e5"
+    },
+    {
+      "ref": "refs/heads/integration/masy-dense-gpu-20261115",
+      "head": "56dbdc24a909e7303b8f74aab79903d9027e47c6"
+    },
+    {
+      "ref": "refs/heads/integration/masy-irregular-20261123",
+      "head": "241c14fb8cb04bb74bce7775c090aeb04844424f"
+    },
+    {
+      "ref": "refs/heads/integration/masy-latest-growth-20261114",
+      "head": "900ff99ed4fd021cffdd0404f8c31031f2b6cea9"
+    },
+    {
+      "ref": "refs/heads/integration/masy-manual-parameters-20261205",
+      "head": "f33c8acd0b4f09e2f405f9c2334af4488c3a825e"
+    },
+    {
+      "ref": "refs/heads/integration/masy-msl-current-20261210",
+      "head": "0cc4cec81a843acaffc311e69e26dfbdddbdf64a"
+    },
+    {
+      "ref": "refs/heads/integration/masy-paired-wind-water-20261130",
+      "head": "d1fdd218010c81dd4cecf1c830c6f31adff6bd8c"
+    },
+    {
+      "ref": "refs/heads/integration/masy-shallow-basal-20261207",
+      "head": "bc5db454956b87406f8f2c0a12869ea3049363e5"
+    },
+    {
+      "ref": "refs/heads/integration/masy-thin-column-numerics-20261208",
+      "head": "8e6fc88a5d9bb988d4dd010001cabea590c2cc70"
+    },
+    {
+      "ref": "refs/heads/integration/masy-tiny-soil-20261210",
+      "head": "0476123aad22cff6358def1bccfff356eb7d3f9b"
+    },
+    {
+      "ref": "refs/heads/integration/masy-transport-balance-20261211",
+      "head": "534060c4649454c85e056267bac0c3c3ee49c4ca"
+    },
+    {
+      "ref": "refs/heads/integration/masy-water2-donor-20261203",
+      "head": "b1df925c018497223e93918c3e1977f3dd1cdd51"
+    },
+    {
+      "ref": "refs/heads/integration/masy-wind-water-loss-20261210",
+      "head": "800b1af6e95e3d762ebea21251928ff06203a7db"
+    },
+    {
+      "ref": "refs/heads/integration/water1-timing-20261215",
+      "head": "b41d0719f6f275578c6d37f41d6e7de16c0202ac"
+    },
+    {
+      "ref": "refs/heads/masy-lock/pond-transport-balance-20261211/syrup",
+      "head": "534060c4649454c85e056267bac0c3c3ee49c4ca"
+    },
+    {
+      "ref": "refs/heads/masy-lock/tiny-soil-20261210/syrup",
+      "head": "13a0d3758be35aeaa1bbff75c5ce5536d3694a8e"
+    },
+    {
+      "ref": "refs/heads/masy-lock/tiny-soil-20261210/v02/syrup",
+      "head": "0476123aad22cff6358def1bccfff356eb7d3f9b"
+    },
+    {
+      "ref": "refs/heads/qualification/masy1035-c64-water",
+      "head": "53b9385edf7b04d815320be178e47bef6b73d7ba"
+    },
+    {
+      "ref": "refs/heads/qualification/masy1081-pit-storage",
+      "head": "9de2b621886dea309ab35e789087d8f7ef6571d5"
+    },
+    {
+      "ref": "refs/heads/qualification/masy1089-accounted-ponded-water",
+      "head": "919c82c702f3a1b485a35bd3d5c39960c3b577b8"
+    },
+    {
+      "ref": "refs/heads/qualification/masy1112-imported-c64-case",
+      "head": "61dcf61de14ba302148a4fb1bfdbe08ddf4df10c"
+    },
+    {
+      "ref": "refs/heads/run/masy-accepted-restart-n1-20261202",
+      "head": "476d35f4309e3e90d9e006c33db72a5987ed3a8e"
+    },
+    {
+      "ref": "refs/heads/run/masy-accepted-restart-n2-20261202",
+      "head": "0ebbb9a7c2e4278ed9e46f8e04e69878f4a50e53"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-accepted-restart-20261202",
+      "head": "370fbdcff518be1ae146adb45466d446f1d4ba69"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-current-upstreams-20261203",
+      "head": "14e3c3e366a56395eaf59cd1336bad3ee77230e5"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-dense-gpu-20261115",
+      "head": "56dbdc24a909e7303b8f74aab79903d9027e47c6"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-irregular-20261123",
+      "head": "241c14fb8cb04bb74bce7775c090aeb04844424f"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-latest-growth-20261114",
+      "head": "900ff99ed4fd021cffdd0404f8c31031f2b6cea9"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-manual-parameters-20261205",
+      "head": "f33c8acd0b4f09e2f405f9c2334af4488c3a825e"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-msl-current-20261210",
+      "head": "0cc4cec81a843acaffc311e69e26dfbdddbdf64a"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-paired-wind-water-20261130",
+      "head": "d1fdd218010c81dd4cecf1c830c6f31adff6bd8c"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-shallow-basal-20261207",
+      "head": "bc5db454956b87406f8f2c0a12869ea3049363e5"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-thin-column-numerics-20261208",
+      "head": "8e6fc88a5d9bb988d4dd010001cabea590c2cc70"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-tiny-soil-20261210",
+      "head": "0476123aad22cff6358def1bccfff356eb7d3f9b"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-transport-balance-20261211",
+      "head": "534060c4649454c85e056267bac0c3c3ee49c4ca"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-water2-donor-20261203",
+      "head": "b1df925c018497223e93918c3e1977f3dd1cdd51"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/masy-wind-water-loss-20261210",
+      "head": "800b1af6e95e3d762ebea21251928ff06203a7db"
+    },
+    {
+      "ref": "refs/remotes/origin/integration/water1-timing-20261215",
+      "head": "b41d0719f6f275578c6d37f41d6e7de16c0202ac"
+    },
+    {
+      "ref": "refs/remotes/origin/qualification/masy1035-c64-water",
+      "head": "53b9385edf7b04d815320be178e47bef6b73d7ba"
+    },
+    {
+      "ref": "refs/remotes/origin/qualification/masy1081-pit-storage",
+      "head": "9de2b621886dea309ab35e789087d8f7ef6571d5"
+    },
+    {
+      "ref": "refs/remotes/origin/qualification/masy1089-accounted-ponded-water",
+      "head": "919c82c702f3a1b485a35bd3d5c39960c3b577b8"
+    },
+    {
+      "ref": "refs/remotes/origin/qualification/masy1112-imported-c64-case",
+      "head": "61dcf61de14ba302148a4fb1bfdbe08ddf4df10c"
+    }
+  ],
+  "source_manifest": "main-reconciliation-20261222.source.json",
+  "scope": "Starting pending local refs and duplicate remote-tracking refs; all are covered by the four reviewed frontier tips. Accepted source composition precedes the tree-preserving ancestry merge.",
+  "local_ref_count": 25,
+  "remote_ref_count": 19
+}

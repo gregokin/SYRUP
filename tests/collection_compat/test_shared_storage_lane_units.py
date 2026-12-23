@@ -33,11 +33,14 @@ def _layout(root, files):
     return root
 
 
-def test_gated_set_is_exactly_the_three_cross_project_modules(harness):
+def test_gated_set_is_exactly_the_four_cross_project_modules(harness):
+    # Reconciliation 20261222 added the C64 device qualification module (frontier 61dcf61), which has the same
+    # real MASY/MAPLE-test imports as the Small device module and its own Root-issued fixture.
     assert set(harness.GATED_MODULES) == {
         "tests/conservative_water/test_windowed_shared_avalanche.py",
         "tests/conservative_water/test_windowed_shared_device_physical.py",
         "tests/conservative_water/test_windowed_shared_device_qualification.py",
+        "tests/conservative_water/test_windowed_shared_device_c64_qualification.py",
     }
     assert harness.GATED_MODULES["tests/conservative_water/test_windowed_shared_avalanche.py"] == "cpu"
     for rel in harness.ROOT_ISSUED_FIXTURES:
@@ -48,6 +51,7 @@ def test_gated_set_is_exactly_the_three_cross_project_modules(harness):
     assert harness.ROOT_ISSUED_FIXTURES == {
         "tests/conservative_water/test_windowed_shared_device_physical.py": ("device_water_runtime_bounds",),
         "tests/conservative_water/test_windowed_shared_device_qualification.py": ("device_water_qualification_budget",),
+        "tests/conservative_water/test_windowed_shared_device_c64_qualification.py": ("device_water_c64_qualification_budget",),
     }
 
 

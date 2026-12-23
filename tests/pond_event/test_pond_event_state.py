@@ -78,7 +78,10 @@ def test_construction_and_state_refusals(cpu):
         make_event(bed, replace(ctx, record_exchange_history=True), topo)
     with pytest.raises(PondBedError, match="windowed"):
         make_event(bed, replace(ctx, window_max_journal_records=10), topo)
-    assert make_event(bed, ctx, topo, control=PondEventControl(hydraulic=HydraulicControl(limiter="donor"))).control.hydraulic.limiter == "donor"  # opt-in donor now admitted (default off)
+    # Reconciliation 20261222: no control-level Windowed+donor refusal (accepted main admits the Windowed bucket route with
+    # the donor default; only Windowed + floating vertical + donor is refused, in PondEvent.__init__, see
+    # tests/pond_donor_limiter/test_final_gates.py and tests/main_reconciliation_20261222).
+    assert make_event(bed, ctx, topo, control=PondEventControl(hydraulic=HydraulicControl(limiter="donor"))).control.hydraulic.limiter == "donor"  # donor is the current local-inertial default
     from maple_syrup.experimental_hydrology import ExperimentalHydrologyError
 
     with pytest.raises(ExperimentalHydrologyError, match="limiter"):

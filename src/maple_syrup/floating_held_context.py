@@ -348,7 +348,7 @@ def _check_meta(meta: Any, n_arrays: int) -> dict:
     _exact_int(meta["n_classes"], "n_classes", 1)
     if meta["backend"] not in (("cuda",) if v2 else ("numpy", "numba")):
         raise HeldContextError(f"backend {meta['backend']!r} is not supported by this record version (/1: numpy|numba, /2: cuda only; there is no fallback)")
-    if meta["mode"] not in ("explicit", "texture_ks") or meta["bottom_drainage"] not in ("open", "closed"):
+    if meta["mode"] not in ("explicit", "texture_ks") or meta["bottom_drainage"] not in fsl.FLOATING_BOTTOM_DRAINAGE_MODES:
         raise HeldContextError("mode / bottom_drainage are not recognised")
     sc = _closed(meta["scalars"], _SCALAR_KEYS, "scalars")
     for k in _REQUIRED_SCALARS:
@@ -515,6 +515,8 @@ def _snapshot(vertical: Any, pref_spec: Any) -> tuple[dict, dict]:
     col = t.column
     if type(cfg) is not nfs.NativeFloatingConfig or cfg.sha256 != t.config_sha256:
         raise HeldContextError("the vertical's native config does not match its held template identity")
+    if getattr(cfg, "property_mode", "texture") != "texture":  # the /1 and /2 records carry no property mode: a supplied-final config cannot be preserved (its reconstruction would be a texture config with another sha256)
+        raise HeldContextError(f"the vertical's native config uses property_mode={cfg.property_mode!r}; the /1 and /2 held-context records represent only the texture property mode and never reinterpret it")
     if t.matrix_op.layouts["vegetation_factor"] != "scalar":  # /1 and /2 rebuild the matrix operator from the config's SCALAR g: a per-cell (dynamic) g is not representable and must never be exported as one
         raise HeldContextError("the vertical's matrix operator carries a per-cell vegetation factor; the /1 and /2 held contexts hold the config's scalar g only (use the versioned dynamic-vegetation held context /3 | /4)")
     L, N, K = int(col.n_layers), int(col.n_cells), int(cfg.grain_texture.shape[0])

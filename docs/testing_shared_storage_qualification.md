@@ -23,6 +23,12 @@ physics. Their files, test bodies and source identities are unchanged.
 | `tests/conservative_water/test_windowed_shared_avalanche.py` | `cpu` | MAPLE `tests.unit`, `tests.windowed_wind` helpers |
 | `tests/conservative_water/test_windowed_shared_device_physical.py` | `device` | MAPLE `tests.windowed_wind_gpu`, `tests.gpu_cpu_equivalence`, `tests.phase22b`; MASY `fixture_dense_alternation`, `fixture_dense_production`; Root fixture `device_water_runtime_bounds`; CuPy and a CUDA device |
 | `tests/conservative_water/test_windowed_shared_device_qualification.py` | `device` | as above, with Root fixture `device_water_qualification_budget` |
+| `tests/conservative_water/test_windowed_shared_device_c64_qualification.py` | `device` | as above plus MAPLE `tests.windowed_wind_gpu.test_device_k1_dimension`, with Root fixture `device_water_c64_qualification_budget` (added 2026-12-22 by the main reconciliation; see `docs/integration/main-reconciliation-20261222.md`) |
+
+Reconciliation note (2026-12-22): the C64 device module from frontier `61dcf61`
+is a fourth gated module. Statements below about "three" modules describe the
+original harness; the default lane now keeps all four out of collection before
+import. Its physical selectors have NOT been run; gating is not acceptance.
 
 ## Options
 

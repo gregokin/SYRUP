@@ -16,7 +16,7 @@ PUBLIC API (all methods pure: a state is never modified, an exception leaves eve
     .complete(state, max_end_s)                            -> PondDryHandoff    (evolve until quiet, else PondEventIncomplete)
 
 ACCEPTED COUPLED STEP, in order (everything is a local value until the end; nothing is published on any failure)
- 1. `step_once` of the pond hydraulics (donor limiter OFF by default; opt-in "donor") at the CURRENT held topology: depth, soil, qx, qy.
+ 1. `step_once` of the pond hydraulics (donor limiter by default; explicit "off" retains the historical operator) at the CURRENT held topology: depth, soil, qx, qy.
  2. Wet laws on the POST-hydraulic depth `h1` and the erosion velocity (volume-weighted outward cell speed of the face
     velocities, `face_speed_diagnostics`) from the HOLDINGS at the start of the step. Dry splash demand (when `splash` is
     given) on cells with rain > 0 and `h1 == 0` exactly; the wet law owns every `h1 > 0` cell: no double pickup.
@@ -93,6 +93,7 @@ decides the dry/wet switch on the pre-hydrology depth, this module on the post-h
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import weakref
 from dataclasses import dataclass, field, replace
@@ -285,12 +286,16 @@ class PondEventControl:
             raise PondEventError(f"backend must be numpy, numba or cuda, got {self.backend!r}")
         self.time.validated()
         self.hydraulic.validated()
-        if is_method5_control(self.hydraulic) or is_implicit_pressure_control(self.hydraulic):  # experimental CPU/dense hydraulic options
+        if is_method5_control(self.hydraulic) or is_implicit_pressure_control(self.hydraulic):  # experimental dense hydraulic options
             if self.backend not in ("numpy", "numba", "cuda"):
                 raise PondEventError(f"these experimental hydraulics support numpy, numba and cuda (Stage B), got {self.backend!r}")
             if self.bed_storage != "dense":
                 raise PondEventError("these experimental hydraulics support the dense bed only (windowed storage unqualified)")
-        # limiter "off" (default) or the opt-in VALIDATED donor limiter (`HydraulicControl.validated` has already refused anything else)
+        # Local-inertial limiter "donor" (default) or explicit "off" has already been validated (`HydraulicControl.validated`).
+        # Reconciliation 20261222: accepted main admits the donor default on BOTH Dense and native Windowed bucket-column
+        # events; the control has no floating-column context, so it carries no storage-specific donor gate. The one
+        # unqualified combination -- native Windowed + floating vertical + donor -- is refused in `PondEvent.__init__`
+        # before `bind_shape` or any owner mutation.
         for name in ("phase_bins", "max_transport_substeps", "max_commit_log"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v < 1:
@@ -666,8 +671,8 @@ class PondEvent:
         self.control = (PondEventControl() if control is None else control).validated()
         self.policy = (PondCompletionPolicy() if policy is None else policy).validated()
         if floating_vertical is not None and (is_method5_control(self.control.hydraulic) or is_implicit_pressure_control(self.control.hydraulic)):
-            # Stage A: the two typed experimental surface algorithms are served by the CPU (numpy/numba) Dense floating vertical only (the shared `validated()` already refuses a windowed bed); the CUDA
-            # vertical is refused here, before any owner mutation or admission (Stage B is separately qualified)
+            # The typed experimental algorithms require Dense storage and a matching numpy/numba/CUDA
+            # floating vertical; refuse mixed backends before any owner mutation or admission.
             if (floating_vertical.backend == "cuda") != (self.control.backend == "cuda"):
                 raise PondEventError("the floating vertical and the event control must share one backend for the method-5 / implicit-pressure options (CUDA is never downgraded or mixed)")
         if floating_vertical is not None and getattr(self.control.hydraulic, "limiter", "off") != "off":
@@ -682,7 +687,7 @@ class PondEvent:
             if floating_vertical.backend not in DONOR_FLOATING_BACKENDS:
                 raise PondEventError(f"the opt-in donor limiter with a floating vertical is qualified on {DONOR_FLOATING_BACKENDS} only; {floating_vertical.backend!r} awaits hardware qualification (refused, never downgraded)")
         if floating_vertical is not None and self.control.backend != floating_vertical.backend:
-            raise PondEventError("the floating vertical supports its own CPU backend only (CUDA is refused, never downgraded); the Dense and the native Windowed bed are both served")
+            raise PondEventError("the floating vertical and event control must use the same native backend (no downgrade or fallback)")
         xp = floating_vertical.xp if floating_vertical is not None else column.xp
         if sediment.xp is not xp or (self.control.backend == "cuda") != (xp.__name__ == "cupy"):
             raise PondEventError("column, sediment parameters and backend must share one namespace "
@@ -693,6 +698,12 @@ class PondEvent:
         if splash is not None:
             if not isinstance(splash, SplashParameters) or splash.n_classes != nc or splash.xp is not xp:
                 raise PondEventError("splash must be SplashParameters of the same classes and namespace")
+            if topology.exterior_face_elevation_m is not None:
+                # footprint opt-in: the direct dry-splash ray grid only knows open faces on the bbox ring; an export face
+                # bordering an excluded cell is outside its model. Refused here, before anything exists (no splash mass is
+                # silently lost and the splash model is not extended). Wet rain-assisted detachment is unaffected.
+                raise PondEventError("direct dry splash is not supported with footprint export faces "
+                                     "(exterior_face_elevation_m); pass splash=None")
         shape = topology.shape
         if floating_vertical is not None:
             floating_vertical.bind_shape(shape, self.control.hydraulic)
@@ -766,8 +777,15 @@ class PondEvent:
             if hydraulic is not None:
                 pond.solver.validate_state(hydraulic)
             network = face_network_from_pond_topology(topology, xp=xp)
-        slope, aspect = steepest_d4_descent(topology.source_z_full, np.asarray(topology.active), topology.dx_m,
-                                            topology.outlets)
+        if topology.exterior_face_elevation_m is None:  # historical call, unchanged
+            slope, aspect = steepest_d4_descent(topology.source_z_full, np.asarray(topology.active), topology.dx_m,
+                                                topology.outlets)
+        else:  # footprint opt-in: the drop across an export face comes from its fixed explicit exterior elevation
+            if self.splash is not None:
+                raise PondEventError("direct dry splash is not supported with footprint export faces")
+            slope, aspect = steepest_d4_descent(topology.source_z_full, np.asarray(topology.active), topology.dx_m,
+                                                topology.outlets,
+                                                exterior_face_elevation_m=topology.exterior_face_elevation_m)
         active = np.asarray(topology.active)
         grid = physics_grid(slope, active, topology.dx_m * topology.dx_m, xp=xp)
         sgrid = None
@@ -1091,7 +1109,8 @@ class PondEvent:
         else:  # round-off of the datum shift disagrees with the committed-datum gate: the gate decides
             rebuilt = build_pond_topology(full, np.asarray(topology.active), np.asarray(topology.friction), topology.dx_m,
                                           topology.outlets, nodata_value=topology.nodata_value,
-                                          allow_closed_components=topology.n_closed_components > 0)
+                                          allow_closed_components=topology.n_closed_components > 0,
+                                          exterior_face_elevation_m=topology.exterior_face_elevation_m)
             new_topology = replace(rebuilt, generation=topology.generation + 1)
         # method 5: the carried state is placed on the OLD out-faces, so it must NOT be validated against the new faces here; the callers rebase it
         # (`_after_refresh`) and the rebased state is fully validated. Every other scheme keeps the historical validation of the carried state.
@@ -1238,7 +1257,9 @@ class PondEvent:
                  "before": pts.mobile_before_kg, "internal_in": tr.internal_transfer_in_kg,
                  "internal_out": tr.internal_transfer_out_kg, "n_substeps": holder["n_sub"], "n_bins": ctl.phase_bins},
             splash=None if not did_splash else {"x_net": sp_xn, "y_net": sp_yn, "x_gross": sp_xg, "y_gross": sp_yg,
-                                                "tolerance": sp_tol})
+                                                "tolerance": sp_tol},
+            # footprint opt-in only (None by default = the historical full-grid divergence, unchanged)
+            active=rt.active if rt.topology.exterior_face_elevation_m is not None else None)
         bal = host_packet(xp, [xp.max(audit_arrays["abs_residual"]), xp.max(audit_arrays["excess"]),
                                xp.max(audit_arrays["bound"]), xp.max(audit_arrays["components"]["splash"]),
                                xp.max(audit_arrays["components"]["transport"]), xp.max(audit_arrays["components"]["faces"]),
@@ -1910,10 +1931,13 @@ class PondEvent:
 
 def _control_identity(control: PondEventControl, context: BedContext) -> tuple:
     """Digest parts of the resident-window options: EMPTY for every dense default (so every dense digest is unchanged)."""
+    from maple_syrup.sediment_bed import terrain_identity
+    terrain = terrain_identity(context)
+    extra = () if terrain is None else (("terrain", json.dumps(terrain, sort_keys=True)),)
     if control.bed_storage == "dense":
-        return ()
+        return extra
     return (("windowed", control.deep_publication, control.deep_publication_high_water_records,
-             context.window_max_journal_records, deep_storage_record(context)),)
+             context.window_max_journal_records, deep_storage_record(context)),) + extra
 
 
 def require_supported_bed_context(context: BedContext, control: PondEventControl | None = None) -> None:
@@ -1925,8 +1949,13 @@ def require_supported_bed_context(context: BedContext, control: PondEventControl
     high-water mark must lie below the ACTUAL journal cap (`resolved_journal_cap`) and the bound MAPLE package must be a
     source whose append-cap refusal the recognizer knows (M94 pinned message or the accepted typed
     `JournalCapacityError`, checked structurally)."""
+    if (control is not None and control.bed_storage == 'windowed'
+            and (getattr(context, 'fixed_base', None) is not None or getattr(context, 'domain', None) is not None)):
+        raise PondBedError('the terrain pond route is Dense only; windowed terrain is unqualified')
     if bool(getattr(context.avalanching_spec, "enabled", False)):
-        raise PondBedError("avalanching must be explicitly disabled for the pond event")
+        from maple_syrup.pond_bed import _terrain_avalanche_context
+        if not _terrain_avalanche_context(None, context):
+            raise PondBedError("avalanching must be explicitly disabled outside the qualified closed-edge terrain route")
     if context.depth_update_rule != "constant_depth":
         raise PondBedError("the pond event requires constant_depth")
     if context.record_exchange_history is not False:
@@ -1988,8 +2017,13 @@ def _face_scale(xp: Any, stage: dict) -> Any:
 
 def composite_mobile_balance(xp: Any, *, mobile_old: Any, mobile_new: Any, pick_wet: Any, pick_splash: Any,
                              dep_wet: Any, dep_splash: Any, wet: dict | None = None, splash: dict | None = None,
-                             native_operations: int | None = None) -> dict:
+                             native_operations: int | None = None, active: Any = None) -> dict:
     """Per cell/class mobile balance of one coupled step with a COMPOSITE MAPLE error bound. Pure; arrays in `xp`; no state.
+
+    `active` (keyword, default None = the historical full-grid divergence, unchanged): the `(ny, nx)` bool footprint mask
+    of the opt-in footprint export faces. A crossing through such a face leaves the domain at its ACTIVE donor; the
+    excluded cell behind the face receives nothing, so the face divergence is evaluated on active cells only and an
+    excluded cell is audited as `dM = P - Dep` (all three must be zero there). No bound is widened.
 
     Identity audited: `dM = (P_w + P_s) - (div_w + div_s) - (Dep_w + Dep_s)` with `dM = mobile_new - mobile_old` (actual
     native quantities, `div` the full face-net divergence including export crossings). `residual = dM - expected`.
@@ -2021,7 +2055,9 @@ def composite_mobile_balance(xp: Any, *, mobile_old: Any, mobile_new: Any, pick_
     zeros = xp.zeros_like(mobile_new)
     div_w = _divergence(wet["x_net"], wet["y_net"]) if wet is not None else zeros
     div_s = _divergence(splash["x_net"], splash["y_net"]) if splash is not None else zeros
-    expected = (((pick_wet + pick_splash) - (div_w + div_s)) - (dep_wet + dep_splash))
+    if active is not None:
+        div_w, div_s = xp.where(active[..., None], div_w, 0.0), xp.where(active[..., None], div_s, 0.0)
+    expected =(((pick_wet + pick_splash) - (div_w + div_s)) - (dep_wet + dep_splash))
     residual = (mobile_new - mobile_old) - expected
     cell_scale = xp.maximum(xp.maximum(xp.maximum(mobile_new, mobile_old), xp.maximum(pick_wet + pick_splash,
                                                                                         dep_wet + dep_splash)),

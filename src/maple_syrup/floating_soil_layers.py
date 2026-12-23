@@ -11,6 +11,17 @@ bits as the nominal `dz` of `soil_layers`/`SpatialSoilColumn`. No `(L, N)` thick
 (`res_m`, `fc_m`, `sat_m`, tolerance `coef * sat_m` with the same `coef` as `soil_layers`), so a partial layer holds `theta h` and a zero (rock) slot has capacity 0 and state water exactly 0. The lower boundary is per cell:
 `bottom_open_c = (configured "open") AND (D_c > H)` (strict: `D_c == H` is physically closed rock; an open bottom is export BELOW the modelled profile and only above rock). No rock map, parameter or pore water exists.
 
+Opt-in experimental lower boundary `bottom_drainage="open_through_base"` (FLOATING columns only; never a default; `subsurface.soil_layers`/`SpatialSoilColumn` do not accept it)
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+`bottom_open_c = (D_c > 0)`: the SAME per-cell flag and therefore the SAME unchanged shared gravity cascade (no second law, no rate coefficient, no head law, no wrapper debit) drains water above field capacity through a
+mechanically fixed, water-permeable base under ANY positive cover, including `D == H` and a partial shallow `0 < D < H`. `D > H` behaves exactly like "open" (the modelled profile still ends at `H`); `D == 0` keeps the closed flag: zero
+porous storage, nothing enters and nothing leaks (exposed-base infiltration stays exactly 0; there is no bare-base permeability). Bookkeeping convention (the existing open cascade, documented honestly): a partial layer forwards only its
+excess above its ACTUAL `theta_fc * h`; a zero slot below the cover has `fc_m = sat_m = 0` and water exactly 0, so the carry passes THROUGH it within the same step (`w = 0 + carry; forward = w - 0; w - forward = 0` exactly) and is
+recorded in the nominal `percolation_m` interface rows on its way to `drainage_m` (step) / `bottom_export_m` (reconciliation). Those rows across zero slots are pass-through accounting of ONE basal export, not flow through soil,
+storage or travel time; the export is counted once, in the native drainage term (one-way; no lower store, no return flow). Zero-time reconciliation uses the same flag and cascade as the step: after a cover change every layer keeps at
+most its NEW field capacity and the rest (including the whole inventory of a slot that became zero while `D` stays > 0) is exported through the base; a cell that becomes fully exposed (`D == 0`) has the closed flag, so its inventory
+returns to the SURFACE instead. The legacy "open"/"closed" selections, flags, identities and results are unchanged.
+
 Physical step (documented arithmetic; ONE shared body)
 -------------------------------------------------------
 `floating_step` runs the UNCHANGED `subsurface._reference_step_body` (stage order: addition with saturation return, gravity cascade (FC triggers movement, saturation limits storage), evaporation from layer 0,
@@ -24,8 +35,14 @@ has `theta0 = 0 <= residual` so the multiplier and the demand are 0 (actual E = 
 Inactive placeholder policy (published; constructors and step agree): an inactive cell's water entries must be finite and >= 0; NO capacity or rock law applies to them; they are preserved exactly by the step and by reconciliation, never counted in the
 active water budget, and never converted or zeroed on adoption.
 
-States: `floating_initial_state` (new production initialisation) requires, on every ACTIVE cell, `0 <= W < sat_m` strictly on porous layers and `W == 0` on rock slots (a wholly-rock column is legal); `floating_continued_state` (transient/restart equality)
+States: `floating_initial_state` (new production initialisation) requires, on every ACTIVE cell, `0 <= W < sat_m` strictly where represented capacity is positive and `W == 0` at zero represented capacity (rock slots or a positive thickness whose capacity underflows); `floating_continued_state` (transient/restart equality)
 allows `0 <= W <= sat_m + tol` (zero slots exactly 0). No epsilon, no clipping.
+
+Thin-slab capacity tolerance (2026-12-10; NumPy/Numba preparation and the CUDA prepare kernel agree): a porous slab needs a finite nonnegative represented saturation capacity `sat_m = theta_sat * h`. The tolerance is always the exact product `coef * sat_m`; for a
+subnormal positive `sat_m` that product can underflow to exactly 0, and such a slab is ACCEPTED with a zero tolerance (the same `W <= sat_m + tol` comparison then means the strict represented capacity `W <= sat_m`). A non-zero tolerance must
+still be resolvable (`sat_m + tol > sat_m`), which every representable non-zero product is. If finite positive `theta_sat` and `h` produce an exactly zero rounded capacity, exactly zero water is admitted; actual positive thickness and all property maps stay unchanged. Nonfinite capacity and invalid adjacent-pair arithmetic remain refused. Nothing is floored, snapped or clamped.
+No mass/depth snapping, physics, porous-pair validation, boundary flags or defaults change. In the NumPy lazy reader only, a nonfinite arithmetic pair inverse at an interface proven to touch a zero porous slot is replaced by finite stand-in 1;
+actual capacities still enforce zero exchange there, as the compiled bindings already do. All ordinary finite arithmetic remains unchanged. See `docs/floating_thin_slab_capacity_tolerance.md` for evidence and limits.
 
 Staged reconciliation (`reconcile_floating`, a PURE zero-time candidate; no added water, E, T, diffusion, rain, time or fake dt)
 -----------------------------------------------------------------------------------------------------------------------------
@@ -58,6 +75,8 @@ from maple_syrup.conservation import volume_roundoff_bound_m3
 
 __all__ = [
     "BACKENDS",
+    "BOTTOM_OPEN_THROUGH_BASE",
+    "FLOATING_BOTTOM_DRAINAGE_MODES",
     "COMPONENT_TAG",
     "FloatingBackendUnavailableError",
     "FloatingMemoryError",
@@ -89,6 +108,9 @@ INACTIVE_POLICY = "inactive_water_entries_finite_nonnegative_no_capacity_law_pre
 FLOATING_ROW_DOUBLES = 16  # declared live (N,) float64 rows of the lazily derived readers/merges beyond the historical NumPy scratch (checked by tracemalloc)
 DEFAULT_HASH_CHUNK_BYTES = 1 << 20
 _MODULE_SHA = hashlib.sha256(open(__file__, "rb").read()).hexdigest()
+# Lower-boundary vocabulary of the FLOATING column: the two legacy `subsurface.BOTTOM_DRAINAGE_MODES` (meaning, flags and identities unchanged) plus the explicit opt-in floating-only "open_through_base" (module docstring).
+BOTTOM_OPEN_THROUGH_BASE = "open_through_base"
+FLOATING_BOTTOM_DRAINAGE_MODES = (*ss.BOTTOM_DRAINAGE_MODES, BOTTOM_OPEN_THROUGH_BASE)
 
 
 class FloatingSoilError(ss.SubsurfaceError):
@@ -113,6 +135,23 @@ def _real(value: Any, name: str) -> float:
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)) or not math.isfinite(float(value)):
         raise FloatingSoilError(f"{name} must be a finite real host scalar, got {value!r}")
     return float(value)
+
+
+def _check_floating_bottom_drainage(bottom_drainage: Any) -> str:
+    """The floating lower-boundary selection. Legacy values go through the unchanged shared check (same typed error); the floating-only mode is accepted HERE only, so `subsurface.soil_layers` keeps refusing it."""
+    if type(bottom_drainage) is str and bottom_drainage == BOTTOM_OPEN_THROUGH_BASE:
+        return bottom_drainage
+    if isinstance(bottom_drainage, str) and bottom_drainage in ss.BOTTOM_DRAINAGE_MODES:
+        return ss._check_bottom_drainage(bottom_drainage)
+    raise FloatingSoilError(f"bottom_drainage must be one of {FLOATING_BOTTOM_DRAINAGE_MODES}, got {bottom_drainage!r}")
+
+
+def _bottom_open_flags(bottom: str, depth: np.ndarray, H: float) -> np.ndarray:
+    """The per-cell lower-boundary flag `(N,)` bool the shared cascade reads (host owners). "open": `D > H` (strict; the historical expression, bit for bit); "open_through_base": `D > 0` (any positive cover; a fully
+    exposed base stays closed); "closed": never."""
+    if bottom == BOTTOM_OPEN_THROUGH_BASE:
+        return depth > 0.0
+    return (bottom == "open") & (depth > H)
 
 
 # ---- inputs ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -219,7 +258,7 @@ class FloatingSoilColumn:
     n_active: int
     cell_area_m2: float
     diffusion_mode: str
-    bottom_drainage: str  # the CONFIGURED lower boundary ("open" applies only above rock)
+    bottom_drainage: str  # the CONFIGURED lower boundary ("open" applies only above rock; "open_through_base" under any positive cover)
     diffusion_coefficient: float | None
     theta_evaporation_stress: float
     evaporation_factor: float
@@ -280,7 +319,7 @@ class FloatingStep:
     state: FloatingSoilState
     dt_s: float
     surface_return_m: Any
-    drainage_m: Any  # export below the modelled profile (open bottom above rock only)
+    drainage_m: Any  # one-way export below the modeled profile, or through covered base in the explicit opt-in mode
     evaporation_m: Any
     evaporation_unmet_m: Any
     percolation_m: Any
@@ -328,7 +367,7 @@ def prepare_floating_column(nominal_depth_edges_m: Any, *, theta_residual: Any, 
     Gravity drainage is always on (not a parameter). Interface inputs stay explicit (no `Ks/2`, `K_geom` or averaging); modes as in `soil_layers`."""
     if backend not in BACKENDS:
         raise FloatingBackendUnavailableError(f"backend must be one of {BACKENDS} (there is no fallback between backends), got {backend!r}")
-    mode, bottom = ss._check_diffusion_mode(diffusion_mode), ss._check_bottom_drainage(bottom_drainage)
+    mode, bottom = ss._check_diffusion_mode(diffusion_mode), _check_floating_bottom_drainage(bottom_drainage)
     if backend != "cuda" and (host_memory_budget_bytes is not None or host_reserve_bytes or host_available_bytes_fn is not None):
         raise FloatingSoilError("host_memory_budget_bytes / host_reserve_bytes / host_available_bytes_fn apply only to the cuda backend")
     if backend == "cuda":
@@ -393,7 +432,7 @@ def prepare_floating_column(nominal_depth_edges_m: Any, *, theta_residual: Any, 
     H = float(edges[-1])
     own = {n: np.array(a, dtype=np.float64, copy=True) for n, a in maps.items()}
     maps2 = {"edges": edges, "dz": dz, "sep_nominal": sep, "soil_depth": depth, "active": np.array(active_mask, dtype=np.bool_, copy=True), **own}
-    maps2["bottom_open"] = (bottom == "open") & (depth > H)  # strict: D == H is closed rock
+    maps2["bottom_open"] = _bottom_open_flags(bottom, depth, H)  # "open": strict, D == H is closed rock; "open_through_base": any positive cover
     _validate_values(maps2, kinds, L, N, mode, dcoef, stress, coef)
     for a in maps2.values():
         a.flags.writeable = False
@@ -473,7 +512,7 @@ def _prepare_cuda(edges_in, tr, tf, ts, diffusivity, conductivity, dcoef_in, str
     owned["edges"] = to_device(edges, cp)
     owned["sep_nominal"] = to_device(np.ascontiguousarray(np.asarray(sep, dtype=np.float64)), cp)
     owned["bottom_open"] = cp.zeros(N, dtype=cp.uint8)
-    report = fcu.prepare_device(cp, owned, layouts, L, N, directional=mode != "constant", dcoef=0.0 if dcoef is None else dcoef, stress=stress, config_open=bottom == "open")
+    report = fcu.prepare_device(cp, owned, layouts, L, N, directional=mode != "constant", dcoef=0.0 if dcoef is None else dcoef, stress=stress, config_open=fcu.bottom_code(bottom))
     fcu.raise_flags(report, fcu.FLAG_TEXT, "floating column preparation")
     header = f"{SCHEMA}\0cuda;mode={mode};bottom={bottom};d={dcoef!r};stress={stress!r};factor={factor!r};area={area!r};L={L};N={N};kinds={sorted(kinds.items())}\0"
     digest = fcu.stream_hash(cp, [(n, owned[n]) for n in sorted(owned)], header.encode())
@@ -502,7 +541,11 @@ def _validate_values(m: dict, kinds: dict, L: int, N: int, mode: str, dcoef: flo
             pos = h > 0.0
             sat_m = s * h
             tol = coef * sat_m
-            if not np.all(~pos | (np.isfinite(sat_m) & (sat_m > 0.0) & np.isfinite(tol) & (sat_m + tol > sat_m))):
+            # Thin-slab rule (2026-12-10): keep the EXACT rounded capacity, including zero from positive theta*h underflow; state validation then requires water exactly zero. Non-finite/negative capacities stay refused.
+            # The relative tolerance is the EXACT product `coef * sat_m`;
+            # when that product underflows to exactly 0 for a subnormal positive capacity it is accepted AS zero (the unchanged `W <= sat_m + tol` then is the strict represented capacity). Any non-zero tolerance must still
+            # be resolvable, as before. No epsilon, floor or snapping. The CUDA prepare kernel (`subsurface_cuda_floating`) carries the same predicate.
+            if not np.all(~pos | (np.isfinite(sat_m) & (sat_m >= 0.0) & np.isfinite(tol) & ((tol == 0.0) | (sat_m + tol > sat_m)))):
                 raise FloatingSoilError(f"layer {k}: a porous slab is too thin or its capacity is not representable/resolvable (capacity tolerance); nothing is clamped")
             if k < L - 1:
                 h2 = np.maximum(np.minimum(depth, edges[k + 2]) - edges[k + 1], 0.0)
@@ -556,7 +599,7 @@ def floating_geometry_view(parent: FloatingSoilColumn, soil_depth_m: Any, *, ava
     depth.flags.writeable = False
     maps = dict(parent._maps)
     maps["soil_depth"] = depth
-    bottom_open = (parent.bottom_drainage == "open") & (depth > float(parent._maps["edges"][-1]))
+    bottom_open = _bottom_open_flags(parent.bottom_drainage, depth, float(parent._maps["edges"][-1]))
     bottom_open.flags.writeable = False
     maps["bottom_open"] = bottom_open
     root = parent.sha256 if parent.parent_sha256 is None else parent.parent_sha256
@@ -631,7 +674,16 @@ class _FloatingParams:
         self.fc_m = _Rows(lambda k: _row(tf, ktf, k) * h(k))
         self.sat_m = _Rows(lambda k: _row(ts, kts, k) * h(k))
         self.cap_tol = _Rows(lambda k: coef * (_row(ts, kts, k) * h(k)))
-        self.pair_inv = _Rows(lambda k: 1.0 / dzs(k) + 1.0 / dzs(k + 1))
+        def pair_inv(k: int) -> np.ndarray:
+            with np.errstate(over="ignore"):
+                inv = 1.0 / dzs(k) + 1.0 / dzs(k + 1)
+            # An interface touching a zero porous slot cannot exchange water.
+            # Keep ordinary finite arithmetic bit-identical; only replace an
+            # infinite stand-in there, avoiding 0 * inf for zero diffusivity.
+            np.copyto(inv, 1.0, where=(depth <= e[k + 1]) & ~np.isfinite(inv))
+            return inv
+
+        self.pair_inv = _Rows(pair_inv)
         if column.diffusion_mode == "constant":
             self.cond_down = _Rows(lambda k: _row(iface, kif, k) / sep(k))
             self.cond_up = self.cond_down
@@ -671,8 +723,8 @@ def _check_water_values(column: FloatingSoilColumn, w: np.ndarray, initial: bool
             sat = _row(ts, kts, k) * h
             tol = coef * sat
             if initial:
-                bad = active & np.where(h > 0.0, ~(wl < sat), wl != 0.0)
-                why = "the initial state requires 0 <= W < saturation on porous layers (strictly unsaturated) and W == 0 on rock slots"
+                bad = active & np.where(sat > 0.0, ~(wl < sat), wl != 0.0)
+                why = "the initial state requires 0 <= W < positive represented saturation capacity (strictly unsaturated) and W == 0 at zero represented capacity"
             else:
                 bad = active & ~(wl <= sat + tol)
                 why = "water exceeds the porous capacity (rock slots must hold exactly 0)"
@@ -709,7 +761,7 @@ def _state_cuda(column: FloatingSoilColumn, water: Any, t_s: Any, initial: bool,
 
 def floating_initial_state(column: FloatingSoilColumn, water_m: Any, t_s: Any = 0.0, *, memory_budget_bytes: Any = None, reserve_bytes: Any = 0, available_bytes_fn: Callable[[], int] | None = None,
                            host_memory_budget_bytes: Any = None, host_reserve_bytes: Any = 0, host_available_bytes_fn: Callable[[], int] | None = None) -> FloatingSoilState:
-    """New-production initial state: strictly unsaturated actual porous soil, exactly 0 in rock slots (a wholly-rock column is legal); inactive placeholders per the published policy. CUDA: the quota arguments bound the device/host side of the copy and the 32-byte check."""
+    """New-production initial state: strictly below positive represented capacity, exactly 0 at zero represented capacity (rock or rounded-underflow capacity); inactive placeholders per the published policy. CUDA: the quota arguments bound the device/host side of the copy and the 32-byte check."""
     return _state(column, water_m, t_s, initial=True, quota=dict(memory_budget_bytes=memory_budget_bytes, reserve_bytes=reserve_bytes, available_bytes_fn=available_bytes_fn,
                                                                  host_memory_budget_bytes=host_memory_budget_bytes, host_reserve_bytes=host_reserve_bytes, host_available_bytes_fn=host_available_bytes_fn))
 
@@ -794,7 +846,7 @@ def _numpy_arrays(column: FloatingSoilColumn, water: np.ndarray, added: Any, pet
     if inactive.any() and bool(np.any(water[:, inactive])):  # published inactive policy: no capacity law on placeholders -> the body sees zeros there; the originals are restored below
         w_in = water.copy()
         w_in[:, inactive] = 0.0
-    want_open = column.bottom_drainage == "open" and bool(bottom_open.any())
+    want_open = column.bottom_drainage != "closed" and bool(bottom_open.any())  # "open" and "open_through_base" differ ONLY in the per-cell flag; the open pass is the same unchanged body
     want_closed = column.bottom_drainage == "closed" or bool((active & ~bottom_open).any()) or not want_open
     res_closed = res_open = None
     if want_closed:

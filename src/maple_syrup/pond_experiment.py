@@ -251,6 +251,20 @@ def _hydraulic(solver: str, raw: dict) -> tuple[Any, dict]:
     return control, {"kind": solver, **dataclasses.asdict(control)}
 
 
+def hydraulic_from_parameters(raw: dict) -> tuple[Any, dict]:
+    """Parse native solver parameters without reading a case or touching a device.
+
+    This narrow API reuses the strict CLI parameter validation and typed native
+    controls for coupling clients. The physical record fills every default and
+    can be bound into their restart identity. No solver is selected implicitly.
+    """
+    if type(raw) is not dict or "kind" not in raw:
+        raise PondRunConfigError("solver parameters require an explicit kind")
+    kind = _str_in(raw["kind"], "solver.kind", SOLVERS)
+    control, effective = _hydraulic(kind, raw)
+    return control, {"effective": effective, "physical": _canonical_hydraulic(control)}
+
+
 def _canonical_hydraulic(control: Any) -> dict:
     """The ACTUAL typed control as plain values (class name, every dataclass field, the admitted momentum weight): independent of how the file spelled it."""
     out = {"class": type(control).__name__, **{k: (str(v) if isinstance(v, str) else v) for k, v in dataclasses.asdict(control).items()}}

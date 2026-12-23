@@ -46,11 +46,16 @@ GATED_MODULES = {
     "tests/conservative_water/test_windowed_shared_avalanche.py": "cpu",
     "tests/conservative_water/test_windowed_shared_device_physical.py": "device",
     "tests/conservative_water/test_windowed_shared_device_qualification.py": "device",
+    # Reconciliation 20261222 (C64 frontier 61dcf61): same real MASY/MAPLE-test dependencies as the Small module above;
+    # it additionally imports MAPLE `tests.windowed_wind_gpu.test_device_k1_dimension` (an absent helper is an honest
+    # collection error inside the device lane, never a skip). Default lane keeps it out of collection before import.
+    "tests/conservative_water/test_windowed_shared_device_c64_qualification.py": "device",
 }
 # Root-issued metadata fixtures the device modules genuinely require. Never defined here.
 ROOT_ISSUED_FIXTURES = {
     "tests/conservative_water/test_windowed_shared_device_physical.py": ("device_water_runtime_bounds",),
     "tests/conservative_water/test_windowed_shared_device_qualification.py": ("device_water_qualification_budget",),
+    "tests/conservative_water/test_windowed_shared_device_c64_qualification.py": ("device_water_c64_qualification_budget",),
 }
 # Files that must exist under the declared MAPLE repository root, per lane.
 MAPLE_REQUIRED_FILES = {
@@ -280,7 +285,7 @@ def pytest_addoption(parser):
                             "explicit cross-project MAPLE/MASY qualification lane (default: not selected)")
     group.addoption(OPTION_LANE, action="store", default="none", choices=LANES, metavar="LANE",
                     help="Select the cross-project qualification modules: cpu (test_windowed_shared_avalanche), "
-                         "device (the two GPU shared-device modules; needs MASY and Root-issued fixtures) or all. "
+                         "device (the GPU shared-device modules; needs MASY and Root-issued fixtures) or all. "
                          f"Default none excludes exactly those modules before import. See {DOC}.")
     group.addoption(OPTION_MAPLE, action="store", default=None, metavar="DIR",
                     help="MAPLE repository root (src/maple + tests/) that the running interpreter's `maple` "
