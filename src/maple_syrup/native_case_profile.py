@@ -58,6 +58,7 @@ from maple_syrup import dependency_bundle
 from maple_syrup import native_maple_terrain_20261203 as _updated_terrain
 from maple_syrup import native_maple_terrain_20261205 as _manual_terrain
 from maple_syrup import native_maple_terrain_20261210 as _latest_terrain
+from maple_syrup import native_maple_terrain_20261222 as _planar_terrain
 from maple_syrup import native_maple_terrain_20261123 as _terrain  # pure descriptor (no imports): the terrain names are module constants
 from maple_syrup.provenance import source_tree_digest
 
@@ -88,7 +89,11 @@ _SOURCE_PROFILES.update({MANUAL_TERRAIN_PROFILE_NAME: False, MANUAL_TERRAIN_CUDA
 LATEST_TERRAIN_PROFILE_NAME = _latest_terrain.PROFILE_NAME
 LATEST_TERRAIN_CUDA_PROFILE_NAME = _latest_terrain.CUDA_PROFILE_NAME
 _SOURCE_PROFILES.update({LATEST_TERRAIN_PROFILE_NAME: False, LATEST_TERRAIN_CUDA_PROFILE_NAME: True})
-_TERRAIN_PROFILES = frozenset({LATEST_TERRAIN_PROFILE_NAME, LATEST_TERRAIN_CUDA_PROFILE_NAME, TERRAIN_PROFILE_NAME, TERRAIN_CUDA_PROFILE_NAME,
+PLANAR_TERRAIN_PROFILE_NAME = _planar_terrain.PROFILE_NAME
+PLANAR_TERRAIN_CUDA_PROFILE_NAME = _planar_terrain.CUDA_PROFILE_NAME
+_SOURCE_PROFILES.update({PLANAR_TERRAIN_PROFILE_NAME: False, PLANAR_TERRAIN_CUDA_PROFILE_NAME: True})
+_PLANAR_PROFILES = (PLANAR_TERRAIN_PROFILE_NAME, PLANAR_TERRAIN_CUDA_PROFILE_NAME)
+_TERRAIN_PROFILES = frozenset({*_PLANAR_PROFILES, LATEST_TERRAIN_PROFILE_NAME, LATEST_TERRAIN_CUDA_PROFILE_NAME, TERRAIN_PROFILE_NAME, TERRAIN_CUDA_PROFILE_NAME,
     UPDATED_TERRAIN_PROFILE_NAME, UPDATED_TERRAIN_CUDA_PROFILE_NAME,
     MANUAL_TERRAIN_PROFILE_NAME, MANUAL_TERRAIN_CUDA_PROFILE_NAME})
 
@@ -355,6 +360,8 @@ def _profile_pins(profile: str):
     """Exact descriptor selected by the sealed profile name; old defaults stay9f."""
     if type(profile) is not str or profile not in _SOURCE_PROFILES:
         raise NativeCaseProfileError(f"unknown native source profile {profile!r}")
+    if profile in _PLANAR_PROFILES:
+        return _planar_terrain.PINS
     if profile in (LATEST_TERRAIN_PROFILE_NAME, LATEST_TERRAIN_CUDA_PROFILE_NAME):
         return _latest_terrain.PINS
     if profile in (MANUAL_TERRAIN_PROFILE_NAME, MANUAL_TERRAIN_CUDA_PROFILE_NAME):
@@ -489,7 +496,7 @@ def _confined(base: Path, authored: str, what: str) -> Path:
     return target
 
 
-def _pin_sources(base: Path, case_raw: Any, limits: CaseLimits) -> tuple:
+def _pin_sources(base: Path, case_raw: Any, limits: CaseLimits, *, allow_analytic: bool = False) -> tuple:
     """Terrain profiles: enumerate the case-local elevation/base source files through the genuine native resolvers and the
     native generic source walk (`case_import_bearing_specs` / `collect_import_sources`, the SAME walk the native inventory uses),
     refuse anything the terrain profile does not admit, then pin each file by a bounded, link-refusing read. Returns the
@@ -500,7 +507,7 @@ def _pin_sources(base: Path, case_raw: Any, limits: CaseLimits) -> tuple:
         fixed_base = nat.resolve_fixed_base(case_raw.get("fixed_base"))
     except ValueError as exc:
         raise NativeCaseProfileError(f"native import / fixed_base resolve refused: {exc}") from exc
-    if case_import.elevation is None:
+    if case_import.elevation is None and not allow_analytic:
         raise NativeCaseProfileError("the terrain profile requires an imported elevation (`import.elevation`)")
     for key, why in _TERRAIN_REFUSED_IMPORT_KEYS.items():
         if getattr(case_import, key, None) is not None:
@@ -510,7 +517,7 @@ def _pin_sources(base: Path, case_raw: Any, limits: CaseLimits) -> tuple:
     for name in sorted(bearing):
         for location, spec in nat.collect_sources(bearing[name], name):
             found.append((location, spec))
-    if not found:
+    if not found and (case_import.elevation is not None or not allow_analytic):
         raise NativeCaseProfileError("the terrain profile found no source file behind the imported elevation")
     if len(found) > limits.max_sources:
         raise NativeCaseProfileError(f"{len(found)} source files exceed max_sources={limits.max_sources}; nothing was read")
@@ -543,7 +550,8 @@ def _enabled(doc: dict, key: str) -> bool:
     return isinstance(section, dict) and section.get("enabled") is True
 
 
-def _gate(case_dir, route, limits: CaseLimits | None, *, existing_output: bool, terrain: bool = False) -> _Headers:
+def _gate(case_dir, route, limits: CaseLimits | None, *, existing_output: bool, terrain: bool = False,
+          allow_analytic: bool = False) -> _Headers:
     """Pin and inspect the authored files with bounded reads BEFORE any native resolve/compile/load or output write.
 
     `existing_output=False` (compile): no compiled output may exist. `True` (load): processed/diagnostics/provenance.yaml must
@@ -591,7 +599,7 @@ def _gate(case_dir, route, limits: CaseLimits | None, *, existing_output: bool, 
         slope_raw = docs.get(_SLOPE_FILE)
         if slope_raw is not None and (set(slope_raw) != {"regional_slope"} or not isinstance(slope_raw["regional_slope"], dict)):
             raise NativeCaseProfileError("slope.yaml must be a mapping whose sole top-level key is `regional_slope`")
-        sources = _pin_sources(base, case_raw, limits)
+        sources = _pin_sources(base, case_raw, limits, allow_analytic=allow_analytic)
     else:
         # Defaults of both are ENABLED natively, so the first profile requires them authored disabled (in either file).
         for key in ("avalanching", "surface_creep"):
@@ -759,7 +767,7 @@ def _check_native_sources(entries, headers: _Headers, label: str) -> None:
         raise NativeCaseProfileError(f"{label}: malformed native source inventory: {type(exc).__name__}: {exc}") from exc
 
 
-def _resolve_package(nat, headers: _Headers, lat, terrain: bool = False) -> str:
+def _resolve_package(nat, headers: _Headers, lat, terrain: bool = False, *, allow_analytic: bool = False) -> str:
     """Genuine package resolve + full scope/location/ordinary-roughness check; returns the verified owner. The native resolver
     runs every domain / regional / open-support / edge-policy / fixed-base / availability validation itself (unchanged)."""
     try:
@@ -773,7 +781,7 @@ def _resolve_package(nat, headers: _Headers, lat, terrain: bool = False) -> str:
         if res.slope_yaml_path is not None and (Path(res.slope_yaml_path).resolve() != Path(pinned[_SLOPE_FILE][0])
                                                 or res.slope_yaml_sha256 != pinned[_SLOPE_FILE][1]):
             raise NativeCaseProfileError("the native resolver's slope.yaml path/hash differs from the pinned authored file")
-        if res.case_import.elevation is None or res.topography.base != "imported":
+        if not allow_analytic and (res.case_import.elevation is None or res.topography.base != "imported"):
             raise NativeCaseProfileError("the terrain profile requires `import.elevation` with `topography.base: imported`")
         for key, why in _TERRAIN_REFUSED_IMPORT_KEYS.items():
             if getattr(res.case_import, key, None) is not None:
@@ -786,6 +794,8 @@ def _resolve_package(nat, headers: _Headers, lat, terrain: bool = False) -> str:
             raise NativeCaseProfileError("resolved case carries a pre-existing airborne/mobile seed")
         _check_owner(res.roughness_ownership, res.config, "resolved package", terrain=True, regional_enabled=bool(res.regional_slope.enabled))
         _check_config(res.config, "resolved package", terrain=True)
+        if allow_analytic:
+            _check_current_wind_route(res.config, "resolved package")
         _check_native_sources(res.import_sources, headers, "resolved package")
     else:
         if res.fixed_base.present or res.regional_slope.enabled or res.slope_yaml_path is not None or res.slope_yaml_sha256 is not None:
@@ -851,7 +861,7 @@ def _check_compiled(nat, c, lat, label: str, profile_name: str = PROFILE_NAME) -
         if c.leaf_vegetation is not None:
             raise NativeCaseProfileError(f"{label}: initial case must be bare; live LEAF is applied through the owning runtime adapter")
     if terrain:
-        _check_compiled_terrain(c, label)
+        _check_compiled_terrain(c, label, allow_analytic=profile_name in _PLANAR_PROFILES)
     else:
         if c.fixed_base_spec.present or c.fixed_base is not None or c.fixed_base_source is not None \
                 or c.fixed_base_admission is not None or c.fixed_base_load_admission is not None:
@@ -865,6 +875,8 @@ def _check_compiled(nat, c, lat, label: str, profile_name: str = PROFILE_NAME) -
     if c.vegetation is None or c.threshold_modifier_spec != nat.neutral_modifiers({}):
         raise NativeCaseProfileError(f"{label}: non-neutral threshold modifiers")
     _check_config(c.config, label, terrain=terrain)
+    if profile_name in _PLANAR_PROFILES:
+        _check_current_wind_route(c.config, label)
     if c.location.latitude_deg != lat:
         raise NativeCaseProfileError(f"{label}: compiled location disagrees with the pinned authored case.yaml")
     rec = c.provenance_record.get("location")
@@ -872,7 +884,14 @@ def _check_compiled(nat, c, lat, label: str, profile_name: str = PROFILE_NAME) -
         raise NativeCaseProfileError(f"{label}: provenance location disagrees with the pinned authored case.yaml")
 
 
-def _check_compiled_terrain(c, label: str) -> None:
+def _check_current_wind_route(config, label: str) -> None:
+    """Native COMSALT has no qualified external-SYRUP handoff in this profile."""
+    from maple.core.parameters.particle_transport import COMSALT_ROUTING_MODEL
+    if config.particle_transport.routing_model == COMSALT_ROUTING_MODEL:
+        raise NativeCaseProfileError(f"{label}: particle_transport.routing_model={COMSALT_ROUTING_MODEL!r} is wind-only; native COMSALT external-water handoff is not qualified")
+
+
+def _check_compiled_terrain(c, label: str, *, allow_analytic: bool = False) -> None:
     """Terrain owners of a compiled/loaded case through the NATIVE validators (cold: the base content fingerprint and the
     footprint tables are re-verified from the arrays once; the committed reference must be MAPLE's own world reference)."""
     nat = _terrain_native()
@@ -897,7 +916,7 @@ def _check_compiled_terrain(c, label: str) -> None:
             raise ValueError("a domain footprint is present although none was authored")
     except ValueError as exc:
         raise NativeCaseProfileError(f"{label}: native terrain validation refused: {exc}") from exc
-    if c.case_import.elevation is None or any(getattr(c.case_import, k, None) is not None for k in _TERRAIN_REFUSED_IMPORT_KEYS):
+    if (c.case_import.elevation is None and not allow_analytic) or any(getattr(c.case_import, k, None) is not None for k in _TERRAIN_REFUSED_IMPORT_KEYS):
         raise NativeCaseProfileError(f"{label}: the compiled import recipe is not the terrain profile's (elevation only)")
     if c.roughness_ownership is not None:  # None on a native LOAD (upstream limit); verified earlier from the resolver
         _check_owner(c.roughness_ownership, c.config, label, terrain=True, regional_enabled=bool(c.regional_slope.enabled))
@@ -924,7 +943,8 @@ def _early(nat, profile, headers, route) -> tuple[float | None, str]:
     _check_field_census(nat, route, profile.profile)
     lat = _latitude(nat, headers.case_raw)
     terrain = _is_terrain(profile.profile)
-    owner = _resolve_package(nat, headers, lat, terrain=terrain) if route == "package" else _resolve_single(nat, headers, lat)
+    owner = (_resolve_package(nat, headers, lat, terrain=terrain, allow_analytic=profile.profile in _PLANAR_PROFILES)
+             if route == "package" else _resolve_single(nat, headers, lat))
     return lat, owner
 
 
@@ -966,7 +986,8 @@ def _finish(nat, profile, headers, route, compiled, loaded, lat, owner) -> Nativ
 def admit_package_case(profile: NativeSourceProfile, case_dir, *, limits: CaseLimits | None = None) -> NativeCaseAdmission:
     """Ordinary three-file package: bounded pin -> early gate -> native resolve -> native compile -> native load."""
     _require_profile(profile)
-    headers = _gate(case_dir, "package", limits, existing_output=False, terrain=_is_terrain(profile.profile))
+    headers = _gate(case_dir, "package", limits, existing_output=False, terrain=_is_terrain(profile.profile),
+                    allow_analytic=profile.profile in _PLANAR_PROFILES)
     nat = _native()
     lat, owner = _early(nat, profile, headers, "package")
     try:
@@ -996,7 +1017,8 @@ def load_admitted_case(profile: NativeSourceProfile, case_dir, *, route: str, li
     route = _check_route(route)  # before any I/O, including the profile's cold re-verification
     _require_profile(profile)
     terrain = _is_terrain(profile.profile)
-    headers = _gate(case_dir, route, limits, existing_output=True, terrain=terrain)
+    headers = _gate(case_dir, route, limits, existing_output=True, terrain=terrain,
+                    allow_analytic=profile.profile in _PLANAR_PROFILES)
     nat = _native()
     lat, owner = _early(nat, profile, headers, route)
     try:

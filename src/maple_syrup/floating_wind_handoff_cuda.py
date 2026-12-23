@@ -208,9 +208,11 @@ def _terrain_source_profile(source):
 
 def _terrain_pairing(cp, dev, bed_context, expected, terrain_source, ny, nx):
     """The ONLY admitted terrain pairing: a bed context carrying a fixed base / domain footprint requires the genuine sealed
-    `dense_cuda_source.DenseCudaSource` of the separately qualified 20261123, 20261203 or 20261205 terrain profile (hot guard: no hash/read), its identity must equal the
+    `dense_cuda_source.DenseCudaSource` of the separately qualified 20261123, 20261203, 20261205 or 20261210 terrain profile (hot guard: no hash/read), its identity must equal the
     sealed/expected one, and the owners must be resident arrays of this device that pass the native structural validators. A
-    terrain-free context refuses a `terrain_source`. Returns the terrain identity (None without terrain)."""
+    terrain-free context refuses a `terrain_source`. The 20261222 source association
+    is not admitted here until separate GPU wind-handoff qualification.
+    Returns the terrain identity (None without terrain)."""
     tid = sb.terrain_identity(bed_context)
     if tid != expected:
         raise WindHandoffError('the bed context terrain (fixed base / domain) differs from the sealed context identity')

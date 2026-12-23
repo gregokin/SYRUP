@@ -1,14 +1,16 @@
 """Narrow, genuine DENSE-CUDA source association (candidate A1; nothing existing is edited or routed through this module).
 
-It answers ONE question for a later CUDA owner: is the imported `maple` package exactly one of five named, immutable native
-packages (the merged MAPLE39, native9f, native1dca or either separately named terrain 20261123/20261203 package), and which genuine
+It answers ONE question for a later CUDA owner: is the imported `maple` package exactly one of the named, immutable native
+packages (the merged MAPLE39, native9f, native1dca or a separately named terrain package), and which genuine
 module/class objects does this process bind to that package? The answer is a sealed, factory-minted association record. It is
 EVIDENCE OF ASSOCIATION, not CPU/GPU physics acceptance and not a device-capability claim; it does not touch a device, an array or CuPy.
 
-* Registry: five module-private literal package digests under distinct profile names. There is no caller-supplied digest, no
+* Registry: module-private literal package digests under distinct profile names. There is no caller-supplied digest, no
   generic whitelist, no extension API and no fallback; an unknown profile or a digest of the other family is a typed refusal.
-  The two terrain profiles (`PROFILE_NATIVE_TERRAIN_20261123` and `PROFILE_NATIVE_TERRAIN_20261203`) are the only pairings the terrain Dense CUDA
-  preparation and wind handoff accept for a fixed base / domain footprint; every historical name retains its own exact digest.
+  Terrain Dense CUDA preparation selects its own named source pairing; the wind handoff
+  separately admits the qualified 20261123/20261203/20261205/20261210 families. The
+  20261222 association is source evidence only and is refused by that wind handoff
+  until separate GPU qualification. Historical names retain their exact digests.
 * Cold verification (`verify_dense_cuda_source`) runs only after its streamed-hash stage was ADMITTED against the caller's
   `available_bytes_fn` + reserve; class/binding checks that need no hash precede the hash. The hash is the process-cached
   `sediment_bed.bound_maple_package_digest()` (the first call IS the fresh streamed hash).
@@ -72,8 +74,11 @@ PROFILE_NATIVE_TERRAIN_20261123 = "native_terrain_20261123_dense_cuda"
 PROFILE_NATIVE_TERRAIN_20261203 = "native_terrain_20261203_dense_cuda"
 PROFILE_NATIVE_TERRAIN_20261205 = "native_terrain_20261205_dense_cuda"
 PROFILE_NATIVE_TERRAIN_20261210 = "native_terrain_20261210_dense_cuda"
+PROFILE_NATIVE_TERRAIN_20261222 = "native_terrain_20261222_dense_cuda"
 #: module-private, immutable; deliberately not derived from or added to any other source list
 _REGISTRY = types.MappingProxyType({
+    PROFILE_NATIVE_TERRAIN_20261222: types.MappingProxyType(
+        {"family": "native_terrain_20261222", "package_sha256": "273e62b5b8e84d2df158d4ca42bc12e7841d739a56865894b86d5cc447ce21cf"}),
     PROFILE_NATIVE39: types.MappingProxyType(
         {"family": "native39", "package_sha256": "af54626ab432670539ed71480fd884f13581dfdfcfec63d7c85053ca215adfec"}),
     PROFILE_NATIVE1DCA: types.MappingProxyType(

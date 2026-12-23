@@ -71,8 +71,10 @@ TERRAIN_PROFILE_NAME = "native_maple_terrain_20261123_dense_cpu_v1"
 UPDATED_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261203_dense_cpu_v1"
 MANUAL_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261205_dense_cpu_v1"
 LATEST_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261210_dense_cpu_v1"
-_CPU_ADMISSIONS = (ncp.LATEST_TERRAIN_PROFILE_NAME, ncp.MANUAL_TERRAIN_PROFILE_NAME, ncp.PROFILE_NAME, ncp.CURRENT_PROFILE_NAME, ncp.TERRAIN_PROFILE_NAME, ncp.UPDATED_TERRAIN_PROFILE_NAME)
-_DENSE_PROFILE_BY_ADMISSION = {ncp.LATEST_TERRAIN_PROFILE_NAME: LATEST_TERRAIN_PROFILE_NAME,
+PLANAR_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261222_dense_cpu_v1"
+_CPU_ADMISSIONS = (ncp.PLANAR_TERRAIN_PROFILE_NAME, ncp.LATEST_TERRAIN_PROFILE_NAME, ncp.MANUAL_TERRAIN_PROFILE_NAME, ncp.PROFILE_NAME, ncp.CURRENT_PROFILE_NAME, ncp.TERRAIN_PROFILE_NAME, ncp.UPDATED_TERRAIN_PROFILE_NAME)
+_DENSE_PROFILE_BY_ADMISSION = {ncp.PLANAR_TERRAIN_PROFILE_NAME: PLANAR_TERRAIN_PROFILE_NAME,
+                               ncp.LATEST_TERRAIN_PROFILE_NAME: LATEST_TERRAIN_PROFILE_NAME,
                                ncp.MANUAL_TERRAIN_PROFILE_NAME: MANUAL_TERRAIN_PROFILE_NAME,
                                ncp.PROFILE_NAME: PROFILE_NAME, ncp.CURRENT_PROFILE_NAME: CURRENT_PROFILE_NAME,
                                ncp.TERRAIN_PROFILE_NAME: TERRAIN_PROFILE_NAME,
@@ -405,7 +407,7 @@ def _is_terrain_admission(payload) -> bool:
     return ncp._is_terrain(payload["profile_name"])
 
 
-def _terrain_metadata(compiled, limits) -> tuple[int, bool, bool]:
+def _terrain_metadata(compiled, limits, *, allow_analytic=False) -> tuple[int, bool, bool]:
     """Terrain profile: the compiled case's terrain owners from METADATA (exact native classes, structural validators, byte
     cap); returns `(terrain_bytes, has_fixed_base, has_domain)`. Admits creep/avalanche/regional context/bounded growth; refuses an
     enabled native water_coupling, an external shear, imported sediment, an airborne seed and LEAF vegetation."""
@@ -416,7 +418,7 @@ def _terrain_metadata(compiled, limits) -> tuple[int, bool, bool]:
         raise NativeDenseProfileError("initial case must be bare and carry no airborne seed (the LEAF runtime owns plants)")
     if cfg.water_coupling.enabled is not False or cfg.prescribed_external_shear.enabled is not False:
         raise NativeDenseProfileError("native water_coupling must be disabled and no external shear prescribed (SYRUP owns water)")
-    if compiled.case_import.sediment is not None or compiled.case_import.elevation is None:
+    if compiled.case_import.sediment is not None or (compiled.case_import.elevation is None and not allow_analytic):
         raise NativeDenseProfileError("the terrain profile needs an imported elevation and admits no imported sediment")
     if type(cfg.avalanching.enabled) is not bool or type(cfg.surface_creep.enabled) is not bool:
         raise NativeDenseProfileError("avalanching / surface creep must resolve to Booleans")
@@ -450,7 +452,8 @@ def _scope_metadata(admission, compiled, t, limits, payload):
     terrain = _is_terrain_admission(payload)
     terrain_bytes, has_fixed_base, has_domain = 0, False, False
     if terrain:
-        terrain_bytes, has_fixed_base, has_domain = _terrain_metadata(compiled, limits)
+        terrain_bytes, has_fixed_base, has_domain = _terrain_metadata(compiled, limits,
+            allow_analytic=payload["profile_name"] in ncp._PLANAR_PROFILES)
     else:
         if payload["profile_name"] in (ncp.CURRENT_PROFILE_NAME, ncp.CURRENT_CUDA_PROFILE_NAME) and compiled.leaf_vegetation is not None:
             raise NativeDenseProfileError("initial case must be bare; LEAF vegetation is supplied by the owning runtime adapter")
