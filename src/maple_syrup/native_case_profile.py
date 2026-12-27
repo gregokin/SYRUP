@@ -59,10 +59,12 @@ from maple_syrup import native_maple_terrain_20261203 as _updated_terrain
 from maple_syrup import native_maple_terrain_20261205 as _manual_terrain
 from maple_syrup import native_maple_terrain_20261210 as _latest_terrain
 from maple_syrup import native_maple_terrain_20261222 as _current_terrain
+from maple_syrup import native_maple_terrain_20261227 as _grid_terrain
 from maple_syrup import native_maple_terrain_20261123 as _terrain  # pure descriptor (no imports): the terrain names are module constants
 from maple_syrup.provenance import source_tree_digest
 
 __all__ = [
+    "GRID_TERRAIN_PROFILE_NAME", "GRID_TERRAIN_CUDA_PROFILE_NAME",
     "CUDA_SOURCE_PROFILE_NAME", "CURRENT_PROFILE_NAME", "CURRENT_CUDA_PROFILE_NAME", "TERRAIN_PROFILE_NAME", "TERRAIN_CUDA_PROFILE_NAME",
     "REFERENCE_BUNDLE_ID", "COMPILED_CASE_FIELDS", "NATIVE_COMMIT", "PACKAGE_DIGEST", "PROFILE_NAME", "RESOLVED_PACKAGE_FIELDS",
     "CaseLimits", "NativeCaseAdmission", "NativeCaseProfileError", "NativeSourceProfile", "admit_package_case",
@@ -93,15 +95,21 @@ _SOURCE_PROFILES.update({LATEST_TERRAIN_PROFILE_NAME: False, LATEST_TERRAIN_CUDA
 CURRENT_TERRAIN_PROFILE_NAME = _current_terrain.PROFILE_NAME
 CURRENT_TERRAIN_CUDA_PROFILE_NAME = _current_terrain.CUDA_PROFILE_NAME
 _SOURCE_PROFILES.update({CURRENT_TERRAIN_PROFILE_NAME: False, CURRENT_TERRAIN_CUDA_PROFILE_NAME: True})
+GRID_TERRAIN_PROFILE_NAME = _grid_terrain.PROFILE_NAME
+GRID_TERRAIN_CUDA_PROFILE_NAME = _grid_terrain.CUDA_PROFILE_NAME
+_SOURCE_PROFILES.update({GRID_TERRAIN_PROFILE_NAME: False, GRID_TERRAIN_CUDA_PROFILE_NAME: True})
 _TERRAIN_PROFILES = frozenset({LATEST_TERRAIN_PROFILE_NAME, LATEST_TERRAIN_CUDA_PROFILE_NAME, TERRAIN_PROFILE_NAME, TERRAIN_CUDA_PROFILE_NAME,
     UPDATED_TERRAIN_PROFILE_NAME, UPDATED_TERRAIN_CUDA_PROFILE_NAME,
     MANUAL_TERRAIN_PROFILE_NAME, MANUAL_TERRAIN_CUDA_PROFILE_NAME,
-    CURRENT_TERRAIN_PROFILE_NAME, CURRENT_TERRAIN_CUDA_PROFILE_NAME})
+    CURRENT_TERRAIN_PROFILE_NAME, CURRENT_TERRAIN_CUDA_PROFILE_NAME,
+    GRID_TERRAIN_PROFILE_NAME, GRID_TERRAIN_CUDA_PROFILE_NAME})
 #: Profiles whose native resolver publishes `ResolvedCasePackage.fixed_base_admission` (derived inspection record), with the
 #: native fixed-base routes each admits. Older descriptors predate the field and are unchanged.
 _FIXED_BASE_ROUTES_BY_PROFILE = types.MappingProxyType({
     CURRENT_TERRAIN_PROFILE_NAME: _current_terrain.ADMITTED_FIXED_BASE_ROUTES,
-    CURRENT_TERRAIN_CUDA_PROFILE_NAME: _current_terrain.ADMITTED_FIXED_BASE_ROUTES})
+    CURRENT_TERRAIN_CUDA_PROFILE_NAME: _current_terrain.ADMITTED_FIXED_BASE_ROUTES,
+    GRID_TERRAIN_PROFILE_NAME: _grid_terrain.ADMITTED_FIXED_BASE_ROUTES,
+    GRID_TERRAIN_CUDA_PROFILE_NAME: _grid_terrain.ADMITTED_FIXED_BASE_ROUTES})
 
 
 def _is_terrain(profile: Any) -> bool:
@@ -366,6 +374,8 @@ def _profile_pins(profile: str):
     """Exact descriptor selected by the sealed profile name; old defaults stay9f."""
     if type(profile) is not str or profile not in _SOURCE_PROFILES:
         raise NativeCaseProfileError(f"unknown native source profile {profile!r}")
+    if profile in (GRID_TERRAIN_PROFILE_NAME, GRID_TERRAIN_CUDA_PROFILE_NAME):
+        return _grid_terrain.PINS
     if profile in (CURRENT_TERRAIN_PROFILE_NAME, CURRENT_TERRAIN_CUDA_PROFILE_NAME):
         return _current_terrain.PINS
     if profile in (LATEST_TERRAIN_PROFILE_NAME, LATEST_TERRAIN_CUDA_PROFILE_NAME):

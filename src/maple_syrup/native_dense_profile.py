@@ -61,7 +61,7 @@ from maple_syrup import conservation as _conservation  # noqa: F401
 from maple_syrup import sediment_bed as _sediment_bed  # noqa: F401
 from maple_syrup import subsurface as _subsurface  # noqa: F401
 
-__all__ = ["PROFILE_NAME", "CURRENT_PROFILE_NAME", "TERRAIN_PROFILE_NAME", "DenseLimits", "NativeDensePreparation", "NativeDenseProfileError",
+__all__ = ["PROFILE_NAME", "CURRENT_PROFILE_NAME", "TERRAIN_PROFILE_NAME", "GRID_TERRAIN_PROFILE_NAME", "DenseLimits", "NativeDensePreparation", "NativeDenseProfileError",
            "dense_terms", "required_bytes", "source_audit_terms", "plan_preparation", "prepare_native_dense_case"]
 
 PROFILE_NAME = "native_maple_9f_dense_cpu_v1"
@@ -73,8 +73,10 @@ MANUAL_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261205_dense_cpu_v1"
 LATEST_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261210_dense_cpu_v1"
 #: Accepted current MAPLE 4b90cbaf (2026-12-22): selected ONLY by a `ncp.CURRENT_TERRAIN_PROFILE_NAME` admission. Never a default.
 CURRENT_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261222_dense_cpu_v1"
-_CPU_ADMISSIONS = (ncp.CURRENT_TERRAIN_PROFILE_NAME, ncp.LATEST_TERRAIN_PROFILE_NAME, ncp.MANUAL_TERRAIN_PROFILE_NAME, ncp.PROFILE_NAME, ncp.CURRENT_PROFILE_NAME, ncp.TERRAIN_PROFILE_NAME, ncp.UPDATED_TERRAIN_PROFILE_NAME)
-_DENSE_PROFILE_BY_ADMISSION = {ncp.CURRENT_TERRAIN_PROFILE_NAME: CURRENT_TERRAIN_PROFILE_NAME,
+GRID_TERRAIN_PROFILE_NAME = "native_maple_terrain_20261227_dense_cpu_v1"
+_CPU_ADMISSIONS = (ncp.GRID_TERRAIN_PROFILE_NAME, ncp.CURRENT_TERRAIN_PROFILE_NAME, ncp.LATEST_TERRAIN_PROFILE_NAME, ncp.MANUAL_TERRAIN_PROFILE_NAME, ncp.PROFILE_NAME, ncp.CURRENT_PROFILE_NAME, ncp.TERRAIN_PROFILE_NAME, ncp.UPDATED_TERRAIN_PROFILE_NAME)
+_DENSE_PROFILE_BY_ADMISSION = {ncp.GRID_TERRAIN_PROFILE_NAME: GRID_TERRAIN_PROFILE_NAME,
+                               ncp.CURRENT_TERRAIN_PROFILE_NAME: CURRENT_TERRAIN_PROFILE_NAME,
                                ncp.LATEST_TERRAIN_PROFILE_NAME: LATEST_TERRAIN_PROFILE_NAME,
                                ncp.MANUAL_TERRAIN_PROFILE_NAME: MANUAL_TERRAIN_PROFILE_NAME,
                                ncp.PROFILE_NAME: PROFILE_NAME, ncp.CURRENT_PROFILE_NAME: CURRENT_PROFILE_NAME,
